@@ -67,6 +67,11 @@ export const FIRE_CAMPS = [
 // 촌장에게 말을 걸어야 넘어가는 단계
 export const REPORT = [0, 4, 7, 12, 13, 18];
 export const NEST = { x: 42, z: -60 };
+// 빠른 이동 지점. at = 도착 위치
+export const WAYPOINTS = [
+  { id: 'village', name: '새벽 마을', x: 0, z: 50, at: { x: 0, z: 45 } }, { id: 'crypt', name: '납골당 언덕', x: 46, z: -15, at: { x: 47.5, z: -17 }, field: 1 }, { id: 'ruins', name: '북쪽 폐허 앞', x: 3.5, z: -41, at: { x: 1, z: -39 }, field: 1 },
+  { id: 'snow', name: '서리 야영지', ...SNOW.camp, at: SNOW.start, stage: 9 }, { id: 'fire', name: '협곡 야영지', ...FIRE.camp, at: FIRE.start, stage: 15 },
+];
 export const CART = { x: -8, z: 35 };
 export const CRYPT = { x: 41, z: -22 };
 export const CHESTS = [{ x: -45, z: 24 }, { x: 46, z: 15 }, { x: -45, z: -50 }, { x: 45, z: -64 }];

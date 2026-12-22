@@ -11,8 +11,8 @@ const MAIN = { weapon: { atk: [3, 6, 9.5, 14, 20, 27] }, armor: { hp: [15, 28, 4
 const AFFIX = { atk: (t) => 1 + t * 1.3, hp: (t) => 6 + t * 7, mp: (t) => 4 + t * 4, crit: () => 3 + Math.random() * 3, ls: () => 1.5 + Math.random() * 1.5, spd: () => 3 + Math.random() * 3 };
 export const tierOf = (lv) => (lv >= 16 ? 6 : lv >= 12 ? 5 : lv >= 8 ? 4 : lv >= 5 ? 3 : lv >= 3 ? 2 : 1);
 let uid = Date.now() % 1e9;
-export function roll(lv, minR = 0, slot) {
-  const x = Math.random(), r = Math.max(minR, x < 0.07 ? 2 : x < 0.34 ? 1 : 0), t = tierOf(lv), k = slot || ['weapon', 'armor', 'ring'][Math.floor(Math.random() * 3)], s = {};
+export function roll(lv, minR = 0, slot, exact) {
+  const x = Math.random(), r = exact ?? Math.max(minR, x < 0.07 ? 2 : x < 0.34 ? 1 : 0), t = tierOf(lv), k = slot || ['weapon', 'armor', 'ring'][Math.floor(Math.random() * 3)], s = {};
   for (const [n, v] of Object.entries(MAIN[k])) s[n] = Math.round(v[t - 1] * RARITY[r].mult * (0.92 + Math.random() * 0.16));
   const pool = Object.keys(AFFIX).filter((n) => !s[n]); for (let i = 0; i < r; i++) { const n = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; s[n] = Math.max(1, Math.round(AFFIX[n](t))); }
   return { id: ++uid, k, t, r, s, u: 0, n: `${r === 3 ? LEGEND[Math.floor(Math.random() * LEGEND.length)] : r === 2 ? EPIC[Math.floor(Math.random() * EPIC.length)] : TIER[t - 1]} ${BASE[k]}` };
@@ -23,4 +23,13 @@ export const stats = (it) => { const o = { ...it.s }; for (const n of Object.key
 export const score = (it) => { if (!it) return 0; const s = stats(it); return (s.atk || 0) * 6 + (s.hp || 0) + (s.mp || 0) * 0.6 + (s.crit || 0) * 4 + (s.ls || 0) * 9 + (s.spd || 0) * 3; };
 export const price = (it) => Math.round((6 + it.t * 7) * (1 + it.r * 1.4) * (1 + it.u * 0.3));
 export const upCost = (it) => Math.round(22 * it.t * (it.u + 1) * (1 + it.r * 0.4));
+// 합성: 같은 등급 3개 → 바로 위 등급 1개. 비용은 재료 등급별
+export const FUSE = [60, 220, 900];
+const dull = (p, x) => !x.lock && score(x) <= score(p.eq[x.k]);
+export const fuseSet = (p, r) => p.bag.filter((x) => x.r === r && dull(p, x)).sort((a, b) => score(a) - score(b)).slice(0, 3);
+export const fuseCount = (p, r) => p.bag.filter((x) => x.r === r && dull(p, x)).length;
+export function fuse(p, r) {
+  const l = fuseSet(p, r); if (l.length < 3 || p.gold < FUSE[r]) return null; p.gold -= FUSE[r]; p.bag = p.bag.filter((x) => !l.includes(x));
+  const t = Math.round(l.reduce((a, x) => a + x.t, 0) / 3), it = roll([1, 3, 5, 8, 12, 16][t - 1], 0, l.every((x) => x.k === l[0].k) ? l[0].k : undefined, r + 1); p.bag.push(it); return it;
+}
 export const valid = (it) => it && SLOTS[it.k] && RARITY[it.r] && it.s && it.t >= 1;

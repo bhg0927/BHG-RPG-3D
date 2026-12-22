@@ -18,13 +18,14 @@ const TIPS = [
   ['potion', k('체력이 낮습니다. R로 물약을 마시세요', '체력이 낮습니다. 🧪 버튼으로 물약을 마시세요'), (g) => g.player.hp < g.player.maxHp * 0.45 && g.player.potions > 0 && !g.player.dead],
   ['bag', k('장비를 얻었습니다. I로 가방을 열어 착용하세요', '장비를 얻었습니다. 🎒 버튼으로 가방을 열어 착용하세요'), (g) => g.player.bag.length > 0],
   ['talent', k('특성 포인트를 얻었습니다. T로 특성을 올리세요', '특성 포인트를 얻었습니다. 🎒 → 특성에서 올리세요'), (g) => g.player.points > 0],
+  ['map', k('M으로 전체 지도를 열면 마을로 바로 돌아갈 수 있습니다', '🎒 → 지도에서 마을로 바로 돌아갈 수 있습니다'), (g) => g.st.stage >= 2],
   ['ult', k('궁극기가 열렸습니다. 3번 키로 사용하세요', '궁극기가 열렸습니다. 금색 테두리 버튼으로 사용하세요'), (g) => g.player.lv >= PLAYER.ultLevel],
 ];
 export const guide = {
   text: '', left: 0, step: -1,
   init(g) { this.g = g; $('#guide button').onclick = () => { g.st.tut = STEPS.length; this.say(''); sfx('ui'); }; },
   // 이미 진행한 저장에서는 새 도움말(완벽 회피)만 보여 준다
-  load() { const st = this.g.st; st.tips ||= {}; st.tut ??= st.stage > 0 ? STEPS.length : 0; if (st.stage > 1) for (const [id] of TIPS) if (id !== 'dodge') st.tips[id] = 1; this.step = -1; this.left = 0; this.say(''); },
+  load() { const st = this.g.st; st.tips ||= {}; st.tut ??= st.stage > 0 ? STEPS.length : 0; if (st.stage > 1) for (const [id] of TIPS) if (!['dodge', 'map'].includes(id)) st.tips[id] = 1; this.step = -1; this.left = 0; this.say(''); },
   say(t, skip = false) { if (t !== this.text) { this.text = t; $('#guide span').textContent = t; show('#guide', !!t); } show('#guide button', skip); },
   update(dt) {
     const g = this.g, st = g.st;

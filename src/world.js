@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, smooth, lerp, clamp } from './util.js';
-import { VILLAGE, ARENA, POND, CAMPS, CRYPT, CHESTS, CART, SNOW, NEST, ALTAR, TRIAL, inTrial, FIRE, inFire } from './data.js';
+import { VILLAGE, ARENA, POND, CAMPS, CRYPT, CHESTS, CART, SNOW, NEST, ALTAR, TRIAL, inTrial, FIRE, WAYPOINTS, inFire } from './data.js';
 import { wind, camDist, std, tinted, at, box, cyl, vmat, seeThrough, flame } from './geo.js';
 import { inSnow, snowHeight, buildSnow } from './snow.js';
 import { fireHeight, buildFire } from './fire.js';
@@ -170,6 +170,14 @@ function altar(scene, anim) {
   const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.5), new THREE.MeshStandardMaterial({ color: 0xa58bff, emissive: 0x5a3fd0, flatShading: true, roughness: 0.2 })); c.scale.y = 1.7; c.position.set(x, y + 2.4, z); scene.add(c); anim.push((t) => { c.rotation.y = t; c.position.y = y + 2.4 + Math.sin(t * 1.5) * 0.15; });
 }
 
+// 들판의 이정표 모닥불(빠른 이동 지점)
+function beacons(scene, anim) {
+  for (const { x, z } of WAYPOINTS.filter((w) => w.field)) {
+    const y = heightAt(x, z), p = [box(0.16, 2.2, 0.16, 0x5b3d27, x + 1.3, y + 1.1, z), box(1.1, 0.34, 0.07, 0x86603a, x + 1.45, y + 1.9, z), box(0.9, 0.3, 0.07, 0x9a7048, x + 1.15, y + 1.5, z, 0, 0.5, 0)]; for (let i = 0; i < 9; i++) p.push(at(tinted(new THREE.DodecahedronGeometry(0.24, 0), 0x86817a), x + Math.cos(i * 0.7) * 0.85, y + 0.1, z + Math.sin(i * 0.7) * 0.85)); for (let i = 0; i < 4; i++) p.push(cyl(0.1, 0.12, 1.1, 6, 0x4b3222, x, y + 0.2, z, 1.35, i * 1.57, 0));
+    const m = new THREE.Mesh(mergeGeometries(p), vmat()); m.castShadow = m.receiveShadow = true; scene.add(m); circles.push({ x, z, r: 0.85 }, { x: x + 1.3, z, r: 0.25 }); flame(scene, anim, x, y + 0.1, z, 0.9, 0x5fb8ff);
+  }
+}
+
 function flora(scene) {
   const R = rng(21), pines = [], oaks = [], dead = [], rocks = [], tufts = [], flowers = [];
   const free = (x, z, m = 0) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) > 23 + m && Math.hypot(x - ARENA.x, z - ARENA.z) > 21 + m && Math.hypot(x - POND.x, z - POND.z) > 11 + m * 0.3 && !(z < 50 && z > -62 && Math.abs(x - pathX(z)) < 3.6 + m) && !CAMPS.some((c) => Math.hypot(c.x - x, c.z - z) < 6 + m) && Math.hypot(x + 27, z - 45) > 7 + m && Math.hypot(x - CRYPT.x, z - CRYPT.z) > 8 + m && !CHESTS.some((c) => Math.hypot(c.x - x, c.z - z) < 3 + m);
@@ -189,7 +197,7 @@ function flora(scene) {
     tufts.push({ x, z, ry: R() * 6, s: 0.7 + R() * 0.8, c: new THREE.Color(z < -45 ? 0x77705c : 0x86ad4a).multiplyScalar(0.85 + R() * 0.35) });
     if (z > -30 && R() < 0.09) flowers.push({ x: x + 0.3, z, s: 0.8 + R() * 0.5, c: new THREE.Color([0xf4e27a, 0xf3f0e8, 0xd77ba0, 0x8c9be0][Math.floor(R() * 4)]) });
   }
-  for (const l of [pines, oaks, dead, rocks, tufts, flowers, circles]) for (let i = l.length - 1; i >= 0; i--) if (Math.hypot(l[i].x - ALTAR.x, l[i].z - ALTAR.z) < 4) l.splice(i, 1); // 제단 자리 비우기
+  for (const l of [pines, oaks, dead, rocks, tufts, flowers, circles]) for (let i = l.length - 1; i >= 0; i--) if ([ALTAR, ...WAYPOINTS.filter((w) => w.field).flatMap((w) => [w, { x: w.at.x, z: w.at.z + 7, r: 8 }])].some((q) => Math.hypot(l[i].x - q.x, l[i].z - q.z) < (q.r || 4))) l.splice(i, 1); // 제단·이정표 자리와 도착 시점의 카메라 자리 비우기
   const bark = 0x70502f;
   const trunkP = mergeGeometries([cyl(0.2, 0.34, 2, 6, bark, 0, 1, 0)]), trunkO = mergeGeometries([cyl(0.22, 0.38, 2.6, 6, bark, 0, 1.3, 0), cyl(0.09, 0.15, 1.3, 5, bark, 0.45, 2.3, 0, 0, 0, -0.8)]);
   const pine = mergeGeometries([[1.9, 2.3, 2.3], [1.5, 2.1, 3.6], [1.05, 1.9, 4.8]].map(([r, h, y], i) => at(new THREE.ConeGeometry(r, h, 7).toNonIndexed(), 0, y, 0, 0, i, 0)));
@@ -209,7 +217,7 @@ export function buildWorld(root, mobile) {
   const hemi = new THREE.HemisphereLight(0xd6e8ff, 0x8d8362, 1.9), sun = new THREE.DirectionalLight(0xffe3b8, 2.9);
   sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -26; sc.right = sc.top = 26; sc.near = 1; sc.far = 95; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
   root.add(hemi, sun, sun.target);
-  ground(scene); village(scene, anim); forge(scene); arena(scene, anim); crypt(scene); nest(scene); const grass = flora(scene); altar(scene, anim);
+  ground(scene); village(scene, anim); forge(scene); arena(scene, anim); crypt(scene); nest(scene); const grass = flora(scene); altar(scene, anim); beacons(scene, anim);
   const snow = buildSnow(root, circles, boxes, instances), gorge = buildFire(root, circles, boxes, instances), icy = new THREE.Color(0xcfdfec), storm = new THREE.Color(0x7f93b5);
   // 모닥불
   const logs = []; for (let i = 0; i < 5; i++) logs.push(cyl(0.12, 0.14, 1.3, 6, 0x5b3d27, 0, 0.2, 50, 1.35, i * 1.26, 0)); for (let i = 0; i < 9; i++) logs.push(at(tinted(new THREE.DodecahedronGeometry(0.24, 0), 0x86817a), Math.cos(i * 0.7) * 0.95, 0.1, 50 + Math.sin(i * 0.7) * 0.95));
