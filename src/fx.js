@@ -26,6 +26,15 @@ export function telegraph(x, z, r, time, onEnd) {
   const a = new THREE.Mesh(new THREE.CircleGeometry(r, 40).rotateX(-Math.PI / 2), mat(0.25)), b = new THREE.Mesh(new THREE.CircleGeometry(r, 40).rotateX(-Math.PI / 2), mat(0.4)), c = new THREE.Mesh(new THREE.RingGeometry(r * 0.95, r, 40).rotateX(-Math.PI / 2), mat(0.95)); b.position.y = 0.02; c.position.y = 0.04; g.add(a, b, c);
   const e = { mesh: g, life: time, t: 0, tick: (k) => b.scale.setScalar(Math.max(0.01, k)), onEnd }; scene.add(g); live.push(e); return e;
 }
+// 직선 돌진 예고
+export function telegraphLine(x, z, yaw, len, w, time, onEnd) {
+  const g = new THREE.Group(); g.position.set(x, heightAt(x, z) + 0.17, z); g.rotation.y = yaw; const q = (o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len).rotateX(-Math.PI / 2).translate(0, 0, len / 2), new THREE.MeshBasicMaterial({ color: 0xff3a22, transparent: true, opacity: o, depthWrite: false })); g.add(m); return m; };
+  q(0.3); const b = q(0.45); b.position.y = 0.02; scene.add(g); live.push({ mesh: g, life: time, t: 0, tick: (k) => { b.scale.z = Math.max(0.01, k); }, onEnd });
+}
+// 고리 모양 예고: 가운데와 바깥은 안전하다
+export function telegraphRing(x, z, r1, r2, time, onEnd) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(r1, r2, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3a22, transparent: true, opacity: 0.1, depthWrite: false })); m.position.set(x, heightAt(x, z) + 0.17, z); scene.add(m); live.push({ mesh: m, life: time, t: 0, tick: (k) => { m.material.opacity = 0.12 + k * 0.42; }, onEnd });
+}
 const kill = (e) => { e.mesh.removeFromParent(); e.mesh.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); };
 export function clearFx() { live.forEach(kill); live.length = 0; }
 export function updateFx(dt) {

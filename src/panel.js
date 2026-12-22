@@ -1,0 +1,38 @@
+// 가방 · 대장간 · 의뢰 화면
+import { $, show, toast } from './ui.js';
+import { SLOTS, RARITY, STAT, pct, stats, score, price, upCost, BAG_SIZE, MAX_UP, POTION_PRICE } from './items.js';
+import { SIDE, STAGES, PLAYER } from './data.js';
+import { sfx } from './audio.js';
+const val = (k, v) => (pct[k] ? v + '%' : v), plus = (it) => (it.u ? ` +${it.u}` : '');
+export const panel = { G: null, tab: 'bag', shop: false, sel: null,
+  init(G) {
+    this.G = G; $('#closeBag').onclick = () => G.closeBag(); for (const b of document.querySelectorAll('#bag [data-tab]')) b.onclick = () => { this.tab = b.dataset.tab; this.draw(); };
+    $('#bag').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-do]'); if (!b || b.disabled) return; const p = G.player, it = this.sel, [act, arg] = b.dataset.do.split(':'); sfx('ui');
+      if (act === 'pick') this.sel = p.bag.find((x) => x.id == arg) || Object.values(p.eq).find((x) => x?.id == arg);
+      if (act === 'equip') p.equip(it); if (act === 'off' && !p.unequip(it.k)) toast('가방이 가득 찼습니다');
+      if (act === 'sell') { p.gold += price(it); p.bag.splice(p.bag.indexOf(it), 1); this.sel = null; }
+      if (act === 'junk') { const eq = p.eq, j = p.bag.filter((x) => x.r === 0 && score(x) <= score(eq[x.k])); p.gold += j.reduce((a, x) => a + price(x), 0); p.bag = p.bag.filter((x) => !j.includes(x)); this.sel = null; toast(j.length ? `${j.length}개를 팔았습니다` : '팔 만한 일반 장비가 없습니다'); }
+      if (act === 'up' && p.gold >= upCost(it) && it.u < MAX_UP) { p.gold -= upCost(it); it.u++; p.calc(); sfx('quest'); }
+      if (act === 'potion' && p.gold >= POTION_PRICE && p.potions < PLAYER.maxPotions) { p.gold -= POTION_PRICE; p.potions++; }
+      G.save(); this.draw();
+    });
+  },
+  open(tab, shop) { this.tab = tab; this.shop = shop; this.sel = null; this.draw(); },
+  draw() {
+    const p = this.G.player, st = this.G.st; $('#gold').textContent = `🪙 ${p.gold}`; for (const b of document.querySelectorAll('#bag [data-tab]')) b.classList.toggle('on', b.dataset.tab === this.tab); $('[data-tab=bag]').textContent = this.shop ? '대장간' : '가방'; show('#tabBag', this.tab === 'bag'); show('#tabQuest', this.tab === 'quest');
+    if (this.tab === 'quest') {
+      const q = STAGES[st.stage]; let h = `<div><h3>${q.title}</h3>${q.text}</div>`; for (const s of SIDE) { const x = st.side[s.id]; if (x) h += `<div class="${x.d ? 'fin' : ''}"><h3>${s.title}</h3>${x.d ? '완료' : x.n >= s.need ? '완료됨 · 의뢰인에게 돌아가기' : `${s.text} (${x.n}/${s.need})`}</div>`; }
+      if (!Object.keys(st.side).length) h += '<div>마을 사람들과 이야기하면 의뢰를 받을 수 있습니다.</div>'; $('#tabQuest').innerHTML = h; return;
+    }
+    const sel = this.sel, col = (it) => RARITY[it.r].color;
+    $('#slots').innerHTML = Object.entries(SLOTS).map(([k, s]) => { const it = p.eq[k]; return `<button class="slot ${sel && sel === it ? 'sel' : ''}" ${it ? `data-do="pick:${it.id}" style="border-color:${col(it)}"` : 'disabled'}><i>${s.icon}</i><span>${it ? it.n + plus(it) : s.name + ' 없음'}</span></button>`; }).join('');
+    $('#sum').innerHTML = [['공격력', Math.round(p.atk)], ['체력', p.maxHp], ['마나', p.maxMp], ['치명타', Math.round(p.crit * 100) + '%'], ['흡혈', +(p.ls * 100).toFixed(1) + '%'], ['이동 속도', Math.round(p.spd * 100) + '%']].map(([a, b]) => `<div>${a}<span>${b}</span></div>`).join('');
+    let g = p.bag.map((it) => `<button class="it ${sel === it ? 'sel' : ''}" data-do="pick:${it.id}" aria-label="${it.n}" style="border-color:${col(it)}"><i>${SLOTS[it.k].icon}</i>${score(it) > score(p.eq[it.k]) ? '<s>▲</s>' : ''}<b>${it.u ? '+' + it.u : ''}</b></button>`).join(''); for (let i = p.bag.length; i < BAG_SIZE; i++) g += '<div class="it" style="opacity:.35;border:2px solid #4a4055;border-radius:8px;height:54px"></div>'; $('#grid').innerHTML = g;
+    $('#shop').innerHTML = this.shop ? `<button data-do="potion" ${p.gold < POTION_PRICE || p.potions >= PLAYER.maxPotions ? 'disabled' : ''}>물약 사기 🪙${POTION_PRICE} (${p.potions}/${PLAYER.maxPotions})</button><button data-do="junk">쓰지 않는 일반 장비 모두 팔기</button>` : '';
+    const d = $('#detail'); if (!sel) { d.innerHTML = `<p>${p.bag.length ? '장비를 선택하세요. ▲ 표시는 지금 착용한 것보다 좋은 장비입니다.' : '적을 쓰러뜨리거나 상자를 열면 장비를 얻습니다.'}</p>`; return; }
+    const on = p.eq[sel.k] === sel, a = stats(sel), b = on || !p.eq[sel.k] ? {} : stats(p.eq[sel.k]); let h = `<h3 style="color:${col(sel)}">${sel.n}${plus(sel)}</h3><p>${RARITY[sel.r].name} ${SLOTS[sel.k].name}${on ? ' · 착용 중' : ''}</p>`;
+    for (const k of Object.keys(STAT)) { if (!a[k] && !b[k]) continue; const df = Math.round(((a[k] || 0) - (b[k] || 0)) * 10) / 10; h += `<div>${STAT[k]} +${val(k, a[k] || 0)}${on || !df ? '' : ` <span class="${df > 0 ? 'up' : 'dn'}">(${df > 0 ? '+' : ''}${val(k, df)})</span>`}</div>`; }
+    h += `<div class="act">${on ? '<button data-do="off">해제</button>' : '<button data-do="equip">착용</button>'}`; if (this.shop) { h += sel.u < MAX_UP ? `<button data-do="up" ${p.gold < upCost(sel) ? 'disabled' : ''}>강화 +${sel.u + 1} 🪙${upCost(sel)}</button>` : '<button disabled>최대 강화</button>'; if (!on) h += `<button data-do="sell">팔기 🪙${price(sel)}</button>`; } else h += '<p>강화와 판매는 대장장이 브란에게서 할 수 있습니다.</p>'; d.innerHTML = h + '</div>';
+  },
+};

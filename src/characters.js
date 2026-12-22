@@ -73,7 +73,7 @@ export function makeHuman(o) {
   const m = clone(lib.minion), kill = []; m.traverse((x) => { if (x.isSkinnedMesh) kill.push(x); }); kill.forEach((x) => x.removeFromParent()); m.updateMatrixWorld(true);
   const cache = {}, mat = (c, ex) => (cache[c] ||= new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, ...ex }));
   const steel = 0xb9c4d0, gold = 0xd8a840;
-  const add = (bone, geo, color, x, y, z, r = [0, 0, 0], s = [1, 1, 1]) => { const k = new THREE.Mesh(geo, mat(color, color === steel || color === gold ? { metalness: 0.45, roughness: 0.4 } : {})); k.position.set(x, y, z); k.rotation.set(...r); k.scale.set(...s); m.add(k); k.updateMatrixWorld(true); m.getObjectByName(bone).attach(k); return k; };
+  const add = (bone, geo, color, x, y, z, r = [0, 0, 0], s = [1, 1, 1]) => { const k = new THREE.Mesh(geo, mat(color, color === steel || color === gold ? { metalness: 0.45, roughness: 0.4 } : {})); k.position.set(x, y, z); k.rotation.set(...r); k.scale.set(...s); m.add(k); if (color === steel) k.userData.part = 'steel'; k.updateMatrixWorld(true); m.getObjectByName(bone).attach(k); return k; };
   const S = (r) => new THREE.SphereGeometry(r, 18, 14), C = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n), P = Math.PI;
   const { skin = 0xf0c39c, hair = 0x5a3825, cloth = 0x2f5f9e, cloth2 = 0x24456f, pants = 0x4a4038, boots = 0x5b3a24, armor = false, dress = false, beard = false, cape = null, hood = null, sword = false } = o;
   // 머리
@@ -104,9 +104,9 @@ export function makeHuman(o) {
     const c = new THREE.Mesh(g, cm); c.position.set(0, 1.26, 0.02); m.add(c); c.updateMatrixWorld(true); m.getObjectByName('chest').attach(c); a.sway = c;
   }
   if (sword) {
-    const w = new THREE.Group(), bl = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.105, 1.2, 4), new THREE.MeshStandardMaterial({ color: 0xe4eef8, metalness: 0.5, roughness: 0.25, flatShading: true })); bl.scale.z = 0.3; bl.position.y = 0.86;
+    const w = new THREE.Group(), bl = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.105, 1.2, 4), new THREE.MeshStandardMaterial({ color: 0xe4eef8, metalness: 0.5, roughness: 0.25, flatShading: true })); bl.scale.z = 0.3; bl.position.y = 0.86; bl.userData.part = 'blade';
     const tip = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.2, 4), bl.material); tip.scale.z = 0.3; tip.position.y = 1.56; const gu = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.13), mat(gold, { metalness: 0.45, roughness: 0.4 })); gu.position.y = 0.23; const hd = new THREE.Mesh(C(0.045, 0.045, 0.36, 8), mat(0x4a2f22)); const po = new THREE.Mesh(S(0.075), mat(gold)); po.position.y = -0.2; const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.065), new THREE.MeshStandardMaterial({ color: 0x57c8ff, emissive: 0x2aa0ff, emissiveIntensity: 1 })); gem.position.set(0, 0.23, 0.07);
     w.add(bl, tip, gu, hd, po, gem); m.getObjectByName('handslotr').add(w);
   }
-  const act = new Actor(m); act.sway = a.sway; return act;
+  const act = new Actor(m); act.sway = a.sway; m.traverse((x) => { if (x.userData.part) act[x.userData.part] = x.material; }); return act;
 }

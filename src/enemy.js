@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { makeSkeleton, makeArrow } from './characters.js';
-import { ENEMIES, BOSS, ARENA, VILLAGE } from './data.js';
+import { ENEMIES, BOSS, GUARDIAN, ARENA, VILLAGE } from './data.js';
 import { collide, heightAt } from './world.js';
 import { dist2, turnTo, rand, clamp } from './util.js';
-import { burst, telegraph, ring, pillar } from './fx.js';
+import { burst, telegraph, telegraphLine, telegraphRing, ring, pillar } from './fx.js';
+import { CRYPT_ARENA } from './dungeon.js';
 import { sfx } from './audio.js';
 import { banner } from './ui.js';
 
@@ -33,13 +34,14 @@ export class Enemy {
         if (!alive || hd > 30) { this.set('return'); break; }
         if (this.def.ranged && d < 5 && this.cool > 0.3) { A.play('Walking_A', { speed: 1.4 }); this.yaw = turnTo(this.yaw, to, 8 * dt); this.pos.x -= Math.sin(to) * 2.6 * dt; this.pos.z -= Math.cos(to) * 2.6 * dt; }
         else if (d > this.def.range * (this.def.ranged ? 0.85 : 0.9)) { A.play('Running_A', { speed: this.def.speed / 4 }); this.walk(to, this.def.speed, dt); }
-        else { A.play('Idle_Combat'); this.yaw = turnTo(this.yaw, to, 6 * dt); if (this.cool <= 0) { this.set('windup'); this.fired = false; A.hitFlash(0xff2a10, 0.22); if (this.def.ranged) A.play('2H_Ranged_Aiming', { fade: 0.2 }); else A.play(this.def.anim, { once: true, restart: true, speed: (this.kind === 'warrior' ? 0.75 : 0.45) / this.def.windup }); } }
+        else { A.play('Idle_Combat'); this.yaw = turnTo(this.yaw, to, 6 * dt); if (this.cool <= 0) { this.set('windup'); this.fired = false; A.hitFlash(0xff2a10, 0.22); if (this.kind === 'mage') { A.play('Spellcasting', { fade: 0.2 }); sfx('cast'); } else if (this.def.ranged) A.play('2H_Ranged_Aiming', { fade: 0.2 }); else A.play(this.def.anim, { once: true, restart: true, speed: (this.kind === 'warrior' ? 0.75 : 0.45) / this.def.windup }); } }
         break;
       case 'windup':
         if (this.t < this.def.windup * 0.75) this.yaw = turnTo(this.yaw, to, 4 * dt);
         if (this.t >= this.def.windup) {
           this.set('recover'); this.cool = rand(...this.def.cool);
-          if (this.def.ranged) { A.play('2H_Ranged_Shoot', { once: true, restart: true }); this.g.shoot({ x: this.pos.x + Math.sin(this.yaw), y: this.pos.y + 1.1, z: this.pos.z + Math.cos(this.yaw), yaw: this.yaw, speed: 15, dmg: this.atk, life: 1.3, kind: 'arrow' }); sfx('shot'); }
+          if (this.kind === 'mage') { A.play('Spellcast_Shoot', { once: true, restart: true, speed: 1.4 }); for (const k of [-1, 0, 1]) this.g.shoot({ x: this.pos.x + Math.sin(this.yaw), y: this.pos.y + 1.1, z: this.pos.z + Math.cos(this.yaw), yaw: this.yaw + k * 0.24, speed: 8.5, dmg: this.atk, life: 2, kind: 'orb' }); sfx('wave'); }
+          else if (this.def.ranged) { A.play('2H_Ranged_Shoot', { once: true, restart: true }); this.g.shoot({ x: this.pos.x + Math.sin(this.yaw), y: this.pos.y + 1.1, z: this.pos.z + Math.cos(this.yaw), yaw: this.yaw, speed: 15, dmg: this.atk, life: 1.3, kind: 'arrow' }); sfx('shot'); }
           else { sfx('swing'); if (this.kind === 'warrior') { ring(this.pos.x + Math.sin(this.yaw) * 1.7, this.pos.z + Math.cos(this.yaw) * 1.7, 1.8, 0xffa060, 0.3); burst(this.pos.x + Math.sin(this.yaw) * 1.9, this.pos.y + 0.2, this.pos.z + Math.cos(this.yaw) * 1.9, 0x9c8a6a, 10); } if (d < this.def.range + 0.7 && Math.abs(Math.atan2(Math.sin(to - this.yaw), Math.cos(to - this.yaw))) < 0.95) p.hurt(this.atk, this.pos); }
         } break;
       case 'recover': if (this.t > (this.kind === 'warrior' ? 0.85 : 0.5)) this.set('chase'); break;
@@ -54,32 +56,40 @@ export class Enemy {
   dispose() { this.actor.dispose(); }
 }
 
+// 두 보스는 이동·장판 등 공통 동작을 공유하고, 사용하는 기술 목록만 다르다
+const BOSSES = {
+  morben: { def: BOSS, arena: ARENA, model: 'mage', eye: 0xc060ff, near: ['slam', 'slam', 'fan', 'rain'], far: ['fan', 'rain', 'fan', 'rain'], waves: [['minion', 'minion'], ['minion', 'rogue', 'minion']], lv: 6, hint: '붉은 원에서 벗어나고, 공격 뒤 틈을 노리세요', wait: 11, idle: 'Idle' },
+  guardian: { def: GUARDIAN, arena: CRYPT_ARENA, model: 'warrior', eye: 0xff5030, near: ['slam', 'whirl', 'quake', 'slam'], far: ['charge', 'charge', 'quake', 'whirl'], waves: [['minion', 'mage'], ['warrior', 'mage']], lv: 8, hint: '붉은 길이 보이면 옆으로 구르세요', wait: 9, idle: 'Idle_Combat' },
+};
 export class Boss {
-  constructor(g) {
-    this.g = g; this.boss = true; this.def = BOSS; this.kind = 'boss'; this.lv = 6; this.maxHp = BOSS.hp; this.exp = BOSS.exp; this.r = 1.2; this.actor = makeSkeleton('mage', 0xc060ff); this.actor.root.scale.setScalar(BOSS.scale); this.pos = this.actor.root.position; g.scene.add(this.actor.root); this.reset();
+  constructor(g, id = 'morben') {
+    const c = (this.cfg = BOSSES[id]), BOSS = c.def; this.id = id;
+    this.g = g; this.boss = true; this.def = BOSS; this.kind = 'boss'; this.lv = c.lv; this.dmg = 1; this.maxHp = BOSS.hp; this.exp = BOSS.exp; this.r = 1.2; this.actor = makeSkeleton(c.model, c.eye); this.actor.root.scale.setScalar(BOSS.scale); this.pos = this.actor.root.position; g.scene.add(this.actor.root); this.reset();
   }
-  reset() { this.pos.set(ARENA.x, heightAt(ARENA.x, ARENA.z - 11), ARENA.z - 11); this.yaw = 0; this.hp = this.maxHp; this.dead = false; this.active = false; this.phase = 1; this.waves = 0; this.cool = 1.6; this.last = ''; this.set('sleep'); this.actor.root.visible = true; this.actor.root.rotation.y = 0; this.actor.play('Idle'); }
+  // 납골당은 다시 도전할 수 있으므로 주인공 레벨에 맞춰 강해진다
+  scaleTo(lv) { const k = Math.max(0, lv - 6); this.maxHp = Math.round(this.def.hp * (1 + 0.16 * k)); this.dmg = 1 + 0.09 * k; this.exp = Math.round(this.def.exp * (1 + 0.15 * k)); }
+  reset() { const A = this.cfg.arena, z = A.z - this.cfg.wait; this.pos.set(A.x, heightAt(A.x, z), z); this.yaw = 0; this.hp = this.maxHp; this.dead = false; this.active = false; this.phase = 1; this.waves = 0; this.cool = 1.6; this.last = ''; this.set('sleep'); this.actor.root.visible = true; this.actor.root.rotation.y = 0; this.actor.play(this.cfg.idle); }
   set(s) { this.state = s; this.t = 0; this.step = 0; }
   hurt(dmg) {
     if (this.dead || !this.active) return; this.hp -= dmg; this.actor.hitFlash(0xffffff, 0.08);
     if (this.hp <= 0) { this.dead = true; this.active = false; this.set('dead'); this.actor.play('Death_C_Skeletons', { once: true, speed: 0.8 }); this.g.bossKilled(this); }
-    else if (this.phase === 1 && this.hp < this.maxHp * 0.5) { this.phase = 2; banner('재의 군주가 분노한다', '공격이 더 빠르고 넓어집니다', 2000); sfx('boom'); ring(this.pos.x, this.pos.z, 14, 0xc060ff, 0.9); for (const m of this.actor.mats) if (m.map) { m.userData.e.set(0x3a0a50); m.userData.i = 0.7; m.emissive.copy(m.userData.e); } }
+    else if (this.phase === 1 && this.hp < this.maxHp * 0.5) { this.phase = 2; banner(this.id === 'morben' ? '재의 군주가 분노한다' : '파수꾼의 갑옷이 달아오른다', '공격이 더 빠르고 넓어집니다', 2000); sfx('boom'); ring(this.pos.x, this.pos.z, 14, 0xc060ff, 0.9); for (const m of this.actor.mats) if (m.map) { m.userData.e.set(this.id === 'morben' ? 0x3a0a50 : 0x5a1404); m.userData.i = 0.7; m.emissive.copy(m.userData.e); } }
   }
   pick() {
     const d = dist2(this.pos, this.g.player.pos), f = this.hp / this.maxHp;
     if ((f < 0.7 && this.waves === 0) || (f < 0.35 && this.waves === 1)) { this.waves++; return 'summon'; }
-    const o = (d < 6 ? ['slam', 'slam', 'fan', 'rain'] : ['fan', 'rain', 'fan', 'rain']).filter((x) => x !== this.last || Math.random() < 0.25); return (this.last = o[Math.floor(rand(o.length))] || 'fan');
+    const o = (d < 6 ? this.cfg.near : this.cfg.far).filter((x) => x !== this.last || Math.random() < 0.25); return (this.last = o[Math.floor(rand(o.length))] || this.cfg.far[0]);
   }
   update(dt) {
-    const g = this.g, p = g.player, A = this.actor, d = dist2(this.pos, p.pos), to = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z), sp = this.phase === 2 ? 1.3 : 1; this.t += dt;
+    const g = this.g, p = g.player, A = this.actor, ARENA = this.cfg.arena, BOSS = { ...this.def, atk: this.def.atk * this.dmg }, d = dist2(this.pos, p.pos), to = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z), sp = this.phase === 2 ? 1.3 : 1; this.t += dt;
     const out = Math.hypot(p.pos.x - ARENA.x, p.pos.z - ARENA.z);
-    if (this.state === 'dead') { if (this.t > 4) this.pos.y -= dt * 0.8; if (this.t > 7) A.root.visible = false; if (this.t > 60 && out > 40) this.reset(); A.update(dt); return; }
-    if (this.active && (p.dead || out > 27)) { g.clearBossMinions(); this.resetPhaseLook(); this.reset(); if (!p.dead) banner('재의 군주가 왕좌로 돌아갔다', '체력이 모두 회복됩니다', 2000); }
-    if (this.state === 'sleep') { if (!p.dead && out < 13.5) { this.active = true; this.set('intro'); A.play('Taunt', { once: true, restart: true, speed: 0.7 }); banner(BOSS.name, '붉은 원에서 벗어나고, 공격 뒤 틈을 노리세요'); sfx('boom'); } A.update(dt); return; }
+    if (this.state === 'dead') { if (this.t > 4) this.pos.y -= dt * 0.8; if (this.t > 7) A.root.visible = false; if (this.id === 'morben' && this.t > 60 && out > 40) this.reset(); A.update(dt); return; }
+    if (this.active && (p.dead || out > 27)) { g.clearTemp(); this.resetPhaseLook(); this.reset(); if (!p.dead) banner(this.def.name + ' 후퇴', '체력이 모두 회복됩니다', 2000); }
+    if (this.state === 'sleep') { if (!p.dead && out < 13.5) { this.active = true; this.set('intro'); A.play('Taunt', { once: true, restart: true, speed: 0.7 }); banner(BOSS.name, this.cfg.hint); sfx('boom'); } A.update(dt); return; }
     const end = (c) => { this.set('move'); this.cool = c / sp; };
     switch (this.state) {
       case 'intro': if (this.t > 1.8) end(0.6); break;
-      case 'move': this.cool -= dt; this.yaw = turnTo(this.yaw, to, 3 * dt); if (d > 4.2) { A.play('Walking_A', { speed: 0.9 * sp }); this.pos.x += Math.sin(this.yaw) * BOSS.speed * sp * dt; this.pos.z += Math.cos(this.yaw) * BOSS.speed * sp * dt; } else A.play('Idle'); if (this.cool <= 0) this.set(this.pick()); break;
+      case 'move': this.cool -= dt; this.yaw = turnTo(this.yaw, to, 3 * dt); if (d > 4.2) { A.play('Walking_A', { speed: 0.9 * sp }); this.pos.x += Math.sin(this.yaw) * BOSS.speed * sp * dt; this.pos.z += Math.cos(this.yaw) * BOSS.speed * sp * dt; } else A.play(this.cfg.idle); if (this.cool <= 0) this.set(this.pick()); break;
       case 'slam': {
         const w = 1.05 / sp; if (this.step === 0) { this.step = 1; A.play('2H_Melee_Attack_Chop', { once: true, restart: true, speed: 0.78 / w }); const x = this.pos.x + Math.sin(to) * 2.6, z = this.pos.z + Math.cos(to) * 2.6, r = this.phase === 2 ? 5.4 : 4.5; this.yaw = to; telegraph(x, z, r, w, () => { if (!this.active) return; sfx('boom'); g.shake(0.5); ring(x, z, r + 1, 0xc080ff); burst(x, 0.3, z, 0xb070ff, 26, { speed: 8, size: 0.16 }); if (dist2(p.pos, { x, z }) < r) p.hurt(BOSS.atk * 1.35, this.pos); }); }
         if (this.t > w + 0.95) end(0.9); break; }
@@ -89,7 +99,18 @@ export class Boss {
       case 'rain': {
         const n = this.phase === 2 ? 7 : 4, gap = 0.38 / sp; if (this.step === 0) { this.step = 1; sfx('cast'); A.play('Spellcast_Raise', { once: true, restart: true, speed: 0.8 }); } const k = Math.floor((this.t - 0.4) / gap); if (k >= 0 && k < n && this.step <= k + 1) { this.step = k + 2; const l = k % 2 ? 4.5 : 0, a = rand(6.28), x = p.pos.x + Math.sin(a) * l, z = p.pos.z + Math.cos(a) * l; telegraph(x, z, 2.6, 0.95, () => { if (!this.active) return; pillar(x, z, 0xb060ff, 2.2); burst(x, 0.3, z, 0xd09cff, 14, { speed: 6 }); sfx('boom'); g.shake(0.2); if (dist2(p.pos, { x, z }) < 2.6) p.hurt(BOSS.atk, { x, z }); }); }
         if (this.t > 0.4 + n * gap + 0.9) end(1.1); break; }
-      case 'summon': if (this.step === 0) { this.step = 1; sfx('cast'); A.play('Spellcast_Raise', { once: true, restart: true, speed: 0.9 }); } if (this.t > 1.2 && this.step === 1) { this.step = 2; g.summon(this.waves === 1 ? ['minion', 'minion'] : ['minion', 'rogue', 'minion']); } if (this.t > 2.4) end(0.8); break;
+      case 'summon': if (this.step === 0) { this.step = 1; sfx('cast'); A.play('Spellcast_Raise', { once: true, restart: true, speed: 0.9 }); } if (this.t > 1.2 && this.step === 1) { this.step = 2; g.summon(this.cfg.waves[this.waves - 1], this.cfg.arena); } if (this.t > 2.4) end(0.8); break;
+      case 'charge': { // 직선 예고 뒤 돌진
+        const w = 0.85 / sp; if (this.step === 0) { this.step = 1; this.yaw = to; this.hitOnce = false; A.play('Taunt', { once: true, restart: true, speed: 1.2 }); telegraphLine(this.pos.x, this.pos.z, this.yaw, 17, 3.6, w, () => {}); sfx('cast'); }
+        if (this.t > w && this.t < w + 0.6) { if (this.step === 1) { this.step = 2; A.play('Running_A', { speed: 2 }); sfx('spin'); } this.pos.x += Math.sin(this.yaw) * 27 * dt; this.pos.z += Math.cos(this.yaw) * 27 * dt; g.shake(0.15); if (!this.hitOnce && dist2(this.pos, p.pos) < 2.4) { this.hitOnce = true; p.hurt(BOSS.atk * 1.2, this.pos); } }
+        if (this.t > w + 0.6) A.play(this.cfg.idle, { fade: 0.3 }); if (this.t > w + 1.7) end(0.8); break; }
+      case 'whirl': { // 회전하며 추격
+        if (this.step === 0) { this.step = 1; telegraph(this.pos.x, this.pos.z, 4, 0.75 / sp, () => {}); A.play('Taunt', { once: true, restart: true }); sfx('cast'); }
+        const s = this.t - 0.75 / sp; if (s > 0 && s < 2.4) { if (this.step === 1) { this.step = 2; A.play('2H_Melee_Attack_Spinning', { speed: 1.5 }); } this.pos.x += Math.sin(to) * 4.4 * sp * dt * (d > 1.5); this.pos.z += Math.cos(to) * 4.4 * sp * dt * (d > 1.5); if (Math.floor(s / 0.4) + 2 > this.step) { this.step++; sfx('spin'); ring(this.pos.x, this.pos.z, 4, 0xff8a50, 0.3, 1); if (dist2(this.pos, p.pos) < 3.9) p.hurt(BOSS.atk * 0.55, this.pos); } }
+        if (s > 2.4) A.play(this.cfg.idle, { fade: 0.3 }); if (s > 3.9) end(0.6); break; }
+      case 'quake': { // 안쪽 → 바깥쪽 순서로 터지는 고리
+        const w = 0.95 / sp, x = this.pos.x, z = this.pos.z; if (this.step === 0) { this.step = 1; A.play('2H_Melee_Attack_Chop', { once: true, restart: true, speed: 0.78 / w }); const hit = (a, b) => () => { if (!this.active) return; sfx('boom'); g.shake(0.45); ring(x, z, b, 0xff9a50, 0.4); const q = dist2(p.pos, { x, z }); if (q >= a && q < b) p.hurt(BOSS.atk, this.pos); }; telegraph(x, z, 5, w, hit(0, 5)); telegraphRing(x, z, 5, 10, w + 0.75 / sp, hit(5, 10)); if (this.phase === 2) telegraphRing(x, z, 10, 15, w + 1.5 / sp, hit(10, 15)); }
+        if (this.t > w + (this.phase === 2 ? 2 : 1.3)) end(1); break; }
     }
     const l = Math.hypot(this.pos.x - ARENA.x, this.pos.z - ARENA.z); if (l > 13) { this.pos.x = ARENA.x + ((this.pos.x - ARENA.x) * 13) / l; this.pos.z = ARENA.z + ((this.pos.z - ARENA.z) * 13) / l; }
     collide(this.pos, this.r); A.root.rotation.y = this.yaw; A.update(dt);

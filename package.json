@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tools/smoke-test.mjs"
+    "test": "node tools/smoke-test.mjs field && node tools/smoke-test.mjs crypt"
   },
   "dependencies": {
     "three": "0.180.0"

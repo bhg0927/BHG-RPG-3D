@@ -3,6 +3,7 @@ import { PLAYER, SKILLS, COMBO, START, VILLAGE, expNeed } from './data.js';
 import { collide, heightAt } from './world.js';
 import { input, moveVec } from './input.js';
 import { turnTo, dist2, rand, angDiff, damp } from './util.js';
+import { stats, starter, valid, BAG_SIZE } from './items.js';
 import { slash, ring, burst, pillar } from './fx.js';
 import { sfx } from './audio.js';
 import { number, toast, banner } from './ui.js';
@@ -11,9 +12,16 @@ export class Player {
   constructor(g) {
     this.g = g; this.actor = makeHuman({ cloth: 0x35689f, cloth2: 0x274a73, cape: 0xb8352f, armor: true, sword: true }); this.pos = this.actor.root.position; g.scene.add(this.actor.root); this.cds = { dodge: { left: 0, max: 0.8 }, spin: { left: 0, max: SKILLS.spin.cd }, wave: { left: 0, max: SKILLS.wave.cd }, potion: { left: 0, max: 4 } }; this.load({});
   }
-  load(s) { this.lv = s.lv || 1; this.exp = s.exp || 0; this.potions = s.potions ?? PLAYER.potions; this.calc(); this.home(); }
-  calc() { const n = this.lv - 1; this.maxHp = PLAYER.hp + PLAYER.hpUp * n; this.maxMp = PLAYER.mp + PLAYER.mpUp * n; this.atk = PLAYER.atk + PLAYER.atkUp * n; this.need = expNeed(this.lv); }
-  home() { this.pos.set(START.x, 0, START.z); this.yaw = Math.PI; input.yaw = Math.PI; input.pitch = 0.36; this.hp = this.maxHp; this.mp = this.maxMp; this.dead = false; this.inv = 0; this.combo = 0; this.buffer = null; this.speed = 0; this.sinceHit = 9; for (const c of Object.values(this.cds)) c.left = 0; this.set('move'); this.actor.play('Idle', { fade: 0 }); this.actor.root.rotation.y = this.yaw; }
+  load(s) { this.lv = s.lv || 1; this.exp = s.exp || 0; this.potions = s.potions ?? PLAYER.potions; this.gold = s.gold || 0; this.bag = (s.bag || []).filter(valid).slice(0, BAG_SIZE); this.eq = { weapon: starter(), armor: null, ring: null }; if (s.eq) for (const k of ['weapon', 'armor', 'ring']) this.eq[k] = valid(s.eq[k]) ? s.eq[k] : null; this.calc(); this.home(); }
+  calc() { const n = this.lv - 1; this.maxHp = PLAYER.hp + PLAYER.hpUp * n; this.maxMp = PLAYER.mp + PLAYER.mpUp * n; this.atk = PLAYER.atk + PLAYER.atkUp * n; this.need = expNeed(this.lv); this.crit = 0.08; this.ls = 0; this.spd = 1;
+    for (const it of Object.values(this.eq)) { if (!it) continue; const s = stats(it); this.atk += s.atk || 0; this.maxHp += s.hp || 0; this.maxMp += s.mp || 0; this.crit += (s.crit || 0) / 100; this.ls += (s.ls || 0) / 100; this.spd += (s.spd || 0) / 100; }
+    this.hp = Math.min(this.hp ?? this.maxHp, this.maxHp); this.mp = Math.min(this.mp ?? this.maxMp, this.maxMp); this.look(); }
+  // 장비에 따라 검과 갑옷 색이 바뀐다
+  look() { const A = this.actor, c = [0xe4eef8, 0x9fd6ff, 0xd9a6ff], e = [0, 0x1a5c9a, 0x6a1fa8], put = (m, col, em) => { m.color.set(col); m.userData.e.set(em); m.userData.i = 1; m.emissive.set(em); m.emissiveIntensity = 1; }, w = this.eq.weapon, a = this.eq.armor; put(A.blade, w ? c[w.r] : 0xb8b2a6, w ? e[w.r] : 0); put(A.steel, a ? [0xc4ccd6, 0x8fb4dc, 0xe0b457][a.r] : 0x9a8f80, 0); }
+  equip(it) { const i = this.bag.indexOf(it); if (i < 0) return; const old = this.eq[it.k]; this.eq[it.k] = it; if (old) this.bag[i] = old; else this.bag.splice(i, 1); this.calc(); }
+  unequip(k) { if (!this.eq[k] || this.bag.length >= BAG_SIZE) return false; this.bag.push(this.eq[k]); this.eq[k] = null; this.calc(); return true; }
+  home(at = START) { this.pos.set(at.x, 0, at.z); this.yaw = Math.PI; input.yaw = Math.PI; input.pitch = 0.36; this.hp = this.maxHp; this.mp = this.maxMp; this.dead = false; this.inv = 0; this.combo = 0; this.buffer = null; this.speed = 0; this.sinceHit = 9; for (const c of Object.values(this.cds)) c.left = 0; this.set('move'); this.actor.play('Idle', { fade: 0 }); this.actor.root.rotation.y = this.yaw; }
+  place(at, yaw) { this.pos.set(at.x, heightAt(at.x, at.z), at.z); this.yaw = yaw; input.yaw = yaw; this.actor.root.rotation.y = yaw; this.speed = 0; this.set('move'); }
   set(s) { this.state = s; this.t = 0; this.fired = 0; }
   aim(r = 6) { // 가까운 적을 자동 조준, 없으면 이동(또는 시점) 방향
     let best = null, bs = 1e9; const mv = moveVec(), want = mv ? Math.atan2(mv.x, mv.z) : this.yaw; for (const e of this.g.targets()) { const d = dist2(this.pos, e.pos) - e.r; if (d > r) continue; const s = d + Math.abs(angDiff(want, Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z))) * 1.6; if (s < bs) { bs = s; best = e; } }
@@ -27,7 +35,7 @@ export class Player {
   strike(range, arc, mult, heavy) {
     let n = 0; for (const e of this.g.targets()) { const d = dist2(this.pos, e.pos) - e.r; if (d > range || (arc < 3 && d > 0.5 && Math.abs(angDiff(this.yaw, Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z))) > arc)) continue; this.damage(e, mult, heavy); n++; } if (n) this.g.hitStop(heavy ? 0.07 : 0.035); return n;
   }
-  damage(e, mult, heavy) { const crit = Math.random() < 0.12, d = Math.round(this.atk * mult * rand(0.9, 1.1) * (crit ? 1.7 : 1)), h = e.boss ? 3.2 : 1.8 * e.def.scale; number(e.pos, e.pos.y + h, d, crit ? '#ffb03a' : '#fff6e0', crit); burst(e.pos.x, e.pos.y + 1.1, e.pos.z, crit ? 0xffb03a : 0xfff0c8, 8, { speed: 5, life: 0.3 }); sfx(crit || heavy ? 'crit' : 'hit'); if (heavy) this.g.shake(0.16); e.hurt(d, this.pos, heavy); }
+  damage(e, mult, heavy) { const crit = Math.random() < this.crit, d = Math.round(this.atk * mult * rand(0.9, 1.1) * (crit ? 1.7 : 1)), h = e.boss ? 3.2 : 1.8 * e.def.scale; number(e.pos, e.pos.y + h, d, crit ? '#ffb03a' : '#fff6e0', crit); burst(e.pos.x, e.pos.y + 1.1, e.pos.z, crit ? 0xffb03a : 0xfff0c8, 8, { speed: 5, life: 0.3 }); sfx(crit || heavy ? 'crit' : 'hit'); if (heavy) this.g.shake(0.16); e.hurt(d, this.pos, heavy); if (this.ls) this.hp = Math.min(this.maxHp, this.hp + d * this.ls); }
   hurt(d, from) {
     if (this.dead || this.inv > 0) { if (!this.dead && this.state === 'dodge') number(this.pos, this.pos.y + 2.3, '회피', '#a9dcff'); return; } d = Math.max(1, Math.round(d * rand(0.9, 1.1))); this.hp -= d; this.inv = 0.45; this.sinceHit = 0; this.actor.hitFlash(0xff3020, 0.14); number(this.pos, this.pos.y + 2.3, d, '#ff6a55', true); sfx('hurt'); this.g.shake(0.25); this.g.hurtFx = 1;
     if (this.hp <= 0) { this.hp = 0; this.dead = true; this.set('dead'); this.actor.play('Death_A', { once: true }); this.g.died(); } else if (this.state === 'move' && this.speed < 1) { this.actor.play('Hit_A', { once: true, restart: true, speed: 1.6 }); this.set('hit'); }
@@ -45,7 +53,7 @@ export class Player {
     const mv = moveVec(); let sp = 0;
     if (this.state === 'move' || this.state === 'hit') {
       if (this.state === 'hit' && (mv || this.t > 0.35)) this.set('move');
-      if (mv) { sp = PLAYER.speed * mv.m; this.yaw = turnTo(this.yaw, Math.atan2(mv.x, mv.z), 13 * dt); } this.speed = damp(this.speed, sp, 14, dt); if (this.speed > 0.15) { const y = mv ? Math.atan2(mv.x, mv.z) : this.yaw; this.pos.x += Math.sin(y) * this.speed * dt; this.pos.z += Math.cos(y) * this.speed * dt; }
+      if (mv) { sp = PLAYER.speed * this.spd * mv.m; this.yaw = turnTo(this.yaw, Math.atan2(mv.x, mv.z), 13 * dt); } this.speed = damp(this.speed, sp, 14, dt); if (this.speed > 0.15) { const y = mv ? Math.atan2(mv.x, mv.z) : this.yaw; this.pos.x += Math.sin(y) * this.speed * dt; this.pos.z += Math.cos(y) * this.speed * dt; }
       if (this.state === 'move') { if (this.speed > 3.4) A.play('Running_A', { speed: this.speed / 5.6 }); else if (this.speed > 0.4) A.play('Walking_A', { speed: this.speed / 1.8 }); else A.play('Idle'); }
     } else if (this.state === 'attack') {
       const c = COMBO[this.combo]; if (!this.fired && this.t >= c.hit) { this.fired = 1; sfx('swing'); slash(A.root, this.combo); this.strike(c.range, c.arc, c.mult, c.heavy); }

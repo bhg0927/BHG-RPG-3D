@@ -1,48 +1,63 @@
-// 봇이 실제 입력으로 대화 → 사냥 → 레벨업 → 보스 처치까지 진행한다. 
-// 사용: node tools/smoke-test.mjs [스크린샷 폴더|-] [회피 성공률 0~1]  (Playwright 필요)
+// 봇이 실제 입력으로 게임을 진행한다. (Playwright 필요)
+// 사용: node tools/smoke-test.mjs [field|crypt] [회피 성공률 0~1] [스크린샷 폴더]
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const out = process.argv[2] === '-' ? '' : process.argv[2], SK = Number(process.argv[3] ?? 0.75); const errors = [];
+const [, , mode = 'field', skill = '0.75', out] = process.argv, KEY = 'bhg-rpg-3d-save', errors = [];
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 1100, height: 620 } });
 p.on('pageerror', (e) => errors.push(e.stack)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 const ok = (c, m) => { console.log(c ? '통과' : '실패', m); if (!c) process.exitCode = 1; };
-const shot = (n) => out && p.screenshot({ path: `${out}/${n}.png` });
-const open = async () => { await p.addInitScript(`window.SK = ${SK}`); await p.goto(pathToFileURL(resolve('index.html')).href); await p.waitForFunction(() => window.__rpg?.mode === 'title', null, { timeout: 90000 }); await p.evaluate(() => { __rpg.manual = true; }); };
-await open(); ok(true, '타이틀 로드'); await shot('t1-title');
-await p.click('#new'); ok(await p.evaluate(() => __rpg.mode) === 'play', '새로 시작');
-await p.evaluate(() => {
-  const key = (c, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: c })); const G = __rpg; let held = {}; const hold = (c, d) => { if (!!held[c] !== d) { held[c] = d; key(c, d); } }; const tap = (c) => { key(c, true); key(c, false); };
-  const I = G.player; window.botLog = { deaths: 0, total: 0 }; let react = 0;
-  // 봇: 사람처럼 0.25초 반응 지연을 두고 회피한다
-  window.bot = (sec, skill = 0.75, until = () => false) => { let t = 0; for (; t < sec && !until(); t += 1 / 60, botLog.total += 1 / 60) {
-    if (G.mode === 'talk') { document.querySelector('#dialog').click(); continue; } if (G.mode === 'pause') { document.querySelector('#resume').click(); }
-    if (G.mode === 'dead') { botLog.deaths++; document.querySelector('#revive').click(); hold('KeyW', false); }
-    const goal = G.goal(); let foe = null, d = 1e9; for (const e of G.targets()) { const k = Math.hypot(e.pos.x - I.pos.x, e.pos.z - I.pos.z); if (k < d) { d = k; foe = e; } }
-    const talk = G.st.stage === 0, rest = !talk && !G.boss.active && I.hp < I.maxHp * 0.45 && d > 9 || (window.resting && I.hp < I.maxHp * 0.95); window.resting = rest; const T = rest ? { x: 1.2, z: 47 } : talk ? goal : d < 13 ? foe.pos : goal || foe.pos;
-    let a = Math.atan2(T.x - I.pos.x, T.z - I.pos.z); const dt = Math.hypot(T.x - I.pos.x, T.z - I.pos.z);
-    if (window.px !== undefined && Math.hypot(I.pos.x - px, I.pos.z - pz) < 0.02 && dt > 4 && I.state === 'move') window.det = 0.6; px = I.pos.x; pz = I.pos.z; if (window.det > 0) { det -= 1 / 60; a += 1.2; }
-    let danger = d < 4.2 && foe.state === 'windup' && foe.t > foe.def.windup - 0.3; if (G.boss.active) for (const s of G.shots) if (!s.friendly && Math.hypot(s.mesh.position.x - I.pos.x, s.mesh.position.z - I.pos.z) < 2.6) danger = true; if (G.boss.active && G.boss.state === 'slam' && G.boss.t > 0.5 && G.boss.t < 1) { danger = d < 7; } if (G.boss.active && G.boss.state === 'rain') { danger = Math.random() < 0.06; }
-    if (danger && I.cds.dodge.left <= 0) { if (react <= 0) { react = 1; if (Math.random() < skill) { G.input.yaw = a + 1.9; hold('KeyW', true); G.frameless(1 / 60); tap('Space'); } } } react -= 1 / 60;
-    if (I.state !== 'dodge') G.input.yaw = a;
-    if (talk && dt < 2.4) { hold('KeyW', false); tap('KeyF'); } else hold('KeyW', dt > (rest ? 1.5 : 2.2));
-    if (!talk && !rest && d < 3) { hold('KeyJ', true); if (I.cds.spin.left <= 0) tap('Digit1'); } else hold('KeyJ', false); if (!rest && d > 3 && d < 11 && I.cds.wave.left <= 0 && I.mp > 32) tap('Digit2'); if (I.hp < I.maxHp * 0.4 && I.potions && I.cds.potion.left <= 0) tap('KeyR');
-    G.frameless(1 / 60); } hold('KeyW', false); hold('KeyJ', false); return t; };
+const shot = async (n) => { if (!out) return; await p.evaluate(() => __rpg.frame(1 / 60)); await p.screenshot({ path: `${out}/${n}.png` }); };
+await p.addInitScript(`window.SK = ${Number(skill)}`);
+const open = async () => { await p.goto(pathToFileURL(resolve('index.html')).href); await p.waitForFunction(() => window.__rpg?.mode === 'title', null, { timeout: 90000 }); await p.evaluate(() => { __rpg.manual = true; }); };
+const install = () => p.evaluate(() => {
+  const G = __rpg, I = G.player, held = {}, key = (c, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: c })), hold = (c, d) => { if (!!held[c] !== d) { held[c] = d; key(c, d); } }, tap = (c) => { key(c, true); key(c, false); };
+  const L = (window.log = { time: 0, deaths: 0 }); let react = 0, det = 0, px = 0, pz = 0, resting = false, pathT = 0; const D = (a) => Math.hypot(a.x - I.pos.x, a.z - I.pos.z);
+  const val = (it) => (it ? (it.s.atk || 0) * 6 + (it.s.hp || 0) + (it.s.mp || 0) * 0.6 + (it.s.crit || 0) * 4 : 0);
+  // 화면 전환(fade) 중에는 실제 시간이 필요하므로 멈추고 돌아간다
+  window.bot = (sec, until) => {
+    let t = 0;
+    for (; t < sec && !until(); t += 1 / 60) {
+      if (G.mode === 'fade') break; if (G.mode === 'talk') { document.querySelector('#dialog').click(); continue; } if (G.mode === 'pause') document.querySelector('#resume').click(); if (G.mode === 'bag') document.querySelector('#closeBag').click();
+      if (G.mode === 'dead') { L.deaths++; hold('KeyW', false); hold('KeyJ', false); document.querySelector('#revive').click(); }
+      L.time += 1 / 60; for (const it of [...I.bag]) if (val(it) > val(I.eq[it.k])) I.equip(it);
+      const talk = [0, 4, 7].includes(G.st.stage) && !G.under, foes = G.targets().filter((e) => !G.under || e.temp || e.boss); let foe = null, d = 1e9; for (const e of foes) { const k = D(e.pos); if (k < d) { d = k; foe = e; } }
+      const B = G.boss, drop = G.drops.find((q) => q.item && D(q.mesh.position) < 14 && I.bag.length < 24), goal = G.goal();
+      if (!G.under && !B.active && !talk && (I.hp < I.maxHp * 0.45 && d > 9)) resting = true; if (I.hp > I.maxHp * 0.95 || G.under) resting = false;
+      const near = d < (G.under ? 40 : 13) && !talk; let T = resting ? { x: 1.2, z: 46.6 } : near ? foe.pos : drop ? drop.mesh.position : goal || foe.pos; const end = D(T); if (G.under && !near && !drop) T = G.dun.step(I.pos, T);
+      let a = Math.atan2(T.x - I.pos.x, T.z - I.pos.z); if (Math.hypot(I.pos.x - px, I.pos.z - pz) < 0.02 && end > 3.5 && I.state === 'move') det = 0.6; px = I.pos.x; pz = I.pos.z; if (det > 0) { det -= 1 / 60; a += 1.2; }
+      let danger = near && d < 4.2 && foe.state === 'windup' && foe.t > foe.def.windup - 0.3; for (const s of G.shots) if (!s.friendly && D(s.mesh.position) < 2.6) danger = true;
+      if (B.active) { const q = B.state, z = B.t; if (q === 'slam' && z > 0.5 && z < 1) danger = D(B.pos) < 7; if (q === 'rain') danger = Math.random() < 0.06; if (q === 'charge' && z > 0.6 && z < 1) danger = true; if (q === 'whirl' && z > 0.6 && z < 3) danger = D(B.pos) < 4.5; if (q === 'quake' && z > 0.6 && z < 1.9) danger = D(B.pos) < 11; }
+      if (danger && I.cds.dodge.left <= 0 && react <= 0) { react = 1; if (Math.random() < SK) { G.input.yaw = a + 1.9; hold('KeyW', true); G.frameless(1 / 60); tap('Space'); } } react -= 1 / 60;
+      if (I.state !== 'dodge') G.input.yaw = a; const use = !near && !drop && end < 2.4 && (talk || G.label);
+      if (use && !resting) { hold('KeyW', false); tap('KeyF'); } else hold('KeyW', end > (near ? 2.2 : 1));
+      if (near && d < 3 + foe.r) { hold('KeyJ', true); if (I.cds.spin.left <= 0) tap('Digit1'); } else hold('KeyJ', false); if (near && d > 3 && d < 11 && I.cds.wave.left <= 0 && I.mp > 32) tap('Digit2'); if (I.hp < I.maxHp * 0.4 && I.potions && I.cds.potion.left <= 0) tap('KeyR');
+      G.frameless(1 / 60);
+    }
+    hold('KeyW', false); hold('KeyJ', false); return t;
+  };
 });
-const st = () => p.evaluate(() => ({ stage: __rpg.st.stage, kills: __rpg.st.kills, lv: __rpg.player.lv, hp: Math.round(__rpg.player.hp), pots: __rpg.player.potions, x: +__rpg.player.pos.x.toFixed(1), z: +__rpg.player.pos.z.toFixed(1), ...botLog }));
-await p.evaluate(() => bot(20, SK, () => __rpg.st.stage > 0)); ok((await st()).stage === 1, '촌장 대화'); 
-await p.evaluate(() => bot(40, SK, () => __rpg.st.kills > 0)); await p.evaluate(() => bot(6, SK, () => __rpg.player.state === 'attack' && __rpg.player.fired)); await p.evaluate(() => __rpg.frame(1 / 60)); await shot('t2-combat');
-let t = await p.evaluate(() => bot(240, SK, () => __rpg.st.stage > 1)); console.log(t.toFixed(0) + '초', await st()); ok((await st()).stage >= 2, '해골 5마리 처치');
-t = await p.evaluate(() => bot(900, SK, () => __rpg.st.stage > 2)); console.log(t.toFixed(0) + '초', await st()); ok((await st()).stage === 3, '레벨 4 달성'); await p.evaluate(() => __rpg.frame(1 / 60)); await shot('t3-field');
-t = await p.evaluate(() => { __rpg.player.hp = __rpg.player.maxHp; return bot(300, SK, () => __rpg.boss.active); }); ok(await p.evaluate(() => __rpg.boss.active), '보스 조우 ' + t.toFixed(0) + '초');
-await p.evaluate(() => bot(25, SK, () => __rpg.boss.state === 'slam' && __rpg.boss.t > 0.6)); await p.evaluate(() => { __rpg.input.pitch = 0.42; __rpg.frame(1 / 60); }); await shot('t4-boss');
-await p.evaluate(() => bot(25, SK, () => __rpg.boss.state === 'rain' && __rpg.boss.t > 1.3)); await p.evaluate(() => __rpg.frame(1 / 60)); await shot('t5-rain');
-t = await p.evaluate(() => bot(240, SK, () => __rpg.st.stage === 4)); console.log(t.toFixed(0) + '초', await st()); ok((await st()).stage === 4, '보스 처치');
-const before = await st(); await p.evaluate(() => __rpg.save()); await open(); ok(await p.isVisible('#cont'), '저장 확인'); await p.click('#cont'); const after = await st().catch(() => p.evaluate(() => ({ stage: __rpg.st.stage, lv: __rpg.player.lv }))); ok(after.stage === before.stage && after.lv === before.lv, '이어하기 복원');
-await p.evaluate(() => { __rpg.player.inv = 0; __rpg.player.hurt(9999, { x: 0, z: 0 }); }); await p.waitForSelector('#revive', { state: 'visible' }); await p.click('#revive'); ok(await p.evaluate(() => __rpg.mode === 'play' && __rpg.player.hp > 0), '사망 후 부활');
-// 회귀: 보스전 도중 죽어도 보스가 사라지지 않고 다시 싸울 수 있어야 한다
-ok(await p.evaluate(() => { const G = __rpg, I = G.player, B = G.boss; B.reset(); const go = () => I.pos.set(0, 0, -60), run = (n) => { for (let i = 0; i < n; i++) G.frameless(1 / 60); };
-  go(); run(20); I.inv = 99; B.hp = B.maxHp * 0.6; run(900); const m = G.enemies.filter((e) => e.summoned); m.forEach((e) => e.hurt(9999, I.pos)); m.forEach((e) => { e.t = 9; }); I.pos.set(0, 0, 0); run(5); const kept = m.length > 0 && G.enemies.includes(B) && !B.active; go(); run(20); return kept && B.active; }), '보스 재도전 가능');
+const run = async (sec, until) => { let t = 0; for (let i = 0; i < 400 && t < sec; i++) { const r = await p.evaluate(`(() => { const G = __rpg, u = () => (${until}); const t = bot(${Math.min(30, sec - t)}, u); return [t, !!u(), G.mode]; })()`); t += r[0]; if (r[1]) return true; if (r[2] === 'fade') await p.waitForTimeout(400); } return false; };
+const st = () => p.evaluate(() => { const G = __rpg, I = G.player; return `[${log.time.toFixed(0)}초 · 레벨 ${I.lv} · 사망 ${log.deaths} · 체력 ${Math.round(I.hp)}/${I.maxHp} · 공격력 ${Math.round(I.atk)} · 골드 ${I.gold} · 장비 ${I.bag.length} · 위치 ${I.pos.x.toFixed(0)},${I.pos.z.toFixed(0)}]`; });
+const step = async (name, sec, until, pic) => { const r = await run(sec, until); ok(r, `${name} ${await st()}`); if (pic) await shot(pic); return r; };
+const load = async (s) => { await p.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, s]); await open(); await p.click('#cont'); await install(); };
+
+await open();
+if (mode === 'field') {
+  await p.click('#new'); await install();
+  await step('촌장 대화', 20, 'G.st.stage > 0'); await step('해골 5마리 처치', 120, 'G.st.stage > 1', 'field'); await step('레벨 4 달성', 300, 'G.st.stage > 2'); await step('첫 보스 조우', 120, 'G.boss.active'); await step('첫 보스 처치', 400, 'G.st.stage >= 4'); await step('촌장에게 알리기', 200, 'G.st.stage >= 5');
+  const a = await p.evaluate(() => { __rpg.save(); const I = __rpg.player; return [I.lv, I.gold, I.bag.length, I.eq.weapon.n, __rpg.st.stage].join(); }); await open(); await p.click('#cont'); ok(a === await p.evaluate(() => { const I = __rpg.player; return [I.lv, I.gold, I.bag.length, I.eq.weapon.n, __rpg.st.stage].join(); }), '저장과 이어하기: ' + a);
+  // 보스가 졸개를 소환한 뒤 죽어도 다시 싸울 수 있어야 한다
+  ok(await p.evaluate(() => { const G = __rpg, I = G.player, B = G.morben, go = () => I.pos.set(0, 0, -60), run = (n) => { for (let i = 0; i < n; i++) { I.inv = 99; G.frameless(1 / 60); } }; B.reset(); go(); run(20); B.hp = B.maxHp * 0.6; run(900); const m = G.enemies.filter((e) => e.temp); m.forEach((e) => { e.hurt(9999, I.pos); e.t = 9; }); I.pos.set(0, 0, 0); run(5); const kept = m.length > 0 && G.enemies.includes(B) && !B.active; go(); run(20); return kept && B.active; }), '보스 재도전');
+} else {
+  // 1차 버전 저장 파일을 그대로 불러와 이어지는지도 함께 확인한다
+  await load({ v: 1, lv: 6, exp: 20, potions: 3, stage: 4, kills: 5 });
+  await p.evaluate(() => { const I = __rpg.player; I.gold = 500; I.bag.push({ id: 1, k: 'weapon', t: 2, r: 1, u: 0, n: '강철 장검', s: { atk: 8, crit: 4 } }, { id: 2, k: 'armor', t: 2, r: 0, u: 0, n: '강철 갑옷', s: { hp: 28 } }); });
+  ok(await p.evaluate(() => { const G = __rpg, I = G.player, $ = (s) => document.querySelector(s); const a0 = I.atk; G.openBag('bag', true); $('#grid .it').click(); $('[data-do=equip]').click(); const a1 = I.atk; $('[data-do=up]').click(); const a2 = I.atk, g = I.gold; $('[data-do=potion]').click(); $('#closeBag').click(); return a1 > a0 && a2 > a1 && I.gold === g - 30 && I.potions === 4 && G.mode === 'play'; }), '장비 착용·강화·물약 구매');
+  ok(await p.evaluate(() => { const G = __rpg, I = G.player, N = (id) => G.npcs.find((n) => n.id === id), chat = (id) => { G.talk(N(id)); while (G.mode === 'talk') G.nextLine(); }; I.pos.set(0, 0, 45); chat('healer'); for (const h of G.herbs) { G.frameless(1 / 60); I.pos.x = h.x; I.pos.z = h.z; G.frameless(1 / 60); } const n = G.st.side.herbs.n, g = I.gold; I.pos.set(0, 0, 45); chat('healer'); return n === 5 && G.st.side.herbs.d === 1 && I.gold > g; }), '의뢰 수락·채집·보상');
+  await step('촌장 대화', 60, 'G.st.stage >= 5'); await step('납골당 입장', 200, 'G.under'); await step('뼈의 회랑', 200, "G.dun.cleared('hall')", 'crypt'); await step('예배당', 200, "G.dun.cleared('chapel')"); await step('파수병의 방', 200, "G.dun.cleared('barracks')"); await step('샘 도달', 120, 'G.dun.checkpoint'); await step('파수꾼 조우', 100, 'G.boss.active'); await step('파수꾼 처치', 400, 'G.st.stage >= 7', 'guardian'); await step('귀환 후 보고', 300, 'G.st.stage >= 8');
+  ok(await p.evaluate(() => { const G = __rpg, I = G.player; G.dun.reset(); I.place({ x: 400, z: -24 }, 0); for (let i = 0; i < 90; i++) G.frameless(1 / 60); I.inv = 0; I.hurt(99999, { x: 0, z: 0 }); const d = G.mode === 'dead'; document.querySelector('#revive').click(); return d && G.under && G.mode === 'play' && G.dun.state.hall.s === 'idle' && !G.enemies.some((e) => e.temp); }), '납골당 사망 후 재도전');
+}
 ok(!errors.length, '콘솔 오류 없음'); if (errors.length) console.log(errors.slice(0, 5)); await b.close();

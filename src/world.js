@@ -1,16 +1,20 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, smooth, lerp, clamp } from './util.js';
-import { VILLAGE, ARENA, POND, CAMPS } from './data.js';
+import { VILLAGE, ARENA, POND, CAMPS, CRYPT, CHESTS } from './data.js';
+import { wind, camDist, std, tinted, at, box, cyl, vmat, seeThrough, flame } from './geo.js';
+import { inDungeon, dungeonCollide, dungeonWall } from './dungeon.js';
 
 export const pathX = (z) => 11 * Math.sin(z * 0.07) * Math.sin(Math.PI * clamp((z + 66) / 116, 0, 1));
 const edge = (x, z) => Math.max(Math.abs(x) - 54, z - 72, -z - 90);
 
 export function heightAt(x, z) {
+  if (inDungeon(x)) return 0;
   let h = 1.5 * Math.sin(x * 0.055 + 1) * Math.cos(z * 0.05) + 0.7 * Math.sin(x * 0.12 + z * 0.08) + 0.6;
   h *= smooth(21, 34, Math.hypot(x - VILLAGE.x, z - VILLAGE.z));
   h *= smooth(20, 31, Math.hypot(x - ARENA.x, z - ARENA.z));
   if (z < 52 && z > -68) h *= lerp(0.25, 1, smooth(3, 13, Math.abs(x - pathX(z))));
+  h *= smooth(6, 14, Math.hypot(x - CRYPT.x, z - CRYPT.z));
   const p = Math.hypot(x - POND.x, z - POND.z);
   h = h * smooth(10, 18, p) - 1.4 * smooth(9.5, 5, p);
   const e = edge(x, z);
@@ -21,6 +25,7 @@ export function heightAt(x, z) {
 // ── 충돌: 원과 회전 박스 ──
 const circles = [], boxes = [];
 export function collide(p, r) {
+  if (inDungeon(p.x)) return dungeonCollide(p, r);
   for (const c of circles) {
     const dx = p.x - c.x, dz = p.z - c.z, m = c.r + r, d = dx * dx + dz * dz;
     if (d < m * m) { const l = Math.sqrt(d) || 0.001; p.x = c.x + (dx / l) * m; p.z = c.z + (dz / l) * m; }
@@ -37,37 +42,13 @@ export function collide(p, r) {
   p.x = clamp(p.x, -55, 55); p.z = clamp(p.z, -91, 73);
 }
 export function insideBuilding(x, y, z) {
+  if (inDungeon(x)) return y < 3 && dungeonWall(x, z);
   for (const b of boxes) {
     if (y > b.h) continue;
     const dx = x - b.x, dz = z - b.z;
     if (Math.abs(dx * b.c - dz * b.s) < b.hx + 0.3 && Math.abs(dx * b.s + dz * b.c) < b.hz + 0.3) return true;
   }
   return false;
-}
-
-const wind = { value: 0 }, camDist = { value: 9 };
-const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true, ...o });
-const tinted = (geo, color) => {
-  const g = geo.index ? geo.toNonIndexed() : geo; const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.toArray(a, i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g;
-};
-const at = (g, x, y, z, rx = 0, ry = 0, rz = 0) => g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z));
-const box = (w, h, d, c, x, y, z, rx, ry, rz) => at(tinted(new THREE.BoxGeometry(w, h, d), c), x, y, z, rx, ry, rz);
-const cyl = (a, b, h, n, c, x, y, z, rx, ry, rz) => at(tinted(new THREE.CylinderGeometry(a, b, h, n), c), x, y, z, rx, ry, rz);
-const vmat = () => std(0xffffff, { vertexColors: true });
-
-// 카메라와 주인공 사이를 가리는 나뭇잎을 점무늬로 비워 시야를 확보한다
-function seeThrough(mat, sway) {
-  mat.onBeforeCompile = (s) => {
-    s.uniforms.uDist = camDist; s.uniforms.uTime = wind;
-    s.fragmentShader = 'uniform float uDist;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if (vViewPosition.z < uDist - 0.8 && length(vViewPosition.xy / vViewPosition.z) < 0.42 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 3.0) > 0.5) discard;`);
-    if (sway) s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      transformed.x += sin(uTime * 1.6 + instanceMatrix[3].x + instanceMatrix[3].z * 0.5) * ${sway} * max(0.0, position.y);`);
-  };
-  mat.customProgramCacheKey = () => 'st' + sway;
-  return mat;
 }
 
 function instances(scene, geo, mat, list, shadow = true) {
@@ -156,15 +137,6 @@ function village(scene, anim) {
   const bl = new THREE.Mesh(mergeGeometries(blade), m); bl.castShadow = true; const piv = new THREE.Group(); piv.position.set(wx + 1.75, wy + 6.4, wz - 1.05); piv.rotation.y = 2.1; piv.add(bl); scene.add(piv); anim.push((t) => { bl.rotation.z = t * 0.5; });
 }
 
-function flame(scene, anim, x, y, z, s, color, light) {
-  const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 }), m2 = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.6) });
-  const a = new THREE.Mesh(new THREE.ConeGeometry(0.42 * s, 1.3 * s, 6), m), b = new THREE.Mesh(new THREE.ConeGeometry(0.22 * s, 0.8 * s, 5), m2);
-  a.position.set(x, y + 0.6 * s, z); b.position.set(x, y + 0.4 * s, z); scene.add(a, b);
-  let l; if (light) { l = new THREE.PointLight(color, light, 17, 1.6); l.position.set(x, y + 1.5, z); scene.add(l); }
-  const o = x * 3 + z;
-  anim.push((t) => { const k = Math.sin(t * 9 + o) * 0.12 + Math.sin(t * 15 + o) * 0.08; a.scale.set(1 - k, 1 + k * 1.5, 1 - k); b.scale.y = 1 - k; a.rotation.y = t * 2; if (l) l.intensity = light * (1 + k); });
-}
-
 function arena(scene, anim) {
   const R = rng(9), p = [], { x: ax, z: az } = ARENA, S = 0x6c6874, D = 0x514d59;
   p.push(cyl(9, 9.4, 0.12, 24, 0x5b5663, ax, 0.02, az), cyl(5.4, 5.4, 0.14, 24, 0x6a6474, ax, 0.03, az), cyl(4.7, 4.7, 0.16, 24, 0x524d5b, ax, 0.03, az));
@@ -190,9 +162,24 @@ function arena(scene, anim) {
   }
 }
 
+function crypt(scene) {
+  // 서쪽(들판)을 바라보는 납골당 입구. 로컬 +z 방향이 정면이다
+  const S = 0x837e8c, D = 0x5f5a68, p = [box(7, 0.4, 7.4, D, 0, 0.15, 0.2), box(6, 3.6, 5, S, 0, 2, -0.6), box(6.8, 0.5, 5.8, D, 0, 4, -0.6), box(2.2, 2.7, 0.3, 0x15121c, 0, 1.7, 1.95), box(3, 0.4, 0.7, D, 0, 3.25, 2)];
+  const s = new THREE.Shape(); s.moveTo(-3.4, 0); s.lineTo(3.4, 0); s.lineTo(0, 1.7); s.closePath(); p.push(at(tinted(new THREE.ExtrudeGeometry(s, { depth: 5.8, bevelEnabled: false }), S), 0, 4.2, -3.5));
+  for (const x of [-2.6, -1.45, 1.45, 2.6]) p.push(cyl(0.28, 0.34, 3.5, 8, 0xa19cab, x, 2, 2.6)); p.push(box(6.6, 0.45, 1.2, D, 0, 3.9, 2.6)); for (let i = 0; i < 3; i++) p.push(box(4.4 - i * 0.2, 0.16, 0.7, D, 0, 0.1 + i * 0.03, 4.2 - i * 0.2));
+  for (const x of [-4.4, 4.4]) p.push(box(0.9, 1.4, 0.9, D, x, 0.7, 3.6), at(tinted(new THREE.OctahedronGeometry(0.42), 0xb8483a), x, 1.8, 3.6));
+  const m = new THREE.Mesh(mergeGeometries(p), vmat()); m.castShadow = m.receiveShadow = true; m.position.set(CRYPT.x, 0, CRYPT.z); m.rotation.y = -Math.PI / 2; scene.add(m);
+  boxes.push({ x: CRYPT.x + 0.4, z: CRYPT.z, hx: 2.6, hz: 3.2, c: 1, s: 0, h: 5 }); for (const z of [-4.4, 4.4]) circles.push({ x: CRYPT.x - 3.6, z: CRYPT.z + z, r: 0.65 }); for (const z of [-2.6, -1.45, 1.45, 2.6]) circles.push({ x: CRYPT.x - 2.6, z: CRYPT.z + z, r: 0.3 });
+}
+
+function forge(scene) {
+  const p = [box(1.5, 0.35, 0.6, 0x4b4d55, 8.2, 0.95, 46.9), box(0.6, 0.6, 0.45, 0x3a3c44, 8.2, 0.55, 46.9), box(1, 0.25, 0.7, 0x4b4d55, 8.2, 0.15, 46.9), at(tinted(new THREE.ConeGeometry(0.22, 0.6, 6), 0x4b4d55), 9.2, 0.98, 46.9, 0, 0, -Math.PI / 2), box(0.12, 0.6, 0.12, 0x6b4a2e, 7.9, 1.3, 46.9, 0, 0, 1.2), box(0.34, 0.24, 0.24, 0x7a7d88, 8.15, 1.25, 46.9)];
+  const m = new THREE.Mesh(mergeGeometries(p), vmat()); m.castShadow = m.receiveShadow = true; scene.add(m); circles.push({ x: 8.2, z: 46.9, r: 0.8 });
+}
+
 function flora(scene) {
   const R = rng(21), pines = [], oaks = [], dead = [], rocks = [], tufts = [], flowers = [];
-  const free = (x, z, m = 0) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) > 23 + m && Math.hypot(x - ARENA.x, z - ARENA.z) > 21 + m && Math.hypot(x - POND.x, z - POND.z) > 11 + m * 0.3 && !(z < 50 && z > -62 && Math.abs(x - pathX(z)) < 3.6 + m) && !CAMPS.some((c) => Math.hypot(c.x - x, c.z - z) < 6 + m) && Math.hypot(x + 26, z - 45) > 5 + m;
+  const free = (x, z, m = 0) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) > 23 + m && Math.hypot(x - ARENA.x, z - ARENA.z) > 21 + m && Math.hypot(x - POND.x, z - POND.z) > 11 + m * 0.3 && !(z < 50 && z > -62 && Math.abs(x - pathX(z)) < 3.6 + m) && !CAMPS.some((c) => Math.hypot(c.x - x, c.z - z) < 6 + m) && Math.hypot(x + 26, z - 45) > 5 + m && Math.hypot(x - CRYPT.x, z - CRYPT.z) > 8 + m && !CHESTS.some((c) => Math.hypot(c.x - x, c.z - z) < 3 + m);
   const put = (x, z) => {
     const s = 0.8 + R() * 0.65, t = { x, z, ry: R() * 6.28, s };
     if (z < -38 && R() < 0.75) dead.push(t); else (R() < 0.55 ? pines : oaks).push({ ...t, c: new THREE.Color().setHSL(0.24 + R() * 0.1, 0.42, 0.42 + R() * 0.16) });
@@ -222,28 +209,30 @@ function flora(scene) {
   instances(scene, mergeGeometries([at(new THREE.IcosahedronGeometry(0.1, 0), 0, 0.42, 0), at(new THREE.ConeGeometry(0.02, 0.42, 3).toNonIndexed(), 0, 0.2, 0)]), std(0xffffff), flowers, false);
 }
 
-export function buildWorld(scene, mobile) {
-  const anim = [];
-  scene.fog = new THREE.Fog(0xc9dbe0, 38, 120); scene.background = new THREE.Color(0xc9dbe0);
+export function buildWorld(root, mobile) {
+  const anim = [], scene = new THREE.Group(); root.add(scene); // 던전에 들어가면 지상 전체를 숨긴다
+  root.fog = new THREE.Fog(0xc9dbe0, 38, 120); root.background = new THREE.Color(0xc9dbe0);
   const hemi = new THREE.HemisphereLight(0xd6e8ff, 0x8d8362, 1.9), sun = new THREE.DirectionalLight(0xffe3b8, 2.9);
   sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -26; sc.right = sc.top = 26; sc.near = 1; sc.far = 95; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
-  scene.add(hemi, sun, sun.target);
-  ground(scene); village(scene, anim); arena(scene, anim); flora(scene);
+  root.add(hemi, sun, sun.target);
+  ground(scene); village(scene, anim); forge(scene); arena(scene, anim); crypt(scene); flora(scene);
   // 모닥불
   const logs = []; for (let i = 0; i < 5; i++) logs.push(cyl(0.12, 0.14, 1.3, 6, 0x5b3d27, 0, 0.2, 50, 1.35, i * 1.26, 0)); for (let i = 0; i < 9; i++) logs.push(at(tinted(new THREE.DodecahedronGeometry(0.24, 0), 0x86817a), Math.cos(i * 0.7) * 0.95, 0.1, 50 + Math.sin(i * 0.7) * 0.95));
   const fire = new THREE.Mesh(mergeGeometries(logs), vmat()); fire.castShadow = true; scene.add(fire); circles.push({ x: 0, z: 50, r: 0.9 }); flame(scene, anim, 0, 0.1, 50, 1.1, 0xff8a2b, 22);
   // 구름
   const cl = [], R = rng(3); for (let i = 0; i < 14; i++) { const x = (R() - 0.5) * 260, y = 42 + R() * 14, z = (R() - 0.5) * 260; for (let k = 0; k < 4; k++) cl.push({ x: x + k * 5 - 8, y: y + (k % 2) * 1.4, z: z + R() * 4, s: 3.5 + R() * 3, sy: 2 }); }
   const clouds = instances(scene, new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xf4f7f6, fog: false, transparent: true, opacity: 0.85 }), cl, false); clouds.receiveShadow = false;
-  const day = new THREE.Color(0xc9dbe0), dusk = new THREE.Color(0x4b4259), sunD = new THREE.Color(0xffe3b8), sunN = new THREE.Color(0xb7a0e8); let gloom = 0;
+  const day = new THREE.Color(0xc9dbe0), dusk = new THREE.Color(0x4b4259), dark = new THREE.Color(0x120f1b), sunD = new THREE.Color(0xffe3b8), sunN = new THREE.Color(0xb7a0e8); let gloom = 0;
   return {
     sun,
     update(t, dt, pos, cd) {
-      wind.value = t; camDist.value = cd; for (const f of anim) f(t);
-      gloom = lerp(gloom, smooth(-28, -56, pos.z), 1 - Math.exp(-2 * dt));
-      scene.fog.color.lerpColors(day, dusk, gloom); scene.background.copy(scene.fog.color); scene.fog.near = lerp(38, 24, gloom); scene.fog.far = lerp(120, 78, gloom);
-      sun.color.lerpColors(sunD, sunN, gloom); sun.intensity = lerp(2.9, 1.7, gloom); hemi.intensity = lerp(1.9, 1.5, gloom); clouds.material.opacity = 0.85 * (1 - gloom); clouds.position.x = Math.sin(t * 0.01) * 40;
+      wind.value = t; camDist.value = cd; const under = inDungeon(pos.x); scene.visible = !under;
       const k = 0.5, sx = Math.round(pos.x / k) * k, sz = Math.round(pos.z / k) * k; sun.position.set(sx + 22, 42, sz + 18); sun.target.position.set(sx, 0, sz);
+      if (under) { root.fog.color.copy(dark); root.background.copy(dark); root.fog.near = 20; root.fog.far = 52; sun.color.set(0x9aa0e0); sun.intensity = 1.35; hemi.intensity = 1.35; return; }
+      for (const f of anim) f(t);
+      gloom = lerp(gloom, smooth(-28, -56, pos.z), 1 - Math.exp(-2 * dt));
+      root.fog.color.lerpColors(day, dusk, gloom); root.background.copy(root.fog.color); root.fog.near = lerp(38, 24, gloom); root.fog.far = lerp(120, 78, gloom);
+      sun.color.lerpColors(sunD, sunN, gloom); sun.intensity = lerp(2.9, 1.7, gloom); hemi.intensity = lerp(1.9, 1.5, gloom); clouds.material.opacity = 0.85 * (1 - gloom); clouds.position.x = Math.sin(t * 0.01) * 40;
     },
   };
 }
