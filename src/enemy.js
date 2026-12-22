@@ -1,0 +1,108 @@
+import * as THREE from 'three';
+import { makeSkeleton, makeArrow } from './characters.js';
+import { ENEMIES, BOSS, ARENA, VILLAGE } from './data.js';
+import { collide, heightAt } from './world.js';
+import { dist2, turnTo, rand, clamp } from './util.js';
+import { burst, telegraph, ring, pillar } from './fx.js';
+import { sfx } from './audio.js';
+import { banner } from './ui.js';
+
+export class Enemy {
+  constructor(g, kind, lv, home) {
+    this.g = g; this.kind = kind; this.lv = lv; this.home = home; this.def = ENEMIES[kind]; this.r = 0.55 * this.def.scale;
+    this.maxHp = Math.round(this.def.hp * (1 + 0.24 * (lv - 1))); this.atk = this.def.atk * (1 + 0.15 * (lv - 1)); this.exp = Math.round(this.def.exp * (1 + 0.18 * (lv - 1)));
+    this.actor = makeSkeleton(kind); this.actor.root.scale.setScalar(this.def.scale); this.pos = this.actor.root.position; g.scene.add(this.actor.root); this.spawn(false);
+  }
+  spawn(rise) { const a = rand(6.28), d = rand(0.6, 2.6); this.pos.set(this.home.x + Math.sin(a) * d, 0, this.home.z + Math.cos(a) * d); this.pos.y = heightAt(this.pos.x, this.pos.z); this.yaw = rand(6.28); this.hp = this.maxHp; this.dead = false; this.cool = 0.8; this.kx = this.kz = 0; this.actor.root.visible = true; this.set(rise ? 'rise' : 'idle'); if (rise) this.actor.play('Skeletons_Awaken_Floor', { once: true, restart: true, fade: 0 }); }
+  set(s) { this.state = s; this.t = 0; }
+  hurt(dmg, from, heavy) {
+    if (this.dead) return; this.hp -= dmg; this.actor.hitFlash(); const a = Math.atan2(this.pos.x - from.x, this.pos.z - from.z), k = (heavy ? 8 : 4) / this.def.scale; this.kx = Math.sin(a) * k; this.kz = Math.cos(a) * k;
+    if (this.hp <= 0) { this.dead = true; this.set('dead'); this.actor.play('Death_C_Skeletons', { once: true, speed: 1.5 }); sfx('bone'); burst(this.pos.x, this.pos.y + 1, this.pos.z, 0xe8e0cc, 16, { size: 0.13 }); this.g.killed(this); return; }
+    if (this.state === 'rise') return; if (!this.def.poise || heavy) { this.set('hit'); this.actor.play('Hit_A', { once: true, restart: true, speed: 1.6, fade: 0.06 }); } else if (this.state === 'idle' || this.state === 'return') this.set('chase');
+    this.g.alert(this);
+  }
+  walk(yaw, sp, dt) { this.yaw = turnTo(this.yaw, yaw, 7 * dt); this.pos.x += Math.sin(this.yaw) * sp * dt; this.pos.z += Math.cos(this.yaw) * sp * dt; }
+  update(dt) {
+    const p = this.g.player, d = dist2(this.pos, p.pos), A = this.actor, to = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z); this.t += dt; this.cool -= dt; const alive = !p.dead && Math.hypot(p.pos.x - VILLAGE.x, p.pos.z - VILLAGE.z) > 18;
+    const hd = Math.hypot(this.home.x - this.pos.x, this.home.z - this.pos.z);
+    switch (this.state) {
+      case 'idle': A.play('Idle'); if (alive && d < this.def.sight) { this.set('chase'); this.g.alert(this); } else if (this.t > 3.5 + (this.home.x % 3)) this.set('wander'); break;
+      case 'wander': if (this.t < 0.05) this.wy = hd > 3 ? Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z) : rand(6.28); A.play('Walking_D_Skeletons'); this.walk(this.wy, 1, dt); if (alive && d < this.def.sight) this.set('chase'); else if (this.t > 2) this.set('idle'); break;
+      case 'rise': if (this.t > 2.3) this.set('idle'); break;
+      case 'chase':
+        if (!alive || hd > 30) { this.set('return'); break; }
+        if (this.def.ranged && d < 5 && this.cool > 0.3) { A.play('Walking_A', { speed: 1.4 }); this.yaw = turnTo(this.yaw, to, 8 * dt); this.pos.x -= Math.sin(to) * 2.6 * dt; this.pos.z -= Math.cos(to) * 2.6 * dt; }
+        else if (d > this.def.range * (this.def.ranged ? 0.85 : 0.9)) { A.play('Running_A', { speed: this.def.speed / 4 }); this.walk(to, this.def.speed, dt); }
+        else { A.play('Idle_Combat'); this.yaw = turnTo(this.yaw, to, 6 * dt); if (this.cool <= 0) { this.set('windup'); this.fired = false; A.hitFlash(0xff2a10, 0.22); if (this.def.ranged) A.play('2H_Ranged_Aiming', { fade: 0.2 }); else A.play(this.def.anim, { once: true, restart: true, speed: (this.kind === 'warrior' ? 0.75 : 0.45) / this.def.windup }); } }
+        break;
+      case 'windup':
+        if (this.t < this.def.windup * 0.75) this.yaw = turnTo(this.yaw, to, 4 * dt);
+        if (this.t >= this.def.windup) {
+          this.set('recover'); this.cool = rand(...this.def.cool);
+          if (this.def.ranged) { A.play('2H_Ranged_Shoot', { once: true, restart: true }); this.g.shoot({ x: this.pos.x + Math.sin(this.yaw), y: this.pos.y + 1.1, z: this.pos.z + Math.cos(this.yaw), yaw: this.yaw, speed: 15, dmg: this.atk, life: 1.3, kind: 'arrow' }); sfx('shot'); }
+          else { sfx('swing'); if (this.kind === 'warrior') { ring(this.pos.x + Math.sin(this.yaw) * 1.7, this.pos.z + Math.cos(this.yaw) * 1.7, 1.8, 0xffa060, 0.3); burst(this.pos.x + Math.sin(this.yaw) * 1.9, this.pos.y + 0.2, this.pos.z + Math.cos(this.yaw) * 1.9, 0x9c8a6a, 10); } if (d < this.def.range + 0.7 && Math.abs(Math.atan2(Math.sin(to - this.yaw), Math.cos(to - this.yaw))) < 0.95) p.hurt(this.atk, this.pos); }
+        } break;
+      case 'recover': if (this.t > (this.kind === 'warrior' ? 0.85 : 0.5)) this.set('chase'); break;
+      case 'hit': if (this.t > 0.38) { this.set('chase'); this.cool = Math.max(this.cool, 0.35); } break;
+      case 'return': A.play('Running_A'); this.walk(Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z), 5, dt); if (hd < 2 || this.t > 12) { this.hp = this.maxHp; this.set('idle'); } break;
+      case 'dead': if (this.t > 2.2) this.pos.y -= dt * 0.7; if (this.t > 4) this.actor.root.visible = false; A.update(dt); return;
+    }
+    this.pos.x += this.kx * dt; this.pos.z += this.kz * dt; const f = Math.exp(-9 * dt); this.kx *= f; this.kz *= f;
+    if (this.state !== 'idle' || Math.abs(this.kx) > 0.05) collide(this.pos, this.r);
+    this.pos.y = heightAt(this.pos.x, this.pos.z); A.root.rotation.y = this.yaw; if (d < 45) A.update(dt);
+  }
+  dispose() { this.actor.dispose(); }
+}
+
+export class Boss {
+  constructor(g) {
+    this.g = g; this.boss = true; this.def = BOSS; this.kind = 'boss'; this.lv = 6; this.maxHp = BOSS.hp; this.exp = BOSS.exp; this.r = 1.2; this.actor = makeSkeleton('mage', 0xc060ff); this.actor.root.scale.setScalar(BOSS.scale); this.pos = this.actor.root.position; g.scene.add(this.actor.root); this.reset();
+  }
+  reset() { this.pos.set(ARENA.x, heightAt(ARENA.x, ARENA.z - 11), ARENA.z - 11); this.yaw = 0; this.hp = this.maxHp; this.dead = false; this.active = false; this.phase = 1; this.waves = 0; this.cool = 1.6; this.last = ''; this.set('sleep'); this.actor.root.visible = true; this.actor.root.rotation.y = 0; this.actor.play('Idle'); }
+  set(s) { this.state = s; this.t = 0; this.step = 0; }
+  hurt(dmg) {
+    if (this.dead || !this.active) return; this.hp -= dmg; this.actor.hitFlash(0xffffff, 0.08);
+    if (this.hp <= 0) { this.dead = true; this.active = false; this.set('dead'); this.actor.play('Death_C_Skeletons', { once: true, speed: 0.8 }); this.g.bossKilled(this); }
+    else if (this.phase === 1 && this.hp < this.maxHp * 0.5) { this.phase = 2; banner('재의 군주가 분노한다', '공격이 더 빠르고 넓어집니다', 2000); sfx('boom'); ring(this.pos.x, this.pos.z, 14, 0xc060ff, 0.9); for (const m of this.actor.mats) if (m.map) { m.userData.e.set(0x3a0a50); m.userData.i = 0.7; m.emissive.copy(m.userData.e); } }
+  }
+  pick() {
+    const d = dist2(this.pos, this.g.player.pos), f = this.hp / this.maxHp;
+    if ((f < 0.7 && this.waves === 0) || (f < 0.35 && this.waves === 1)) { this.waves++; return 'summon'; }
+    const o = (d < 6 ? ['slam', 'slam', 'fan', 'rain'] : ['fan', 'rain', 'fan', 'rain']).filter((x) => x !== this.last || Math.random() < 0.25); return (this.last = o[Math.floor(rand(o.length))] || 'fan');
+  }
+  update(dt) {
+    const g = this.g, p = g.player, A = this.actor, d = dist2(this.pos, p.pos), to = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z), sp = this.phase === 2 ? 1.3 : 1; this.t += dt;
+    const out = Math.hypot(p.pos.x - ARENA.x, p.pos.z - ARENA.z);
+    if (this.state === 'dead') { if (this.t > 4) this.pos.y -= dt * 0.8; if (this.t > 7) A.root.visible = false; if (this.t > 60 && out > 40) this.reset(); A.update(dt); return; }
+    if (this.active && (p.dead || out > 27)) { g.clearBossMinions(); this.resetPhaseLook(); this.reset(); if (!p.dead) banner('재의 군주가 왕좌로 돌아갔다', '체력이 모두 회복됩니다', 2000); }
+    if (this.state === 'sleep') { if (!p.dead && out < 13.5) { this.active = true; this.set('intro'); A.play('Taunt', { once: true, restart: true, speed: 0.7 }); banner(BOSS.name, '붉은 원에서 벗어나고, 공격 뒤 틈을 노리세요'); sfx('boom'); } A.update(dt); return; }
+    const end = (c) => { this.set('move'); this.cool = c / sp; };
+    switch (this.state) {
+      case 'intro': if (this.t > 1.8) end(0.6); break;
+      case 'move': this.cool -= dt; this.yaw = turnTo(this.yaw, to, 3 * dt); if (d > 4.2) { A.play('Walking_A', { speed: 0.9 * sp }); this.pos.x += Math.sin(this.yaw) * BOSS.speed * sp * dt; this.pos.z += Math.cos(this.yaw) * BOSS.speed * sp * dt; } else A.play('Idle'); if (this.cool <= 0) this.set(this.pick()); break;
+      case 'slam': {
+        const w = 1.05 / sp; if (this.step === 0) { this.step = 1; A.play('2H_Melee_Attack_Chop', { once: true, restart: true, speed: 0.78 / w }); const x = this.pos.x + Math.sin(to) * 2.6, z = this.pos.z + Math.cos(to) * 2.6, r = this.phase === 2 ? 5.4 : 4.5; this.yaw = to; telegraph(x, z, r, w, () => { if (!this.active) return; sfx('boom'); g.shake(0.5); ring(x, z, r + 1, 0xc080ff); burst(x, 0.3, z, 0xb070ff, 26, { speed: 8, size: 0.16 }); if (dist2(p.pos, { x, z }) < r) p.hurt(BOSS.atk * 1.35, this.pos); }); }
+        if (this.t > w + 0.95) end(0.9); break; }
+      case 'fan': {
+        const n = this.phase === 2 ? 3 : 2; if (this.step === 0) { this.step = 1; sfx('cast'); A.play('Spellcasting', { speed: 1.3 }); } this.yaw = turnTo(this.yaw, to, 4 * dt); const k = Math.floor((this.t - 0.6) / 0.6); if (k >= 0 && k < n && this.step === k + 1) { this.step++; A.play('Spellcast_Shoot', { once: true, restart: true, speed: 1.6 }); const c = this.phase === 2 ? 7 : 5; for (let i = 0; i < c; i++) g.shoot({ x: this.pos.x + Math.sin(this.yaw) * 1.6, y: 1.2, z: this.pos.z + Math.cos(this.yaw) * 1.6, yaw: this.yaw + (i - (c - 1) / 2) * 0.27 + (k % 2) * 0.13, speed: 9.5, dmg: BOSS.atk * 0.75, life: 2.6, kind: 'orb' }); sfx('wave'); }
+        if (this.t > 0.6 + n * 0.6 + 0.6) end(1); break; }
+      case 'rain': {
+        const n = this.phase === 2 ? 7 : 4, gap = 0.38 / sp; if (this.step === 0) { this.step = 1; sfx('cast'); A.play('Spellcast_Raise', { once: true, restart: true, speed: 0.8 }); } const k = Math.floor((this.t - 0.4) / gap); if (k >= 0 && k < n && this.step <= k + 1) { this.step = k + 2; const l = k % 2 ? 4.5 : 0, a = rand(6.28), x = p.pos.x + Math.sin(a) * l, z = p.pos.z + Math.cos(a) * l; telegraph(x, z, 2.6, 0.95, () => { if (!this.active) return; pillar(x, z, 0xb060ff, 2.2); burst(x, 0.3, z, 0xd09cff, 14, { speed: 6 }); sfx('boom'); g.shake(0.2); if (dist2(p.pos, { x, z }) < 2.6) p.hurt(BOSS.atk, { x, z }); }); }
+        if (this.t > 0.4 + n * gap + 0.9) end(1.1); break; }
+      case 'summon': if (this.step === 0) { this.step = 1; sfx('cast'); A.play('Spellcast_Raise', { once: true, restart: true, speed: 0.9 }); } if (this.t > 1.2 && this.step === 1) { this.step = 2; g.summon(this.waves === 1 ? ['minion', 'minion'] : ['minion', 'rogue', 'minion']); } if (this.t > 2.4) end(0.8); break;
+    }
+    const l = Math.hypot(this.pos.x - ARENA.x, this.pos.z - ARENA.z); if (l > 13) { this.pos.x = ARENA.x + ((this.pos.x - ARENA.x) * 13) / l; this.pos.z = ARENA.z + ((this.pos.z - ARENA.z) * 13) / l; }
+    collide(this.pos, this.r); A.root.rotation.y = this.yaw; A.update(dt);
+  }
+  dispose() { this.actor.dispose(); }
+  resetPhaseLook() { for (const m of this.actor.mats) if (m.map) { m.userData.e.set(0); m.userData.i = 1; m.emissive.set(0); } }
+}
+
+const orbG = new THREE.IcosahedronGeometry(0.34, 1), orbM = new THREE.MeshBasicMaterial({ color: 0xd59cff });
+export function projectile(o) {
+  let mesh; if (o.kind === 'arrow') { mesh = new THREE.Group(); const a = makeArrow(); a.rotation.x = Math.PI / 2; mesh.add(a); }
+  else if (o.kind === 'orb') mesh = new THREE.Mesh(orbG, orbM);
+  else { mesh = new THREE.Group(); const m = new THREE.Mesh(waveG, waveM); mesh.add(m); }
+  mesh.position.set(o.x, o.y, o.z); mesh.rotation.y = o.yaw; return mesh;
+}
+const waveG = new THREE.RingGeometry(1.25, 2, 24, 1, Math.PI * 0.15, Math.PI * 0.7).rotateX(Math.PI / 2).translate(0, 0, -1.2), waveM = new THREE.MeshBasicMaterial({ color: 0x8fdcff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });

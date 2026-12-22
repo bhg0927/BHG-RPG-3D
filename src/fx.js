@@ -1,0 +1,35 @@
+import * as THREE from 'three';
+import { rand } from './util.js';
+import { heightAt } from './world.js';
+let scene, parts, N = 420, idx = 0; const P = [], tmp = new THREE.Object3D(), live = [];
+export function initFx(s) {
+  scene = s; parts = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), N); parts.frustumCulled = false;
+  const c = new THREE.Color(1, 1, 1); for (let i = 0; i < N; i++) { P.push({ t: 0 }); parts.setColorAt(i, c); } s.add(parts);
+}
+export function burst(x, y, z, color, n = 10, o = {}) {
+  const c = new THREE.Color(color), { speed = 4, size = 0.1, life = 0.5, grav = 9, up = 2, spread = 0.2 } = o;
+  for (let i = 0; i < n; i++) { const a = rand(6.28), s = rand(0.3, 1) * speed; idx = (idx + 1) % N; Object.assign(P[idx], { x: x + rand(-spread, spread), y: y + rand(-spread, spread), z: z + rand(-spread, spread), vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: rand(0, 1) * speed * 0.6 + up, t: life * rand(0.6, 1), life, size: size * rand(0.6, 1.3), grav }); parts.setColorAt(idx, c); }
+  parts.instanceColor.needsUpdate = true;
+}
+const add = (mesh, life, tick) => { scene.add(mesh); live.push({ mesh, life, t: 0, tick }); return mesh; };
+const basic = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+export function slash(root, i) {
+  const g = new THREE.RingGeometry(1.3, 2.75, 28, 1, 0, 2.7), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xc4e8ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })), h = new THREE.Group(); h.position.copy(root.position); h.position.y += 1.1; h.rotation.y = root.rotation.y; h.add(m);
+  const dir = i === 1 ? 1 : -1; m.rotation.set(i === 2 ? -0.35 : -Math.PI / 2 + (i ? 0.25 : -0.4), i === 2 ? Math.PI / 2 : 0, 0); const base = i === 2 ? 0.1 : -Math.PI / 2 - 1.35;
+  add(h, 0.2, (k) => { m.rotation.z = base + dir * (k - 0.5) * 1.6; m.material.opacity = 0.5 * (1 - k); });
+}
+export function ring(x, z, r, color, life = 0.45, y = 0.25) { const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2), basic(color, 0.9)); m.position.set(x, heightAt(x, z) + y, z); add(m, life, (k) => { m.scale.setScalar(Math.max(0.01, r * (1 - (1 - k) ** 3))); m.material.opacity = 0.9 * (1 - k); }); }
+export function pillar(x, z, color, r = 1, life = 0.7) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 6, 20, 1, true), basic(color, 0.28)); m.position.set(x, heightAt(x, z) + 3, z); add(m, life, (k) => { m.scale.set(1 - k * 0.8, 1, 1 - k * 0.8); m.material.opacity = 0.28 * (1 - k); }); }
+// 보스 장판 예고: 안쪽 원이 바깥까지 차오르면 폭발
+export function telegraph(x, z, r, time, onEnd) {
+  const g = new THREE.Group(); g.position.set(x, heightAt(x, z) + 0.17, z); const mat = (o) => new THREE.MeshBasicMaterial({ color: 0xff3a22, transparent: true, opacity: o, depthWrite: false });
+  const a = new THREE.Mesh(new THREE.CircleGeometry(r, 40).rotateX(-Math.PI / 2), mat(0.25)), b = new THREE.Mesh(new THREE.CircleGeometry(r, 40).rotateX(-Math.PI / 2), mat(0.4)), c = new THREE.Mesh(new THREE.RingGeometry(r * 0.95, r, 40).rotateX(-Math.PI / 2), mat(0.95)); b.position.y = 0.02; c.position.y = 0.04; g.add(a, b, c);
+  const e = { mesh: g, life: time, t: 0, tick: (k) => b.scale.setScalar(Math.max(0.01, k)), onEnd }; scene.add(g); live.push(e); return e;
+}
+const kill = (e) => { e.mesh.removeFromParent(); e.mesh.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); };
+export function clearFx() { live.forEach(kill); live.length = 0; }
+export function updateFx(dt) {
+  for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; e.t += dt; if (e.t >= e.life) { live.splice(i, 1); kill(e); e.onEnd?.(); } else e.tick(e.t / e.life); }
+  for (let i = 0; i < N; i++) { const p = P[i]; if (p.t > 0) { p.t -= dt; p.vy -= p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; tmp.position.set(p.x, p.y, p.z); tmp.scale.setScalar(Math.max(0, p.t / p.life) * p.size); tmp.rotation.set(p.t * 9, p.t * 7, 0); } else tmp.scale.setScalar(0); tmp.updateMatrix(); parts.setMatrixAt(i, tmp.matrix); }
+  parts.instanceMatrix.needsUpdate = true;
+}
