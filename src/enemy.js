@@ -13,7 +13,7 @@ export const safeZone = (p) => Math.hypot(p.x - VILLAGE.x, p.z - VILLAGE.z) < 18
 
 export class Enemy {
   constructor(g, kind, lv, home, frost = false) {
-    this.frost = frost; this.g = g; this.kind = kind; this.lv = lv; this.home = home; this.def = frost && kind !== 'spirit' ? { ...ENEMIES[kind], name: ENEMIES[kind].name.replace('해골', '서리') } : ENEMIES[kind]; this.r = 0.55 * this.def.scale;
+    this.frost = frost; this.g = g; this.kind = kind; this.lv = lv; this.home = home; this.def = frost && kind !== 'spirit' ? { ...ENEMIES[kind], name: '서리 ' + ENEMIES[kind].name.split(' ').pop() } : ENEMIES[kind]; this.r = this.def.r || 0.55 * this.def.scale;
     this.maxHp = Math.round(this.def.hp * (1 + 0.24 * (lv - 1))); this.atk = this.def.atk * (1 + 0.15 * (lv - 1)); this.exp = Math.round(this.def.exp * (1 + 0.18 * (lv - 1)));
     this.actor = makeSkeleton(kind, frost ? 0xffffff : 0x66ccff, frost ? 0x9fd0ff : 0); this.actor.root.scale.setScalar(this.def.scale); this.pos = this.actor.root.position; g.scene.add(this.actor.root); this.spawn(false);
   }
@@ -21,7 +21,7 @@ export class Enemy {
   set(s) { this.state = s; this.t = 0; }
   hurt(dmg, from, heavy) {
     if (this.dead) return; this.hp -= dmg; this.actor.hitFlash(); const a = Math.atan2(this.pos.x - from.x, this.pos.z - from.z), k = (heavy ? 8 : 4) / this.def.scale; this.kx = Math.sin(a) * k; this.kz = Math.cos(a) * k;
-    if (this.hp <= 0) { this.dead = true; this.set('dead'); this.actor.play('Death_C_Skeletons', { once: true, speed: 1.5 }); sfx('bone'); burst(this.pos.x, this.pos.y + 1, this.pos.z, 0xe8e0cc, 16, { size: 0.13 }); this.g.killed(this); return; }
+    if (this.hp <= 0) { this.dead = true; this.set('dead'); this.actor.play('Death_C_Skeletons', { once: true, speed: 1.5 }); sfx(this.def.blood ? 'squish' : 'bone'); burst(this.pos.x, this.pos.y + 1, this.pos.z, this.def.blood || 0xe8e0cc, 16, { size: 0.13 }); this.g.killed(this); return; }
     if (this.state === 'rise') return; if (!this.def.poise || heavy) { this.set('hit'); this.actor.play('Hit_A', { once: true, restart: true, speed: 1.6, fade: 0.06 }); } else if (this.state === 'idle' || this.state === 'return') this.set('chase');
     this.g.alert(this);
   }
@@ -35,20 +35,25 @@ export class Enemy {
       case 'rise': if (this.t > 2.3) this.set('idle'); break;
       case 'chase':
         if (!alive || hd > 30) { this.set('return'); break; }
-        if (this.def.ranged && d < 5 && this.cool > 0.3) { A.play('Walking_A', { speed: 1.4 }); this.yaw = turnTo(this.yaw, to, 8 * dt); this.pos.x -= Math.sin(to) * 2.6 * dt; this.pos.z -= Math.cos(to) * 2.6 * dt; }
+        if (this.def.ranged && this.kind !== 'dragon' && d < 5 && this.cool > 0.3) { A.play('Walking_A', { speed: 1.4 }); this.yaw = turnTo(this.yaw, to, 8 * dt); this.pos.x -= Math.sin(to) * 2.6 * dt; this.pos.z -= Math.cos(to) * 2.6 * dt; }
         else if (d > this.def.range * (this.def.ranged ? 0.85 : 0.9)) { A.play('Running_A', { speed: this.def.speed / 4 }); this.walk(to, this.def.speed, dt); }
-        else { A.play('Idle_Combat'); this.yaw = turnTo(this.yaw, to, 6 * dt); if (this.cool <= 0) { this.set('windup'); this.fired = false; A.hitFlash(0xff2a10, 0.22); if (this.kind === 'mage' || this.kind === 'spirit') { A.play('Spellcasting', { fade: 0.2 }); sfx('cast'); } else if (this.def.ranged) A.play('2H_Ranged_Aiming', { fade: 0.2 }); else A.play(this.def.anim, { once: true, restart: true, speed: (this.kind === 'warrior' ? 0.75 : 0.45) / this.def.windup }); } }
+        else { A.play('Idle_Combat'); this.yaw = turnTo(this.yaw, to, 6 * dt); if (this.kind === 'bat') { const k = (this.home.x + this.home.z) % 2 < 1 ? 1 : -1; this.pos.x += Math.cos(to) * 2.4 * k * dt; this.pos.z -= Math.sin(to) * 2.4 * k * dt; } /* 주위를 맴돈다 */ if (this.cool <= 0) { this.set('windup'); this.fired = false; A.hitFlash(0xff2a10, 0.22); if (this.kind === 'dragon') { // 가까우면 앞발 후려치기(예고 원), 멀면 화염 숨결
+            this.yaw = to; this.bite = d < 5; A.play(this.bite ? 'Attack' : 'Attack2', { once: true, restart: true, speed: (this.bite ? 0.5 : 0.9) / this.def.windup }); sfx('cast'); if (this.bite) { const c = (this.spot = { x: this.pos.x + Math.sin(to) * 2.4, z: this.pos.z + Math.cos(to) * 2.4 }); telegraph(c.x, c.z, 3.3, this.def.windup, () => {}); } }
+          else if (this.kind === 'mage' || this.kind === 'spirit') { A.play('Spellcasting', { fade: 0.2 }); sfx('cast'); } else if (this.def.ranged) A.play('2H_Ranged_Aiming', { fade: 0.2 }); else A.play(this.def.anim, { once: true, restart: true, speed: (this.def.hit || (this.kind === 'warrior' ? 0.75 : 0.45)) / this.def.windup }); } }
         break;
       case 'windup':
-        if (this.t < this.def.windup * 0.75) this.yaw = turnTo(this.yaw, to, 4 * dt);
+        if (this.t < this.def.windup * 0.75 && !(this.kind === 'dragon' && this.bite)) this.yaw = turnTo(this.yaw, to, 4 * dt);
         if (this.t >= this.def.windup) {
           this.set('recover'); this.cool = rand(...this.def.cool);
-          if (this.kind === 'spirit') { A.play('Idle'); for (let k = 0; k < 8; k++) this.g.shoot({ x: this.pos.x, y: this.pos.y + 1.1, z: this.pos.z, yaw: this.yaw + k * 0.785, speed: 8, dmg: this.atk, life: 1.4, kind: 'orb', ice: true }); sfx('ice'); }
+          if (this.kind === 'dragon') {
+            if (this.bite) { const c = this.spot; sfx('boom'); this.g.shake(0.3); ring(c.x, c.z, 3.3, 0xff8a40, 0.3); burst(c.x, this.pos.y + 0.3, c.z, 0xffa060, 18, { speed: 6 }); if (dist2(p.pos, c) < 3.3) p.hurt(this.atk * 1.2, this.pos); }
+            else { for (let k = -3; k <= 3; k++) this.g.shoot({ x: this.pos.x + Math.sin(this.yaw) * 1.8, y: this.pos.y + 1.4, z: this.pos.z + Math.cos(this.yaw) * 1.8, yaw: this.yaw + k * 0.2, speed: 11, dmg: this.atk * 0.8, life: 1.3, kind: 'fire', big: true }); sfx('fire'); sfx('wave'); } }
+          else if (this.kind === 'spirit') { A.play('Idle'); for (let k = 0; k < 8; k++) this.g.shoot({ x: this.pos.x, y: this.pos.y + 1.1, z: this.pos.z, yaw: this.yaw + k * 0.785, speed: 8, dmg: this.atk, life: 1.4, kind: 'orb', ice: true }); sfx('ice'); }
           else if (this.kind === 'mage') { A.play('Spellcast_Shoot', { once: true, restart: true, speed: 1.4 }); for (const k of [-1, 0, 1]) this.g.shoot({ x: this.pos.x + Math.sin(this.yaw), y: this.pos.y + 1.1, z: this.pos.z + Math.cos(this.yaw), yaw: this.yaw + k * 0.24, speed: 8.5, dmg: this.atk, life: 2, kind: 'orb' }); sfx('wave'); }
           else if (this.def.ranged) { A.play('2H_Ranged_Shoot', { once: true, restart: true }); this.g.shoot({ x: this.pos.x + Math.sin(this.yaw), y: this.pos.y + 1.1, z: this.pos.z + Math.cos(this.yaw), yaw: this.yaw, speed: 15, dmg: this.atk, life: 1.3, kind: 'arrow', ice: this.frost }); sfx('shot'); }
-          else { sfx('swing'); if (this.kind === 'warrior') { ring(this.pos.x + Math.sin(this.yaw) * 1.7, this.pos.z + Math.cos(this.yaw) * 1.7, 1.8, 0xffa060, 0.3); burst(this.pos.x + Math.sin(this.yaw) * 1.9, this.pos.y + 0.2, this.pos.z + Math.cos(this.yaw) * 1.9, 0x9c8a6a, 10); } if (d < this.def.range + 0.7 && Math.abs(Math.atan2(Math.sin(to - this.yaw), Math.cos(to - this.yaw))) < 0.95) p.hurt(this.atk, this.pos, this.frost); }
+          else { sfx('swing'); if (this.def.blood) { const k = Math.min(16, Math.max(0, d - 1.1) * 9); this.kx = Math.sin(this.yaw) * k; this.kz = Math.cos(this.yaw) * k; } /* 달려들며 부딪힌다 */ if (this.kind === 'warrior') { ring(this.pos.x + Math.sin(this.yaw) * 1.7, this.pos.z + Math.cos(this.yaw) * 1.7, 1.8, 0xffa060, 0.3); burst(this.pos.x + Math.sin(this.yaw) * 1.9, this.pos.y + 0.2, this.pos.z + Math.cos(this.yaw) * 1.9, 0x9c8a6a, 10); } if (d < this.def.range + 0.7 && Math.abs(Math.atan2(Math.sin(to - this.yaw), Math.cos(to - this.yaw))) < 0.95) p.hurt(this.atk, this.pos, this.frost); }
         } break;
-      case 'recover': if (this.t > (this.kind === 'warrior' ? 0.85 : 0.5)) this.set('chase'); break;
+      case 'recover': if (this.t > (this.kind === 'warrior' || this.kind === 'dragon' ? 0.85 : 0.5)) this.set('chase'); break;
       case 'hit': if (this.t > 0.38) { this.set('chase'); this.cool = Math.max(this.cool, 0.35); } break;
       case 'return': A.play('Running_A'); this.walk(Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z), 5, dt); if (hd < 2 || this.t > 12) { this.hp = this.maxHp; this.set('idle'); } break;
       case 'dead': if (this.t > 2.2) this.pos.y -= dt * 0.7; if (this.t > 4) this.actor.root.visible = false; A.update(dt); return;

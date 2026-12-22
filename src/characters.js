@@ -12,9 +12,14 @@ import crossbow from '../assets/models/crossbow.glb';
 import staff from '../assets/models/staff.glb';
 import shield from '../assets/models/shield_large_a.glb';
 import arrow from '../assets/models/arrow.glb';
+import slime from '../assets/models/slime.glb';
+import bat from '../assets/models/bat.glb';
+import dragon from '../assets/models/dragon.glb';
 import texUrl from '../assets/skeleton_texture.png';
 
-const FILES = { minion, rogue, warrior, mage, blade, axe, crossbow, staff, shield, arrow };
+const FILES = { minion, rogue, warrior, mage, blade, axe, crossbow, staff, shield, arrow, slime, bat, dragon };
+// 해골과 뼈대가 다른 몬스터: 모델 배율, 떠 있는 높이, 기본·이동 동작
+const BEASTS = { slime: { k: 0.0052, y: 0, idle: 'Idle', move: 'Walk', hit: 'Idle' }, bat: { lit: 1.9, k: 0.0036, y: 0.55, idle: 'Flying', move: 'Flying', hit: 'Hit' }, dragon: { lit: 2, k: 0.0088, y: 0.25, idle: 'Flying', move: 'Flying', hit: 'Hit' } };
 const GEAR = { minion: { r: 'blade' }, rogue: { r: 'crossbow' }, warrior: { r: 'axe', l: 'shield' }, mage: { r: 'staff' } };
 const lib = {}, clips = {};
 
@@ -23,6 +28,7 @@ export async function loadCharacters(onProgress) {
   const loader = new GLTFLoader(); let n = 0;
   for (const [k, bytes] of Object.entries(FILES)) {
     const g = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    if (BEASTS[k]) { lib[k] = g.scene; BEASTS[k].clips = Object.fromEntries(g.animations.map((c) => [c.name, c])); onProgress(++n / Object.keys(FILES).length); continue; }
     g.scene.traverse((o) => { if (o.isMesh) { if (o.material.userData.textured) o.material.map = tex; else { o.material.emissive.set(0x66ccff); o.material.emissiveIntensity = 1.6; } o.material.metalness = 0; o.material.roughness = 0.85; } });
     mergeSkinned(g.scene); lib[k] = g.scene; for (const c of g.animations) clips[c.name] = c;
     onProgress(++n / Object.keys(FILES).length);
@@ -48,7 +54,7 @@ export class Actor {
   }
   play(name, { fade = 0.15, once = false, speed = 1, restart = false, at = 0 } = {}) {
     if (this.cur === name && !restart) { this.acts[name].timeScale = speed; return; }
-    let a = this.acts[name]; if (!a) a = this.acts[name] = this.mixer.clipAction(clips[name]);
+    let a = this.acts[name]; if (!a) a = this.acts[name] = this.mixer.clipAction((this.clips || clips)[name]);
     const prev = this.cur && this.acts[this.cur]; a.reset(); a.time = at; a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = once; a.timeScale = speed; a.setEffectiveWeight(1);
     if (prev && prev !== a) { prev.fadeOut(fade); a.fadeIn(fade); } a.play(); this.cur = name;
   }
@@ -66,7 +72,14 @@ class Spirit extends Actor {
   play(n) { this.name = n; }
   update(dt) { super.update(dt); this.t += dt; const cast = /Cast|cast/.test(this.name), dead = /Death/.test(this.name), rise = /Awaken/.test(this.name); this.k = dead ? Math.max(0.01, this.k - dt * 2.5) : rise ? Math.min(1, (this.k < 1 ? this.k : 0.05) + dt * 0.6) : Math.min(1, this.k + dt * 3); this.model.scale.setScalar(this.k); this.model.position.y = 1.25 + Math.sin(this.t * 2.4) * 0.14; this.orb.rotation.y += dt * (cast ? 11 : 1.6); this.orb.scale.setScalar(cast ? 1.25 : 1); }
 }
+class Beast extends Actor {
+  constructor(kind, tint) { const b = BEASTS[kind], g = new THREE.Group(); g.add(clone(lib[kind])); g.scale.setScalar(b.k); g.position.y = b.y; super(g); this.b = b; this.clips = b.clips; this.k = 1; for (const m of this.mats) { if (tint) m.color.set(tint); if (b.lit) m.color.multiplyScalar(b.lit); } }
+  // 해골 동작 이름을 이 몬스터가 가진 동작으로 바꿔 재생한다
+  play(n, o = {}) { const b = this.b, dead = /Death/.test(n); if (/Awaken/.test(n)) this.k = 0.02; this.down = dead; const real = b.clips[n] ? n : dead ? 'Death' : /Hit/.test(n) ? b.hit : /Walk|Run/.test(n) ? b.move : b.idle; super.play(real, real === b.idle || real === b.move ? { ...o, once: false, restart: false } : o); }
+  update(dt) { super.update(dt); const b = this.b; this.k = Math.min(1, this.k + dt * 0.7); this.model.scale.setScalar(b.k * this.k); this.model.position.y += ((this.down ? -0.1 : b.y) - this.model.position.y) * Math.min(1, dt * 5); }
+}
 export function makeSkeleton(kind, eye = 0x66ccff, tint) {
+  if (BEASTS[kind]) return new Beast(kind, tint);
   if (kind === 'spirit') return new Spirit();
   const m = clone(lib[kind]), g = GEAR[kind];
   if (g.r) m.getObjectByName('handslotr').add(clone(lib[g.r])); if (g.l) m.getObjectByName('handslotl').add(clone(lib[g.l]));

@@ -26,7 +26,7 @@ function text(t, x, y, size, color, w = 700) { o2.font = `${w} ${size}px "Malgun
 export function overlay(cam, dt, enemies, npcs, pos, stage) {
   o2.clearRect(0, 0, W, H);
   for (const e of enemies) {
-    if (e.boss || e.dead) continue; const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z); if (d > 18) continue; const s = proj(cam, e.pos.x, e.pos.y + 2.65 * e.def.scale, e.pos.z); if (!s) continue;
+    if (e.boss || e.dead) continue; const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z); if (d > 18) continue; const s = proj(cam, e.pos.x, e.pos.y + (e.def.h || 2.65) * e.def.scale, e.pos.z); if (!s) continue;
     if (e.state === 'windup') text('!', s[0], s[1] - 22, 28, '#ff5136', 900);
     if (e.hp < e.maxHp || d < 11) { text(`Lv.${e.lv} ${e.def.name}`, s[0], s[1] - 7, 12, e.lv > stage.lv + 1 ? '#ff9a80' : '#f6f0e2', 600); o2.fillStyle = 'rgba(15,12,20,.8)'; o2.fillRect(s[0] - 29, s[1] - 1, 58, 7); o2.fillStyle = '#cf4438'; o2.fillRect(s[0] - 28, s[1], 56 * Math.max(0, e.hp / e.maxHp), 5); }
   }

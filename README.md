@@ -36,12 +36,13 @@ npm run build
 | `src/player.js` / `src/enemy.js` | 주인공 / 몬스터·보스 동작 |
 | `src/world.js` / `src/dungeon.js` / `src/snow.js` | 마을·들판 / 납골당 / 서리 고개 |
 | `src/panel.js` / `src/music.js` | 가방·대장간·의뢰 화면 / 배경음악 |
-| `src/characters.js` | 캐릭터 모델 |
+| `src/characters.js` / `src/props.js` | 캐릭터 / 건물·소품 모델 |
 | `src/main.js` | 게임 진행, 카메라, 저장 |
 
-`npm test`는 봇이 들판, 납골당, 서리 고개를 차례로 플레이하는 자동 테스트입니다. (Playwright 필요)
+`npm test`는 봇이 들판, 납골당, 서리 고개, 새 몬스터를 차례로 플레이하는 자동 테스트입니다. (Playwright 필요)
 
 ## 에셋
 - 해골 모델·애니메이션: [KayKit Skeletons](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0), Kay Lousberg, CC0 (`assets/LICENSE-KayKit.txt`)
+- 마을 건물·던전·슬라임·박쥐·비룡: [Quaternius](https://quaternius.com) Medieval Village / Modular Dungeon / Animated Monster Pack, CC0 (`assets/LICENSE-Quaternius.txt`)
 - 3D 엔진: [Three.js](https://threejs.org), MIT
-- 주인공·NPC·지형·건물·효과음·배경음악: 코드로 직접 제작
+- 주인공·NPC·지형·폐허·효과음·배경음악: 코드로 직접 제작

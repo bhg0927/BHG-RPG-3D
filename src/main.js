@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadProps } from './props.js';
 import { loadCharacters, makeHuman } from './characters.js';
 import { buildWorld, collide, heightAt, insideBuilding } from './world.js';
 import { Player } from './player.js';
@@ -30,7 +31,7 @@ const G = {
     let r; try { r = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: !isTouch, powerPreference: 'high-performance' }); } catch { $('.sub').textContent = '이 브라우저에서 WebGL을 사용할 수 없습니다. 하드웨어 가속을 켜 주세요.'; return; }
     this.r = r; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; this.pr = Math.min(devicePixelRatio, isTouch ? 1.5 : 2);
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(55, 1, 0.1, 320); this.resize(); addEventListener('resize', () => this.resize());
-    await loadCharacters((k) => { $('#load i').style.transform = `scaleX(${k * 0.8})`; }); await new Promise((f) => setTimeout(f, 20));
+    await loadProps(); await loadCharacters((k) => { $('#load i').style.transform = `scaleX(${k * 0.8})`; }); await new Promise((f) => setTimeout(f, 20));
     this.world = buildWorld(this.scene, isTouch); this.dun = new Dungeon(this.scene); this.makeThings(); initFx(this.scene); this.player = new Player(this);
     for (const n of NPC) { const a = makeHuman(n.look); a.root.position.set(n.x, heightAt(n.x, n.z), n.z); a.play('Idle'); a.root.rotation.y = n.id === 'guard' ? Math.PI : n.id === 'scout' ? 2.6 : Math.atan2(-n.x, 45 - n.z); this.scene.add(a.root); this.npcs.push({ ...n, y: a.root.position.y, actor: a, base: a.root.rotation.y }); }
     this.spawnAll(); this.bind(); this.title(); $('#load').remove(); requestAnimationFrame((t) => { this.prev = t; this.loop(t); });
@@ -58,7 +59,7 @@ const G = {
   pickClass(cur, done) { this.clsDone = done; this.pick = cur; this.enter('cls'); this.drawCls(); },
   drawCls() { const p = this.player; if (p.cls !== this.pick) p.setClass(this.pick); $('#cards').innerHTML = Object.entries(CLASSES).map(([k, c]) => `<button data-c="${k}" class="${k === this.pick ? 'on' : ''}"><b>${c.icon} ${c.name}</b>${c.desc}<small>${c.skills.spin.icon} ${c.skills.spin.name} · ${c.skills.wave.icon} ${c.skills.wave.name}</small></button>`).join(''); $('#clsOk').textContent = CLASSES[this.pick].name + '로 결정'; },
   breakSeal(i) { const s = SEALS[i]; if (this.enemies.some((e) => !e.dead && !e.boss && dist2(e.pos, s) < 14)) return toast('주변의 적을 먼저 쓰러뜨려야 합니다'); (this.st.seals ||= []).push(i); sfx('ice'); sfx('boom'); this.shake(0.6); burst(s.x, heightAt(s.x, s.z) + 1.6, s.z, 0x9fe4ff, 50, { speed: 9, size: 0.2 }); ring(s.x, s.z, 9, 0x9fe4ff, 0.8); const n = this.st.seals.length; if (n >= 3 && this.st.stage === 10) this.advance(11); else banner('봉인이 부서졌다', `${n}/3`, 1800); this.save(); },
-  openChest(m, minR, lv, n = 1) { m.userData.lid.rotation.x = -1.9; sfx('level'); burst(m.position.x, m.position.y + 1, m.position.z, 0xffd977, 24, { speed: 5 }); for (let i = 0; i < n; i++) { const a = m.rotation.y + (i - (n - 1) / 2) * 0.9; this.dropItem(roll(lv, i ? 1 : minR), { x: m.position.x + Math.sin(a) * 1.9, z: m.position.z + Math.cos(a) * 1.9 }); } this.gold(20 + lv * 8, m.position); this.save(); },
+  openChest(m, minR, lv, n = 1) { m.userData.open(true); sfx('level'); burst(m.position.x, m.position.y + 1, m.position.z, 0xffd977, 24, { speed: 5 }); for (let i = 0; i < n; i++) { const a = m.rotation.y + (i - (n - 1) / 2) * 0.9; this.dropItem(roll(lv, i ? 1 : minR), { x: m.position.x + Math.sin(a) * 1.9, z: m.position.z + Math.cos(a) * 1.9 }); } this.gold(20 + lv * 8, m.position); this.save(); },
   gold(n, at) { n = Math.round(n); this.player.gold += n; number({ x: at.x, z: at.z }, heightAt(at.x, at.z) + 1.6, `+${n} 골드`, '#ffd977'); },
   travel(fn) { this.enter('fade'); $('#fade').classList.add('on'); setTimeout(() => { fn(); this.tgt = null; this.enter('play'); lock(); setTimeout(() => $('#fade').classList.remove('on'), 120); }, 320); },
   get dunLv() { return Math.min(14, Math.max(6, this.player.lv)); },
@@ -102,7 +103,7 @@ const G = {
   shoot(o) { o.mesh = projectile(o); this.scene.add(o.mesh); this.shots.push(o); },
   summon(list, A) { list.forEach((k, i) => { const a = i * 2.2 + 0.6, x = A.x + Math.sin(a) * 8, z = A.z + Math.cos(a) * 8; pillar(x, z, 0xb060ff); const e = this.spawnTemp(k, x, z); e.minor = true; e.exp = 6; }); },
   clearTemp() { this.enemies = this.enemies.filter((e) => { if (e.temp) e.dispose(); return !e.temp; }); },
-  killed(e) { this.player.gain(e.exp); if (this.st.stage === 1) { this.st.kills++; if (this.st.kills >= STAGES[1].kills) this.advance(2); } this.checkLevel(); this.sideAdd('kill', e.kind); if (!e.minor) { this.gold(rand(4, 8) * (1 + e.lv * 0.25), e.pos); const r = Math.random(); if (r < 0.16) this.drop(e.pos); else if (r < (e.kind === 'warrior' ? 0.75 : 0.36)) this.dropItem(roll(e.lv), e.pos); } this.save(); },
+  killed(e) { this.player.gain(e.exp); if (this.st.stage === 1) { this.st.kills++; if (this.st.kills >= STAGES[1].kills) this.advance(2); } this.checkLevel(); this.sideAdd('kill', e.kind); if (!e.minor) { this.gold(rand(4, 8) * (1 + e.lv * 0.25), e.pos); const r = Math.random(); if (e.kind === 'dragon') { this.gold(60, e.pos); this.dropItem(roll(e.lv + 1, 1), e.pos); } else if (r < 0.16) this.drop(e.pos); else if (r < (e.kind === 'warrior' ? 0.75 : 0.36)) this.dropItem(roll(e.lv), e.pos); } this.save(); },
   checkLevel() { if (this.st.stage === 2 && this.player.lv >= STAGES[2].level) this.advance(3); },
   advance(n) { this.st.stage = n; sfx('quest'); setTimeout(() => { if (this.mode === 'play') banner(STAGES[n].title, STAGES[n].text); }, 1400); this.checkLevel(); this.save(); },
   bossKilled(b) { this.clearTemp(); this.shots = this.shots.filter((s) => { if (!s.friendly) s.mesh.removeFromParent(); return s.friendly; }); clearFx(); this.shake(1); sfx('boom'); this.stop = 0.25; burst(b.pos.x, 2.5, b.pos.z, 0xd09cff, 90, { speed: 11, size: 0.22, life: 1.3 }); ring(b.pos.x, b.pos.z, 16, 0xffd977, 1.2); b.resetPhaseLook(); this.player.gain(b.exp); this.gold(b.id === 'morben' ? 150 : 200, b.pos);
@@ -129,7 +130,7 @@ const G = {
   step(dt) {
     const p = this.player; this.time += dt; if (this.stop > 0) { this.stop -= dt; dt *= 0.08; } p.update(dt); if (this.mode !== 'play' && this.mode !== 'dead') return;
     if (this.under) this.dun.update(dt, this.time, this);
-    for (const e of [...this.enemies]) { if (dist2(e.pos, p.pos) > 150) continue; if (!this.enemies.includes(e)) continue; /* 보스 초기화로 이미 제거된 졸개 */ e.update(dt); if (e.dead && !e.boss) { if (e.temp) { if (e.t > 4) { e.dispose(); this.enemies.splice(this.enemies.indexOf(e), 1); } } else if (e.t > RESPAWN && dist2(e.home, p.pos) > 18) e.spawn(true); } }
+    for (const e of [...this.enemies]) { if (dist2(e.pos, p.pos) > 150) continue; if (!this.enemies.includes(e)) continue; /* 보스 초기화로 이미 제거된 졸개 */ e.update(dt); if (e.dead && !e.boss) { if (e.temp) { if (e.t > 4) { e.dispose(); this.enemies.splice(this.enemies.indexOf(e), 1); } } else if (e.t > (e.def.respawn || RESPAWN) && dist2(e.home, p.pos) > 18) e.spawn(true); } }
     // 서로 겹치지 않게 밀어내기
     const L = this.enemies; for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.dead || dist2(a.pos, p.pos) > 30) continue; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (!b.dead) push(a.pos, b.pos, a.r + b.r, a.boss ? 0 : 0.5, b.boss ? 1 : 0.5); } if (!p.dead && p.state !== 'dodge') push(p.pos, a.pos, 0.4 + a.r, a.boss ? 1 : 0.35, a.boss ? 0 : 0.65); }
     for (const s of [...this.shots]) { // 보스 처치 시 목록이 바뀔 수 있어 복사본으로 돈다
@@ -141,7 +142,7 @@ const G = {
         if (Math.random() < 0.5) burst(m.x, m.y - (s.kind === 'wave' ? 0.6 : 0), m.z, { wave: 0x8fdcff, fire: 0xffa53a, bolt: 0xd8e8a8 }[s.kind], 1, { speed: 1, life: 0.3 });
       }
       else if (!p.dead && dist2(m, p.pos) < (s.kind === 'orb' ? 0.75 : 0.6) && p.state !== 'dodge') { p.hurt(s.dmg, m, s.ice); gone = true; }
-      if (gone) { s.mesh.removeFromParent(); this.shots = this.shots.filter((q) => q !== s); if (!s.friendly) burst(m.x, m.y, m.z, s.ice ? 0xbfeaff : s.kind === 'orb' ? 0xd59cff : 0xcbbd98, 5, { life: 0.3 }); }
+      if (gone) { s.mesh.removeFromParent(); this.shots = this.shots.filter((q) => q !== s); if (!s.friendly) burst(m.x, m.y, m.z, s.kind === 'fire' ? 0xffa53a : s.ice ? 0xbfeaff : s.kind === 'orb' ? 0xd59cff : 0xcbbd98, 5, { life: 0.3 }); }
     }
     for (let i = this.drops.length - 1; i >= 0; i--) { const d = this.drops[i]; d.t += dt; d.mesh.position.y = d.y + Math.sin(d.t * 3) * 0.12; d.mesh.rotation.y = d.t * 2; if (d.item) { if (dist2(d.mesh.position, p.pos) < 1.5) { if (p.bag.length < BAG_SIZE) { p.bag.push(d.item); this.fresh = true; toast(`${d.item.n} 획득`); sfx('quest'); d.mesh.removeFromParent(); this.drops.splice(i, 1); this.save(); } else if (d.t > (d.warn || 0)) { d.warn = d.t + 4; toast('가방이 가득 찼습니다. 대장장이에게 장비를 팔 수 있습니다'); } } continue; } if ((dist2(d.mesh.position, p.pos) < 1.4 && p.potions < PLAYER.maxPotions) || d.t > 60) { if (d.t <= 60) { p.potions++; toast('물약을 얻었습니다'); sfx('quest'); } d.mesh.removeFromParent(); this.drops.splice(i, 1); } }
     let near = null; for (const n of this.npcs) { const d = dist2(n, p.pos); n.mark = ''; if (n.id === 'elder') n.mark = [0, 4, 7, 12].includes(this.st.stage) ? '!' : ''; else if (n.id === 'scout' && this.st.stage === 9) n.mark = '!'; else { const q = this.sideFor(n.id), x = q && this.st.side[q.id]; if (q && !x) n.mark = '!'; else if (x && x.n >= q.need) n.mark = '?'; } if (d < 3 && (!near || d < near.d)) near = { n, d }; n.actor.root.rotation.y = turnTo(n.actor.root.rotation.y, d < 6 ? Math.atan2(p.pos.x - n.x, p.pos.z - n.z) : n.base, 4 * dt); push(p.pos, { x: n.x, z: n.z }, 0.95, 1, 0); }
@@ -162,7 +163,7 @@ const G = {
   },
   frame(dt, sub = 1) {
     const live = this.mode === 'play' || this.mode === 'dead'; if (live) { for (let i = 0; i < sub; i++) { this.step(dt); updateFx(dt); } } else { this.time += dt; if (this.mode === 'title' || this.mode === 'cls') this.player.actor.update(dt); }
-    if (this.mode !== 'pause') for (const n of this.npcs) if (dist2(n, this.player.pos) < 35) n.actor.update(dt); const cd = this.camera(dt * sub); this.world.update(this.time, dt * sub, this.player.pos, cd); this.dun.draw(dt * sub, this.time, this.player.pos); for (const t of this.things) if (t.field !== undefined && !t.ok()) t.mesh.userData.lid.rotation.x = -1.9; else if (t.field !== undefined) t.mesh.userData.lid.rotation.x = 0;
+    if (this.mode !== 'pause') for (const n of this.npcs) if (dist2(n, this.player.pos) < 35) n.actor.update(dt); const cd = this.camera(dt * sub); this.world.update(this.time, dt * sub, this.player.pos, cd); this.dun.draw(dt * sub, this.time, this.player.pos); for (const t of this.things) if (t.field !== undefined) t.mesh.userData.open(!t.ok());
     const ds = (e) => dist2(e.pos, this.player.pos) < 75; for (const e of this.enemies) if (!e.dead) e.actor.root.visible = ds(e); for (const n of this.npcs) n.actor.root.visible = Math.abs(n.x - this.player.pos.x) < 150; for (const s of this.seals) { s.m.visible = !(this.st.seals || []).includes(s.i); s.m.rotation.y = this.time * 0.6; }
     skillIcons(this.player); music.want = this.mode === 'story' ? 'crypt' : this.boss.active ? 'boss' : this.under ? 'crypt' : this.cold ? 'snow' : this.mode === 'title' || this.mode === 'cls' || Math.hypot(this.player.pos.x, this.player.pos.z - 50) < 24 ? 'village' : 'field';
     this.fadeBoss(dt * sub);

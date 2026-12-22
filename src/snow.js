@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, tinted, at, vmat, std, seeThrough, flame } from './geo.js';
+import { cart } from './props.js';
 import { rng, smooth, lerp, clamp } from './util.js';
 import { SNOW as S, SEALS, SNOW_CAMPS } from './data.js';
 export const inSnow = (x) => x < -200;
@@ -47,4 +48,3 @@ export function buildSnow(root, circles, boxes, instances) {
   const mod = (v) => ((v % 40) + 40) % 40;
   return { group: g, update(time, dt, pos) { for (const f of anim) f(time); for (let i = 0; i < n; i++) { const k = i * 3; sp[k] += Math.sin(time + i) * dt * 0.7 - dt * 1.6; sp[k + 1] -= dt * (2.2 + (i % 5) * 0.4); sp[k] = pos.x - 20 + mod(sp[k] - pos.x + 20); sp[k + 1] = mod(sp[k + 1]) ; sp[k + 2] = pos.z - 20 + mod(sp[k + 2] - pos.z + 20); } sg.attributes.position.needsUpdate = true; } };
 }
-export function cart(x, z) { const p = [box(2.6, 0.2, 1.5, 0x8a5e37, x, 0.95, z), box(2.6, 0.5, 0.12, 0x9c6a3a, x, 1.3, z - 0.7), box(2.6, 0.5, 0.12, 0x9c6a3a, x, 1.3, z + 0.7), box(0.12, 0.5, 1.5, 0x9c6a3a, x + 1.25, 1.3, z), box(1.8, 0.1, 0.1, 0x6b4a2e, x - 2, 0.9, z - 0.4), box(1.8, 0.1, 0.1, 0x6b4a2e, x - 2, 0.9, z + 0.4), box(0.8, 0.7, 0.8, 0xa0733f, x + 0.6, 1.4, z), box(0.6, 0.5, 0.6, 0xb8483a, x - 0.4, 1.3, z + 0.1)]; for (const a of [-0.8, 0.8]) for (const b of [-0.9, 0.9]) p.push(cyl(0.55, 0.55, 0.12, 10, 0x5b3d27, x + a, 0.55, z + b, Math.PI / 2, 0, 0), cyl(0.14, 0.14, 0.2, 6, 0xd8a840, x + a, 0.55, z + b, Math.PI / 2, 0, 0)); return p; }

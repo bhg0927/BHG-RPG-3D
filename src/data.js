@@ -22,6 +22,9 @@ export const ENEMIES = {
   rogue: { name: '해골 사수', hp: 62, atk: 12, exp: 20, speed: 3.6, range: 12, sight: 17, windup: 0.85, cool: [1.6, 2.6], scale: 1, anim: '2H_Ranged_Shoot', ranged: true },
   warrior: { name: '해골 투사', hp: 200, atk: 24, exp: 42, speed: 3.0, range: 2.7, sight: 14, windup: 0.85, cool: [1.5, 2.4], scale: 1.22, anim: '2H_Melee_Attack_Chop', poise: true },
   mage: { name: '해골 주술사', hp: 78, atk: 13, exp: 36, speed: 2.9, range: 11, sight: 16, windup: 1.0, cool: [2.0, 3.0], scale: 1.02, ranged: true },
+  slime: { name: '초원 슬라임', hp: 46, atk: 8, exp: 12, speed: 2.7, range: 2.3, sight: 11, windup: 0.55, cool: [1.2, 2.2], scale: 1, anim: 'Attack', hit: 0.38, h: 1.5, blood: 0x8dff6a },
+  bat: { name: '동굴 박쥐', hp: 38, atk: 8, exp: 14, speed: 5, range: 2.1, sight: 14, windup: 0.42, cool: [1.3, 2.3], scale: 1, anim: 'Attack', hit: 0.44, h: 2.5, blood: 0x5a4680 },
+  dragon: { name: '붉은 비룡', hp: 1000, atk: 16, exp: 120, speed: 3.4, range: 11, sight: 13, windup: 0.95, cool: [1.3, 2.2], scale: 1, r: 1.3, h: 4.2, ranged: true, poise: true, respawn: 120, blood: 0xff7a3a },
   spirit: { name: '얼음 정령', hp: 88, atk: 12, exp: 40, speed: 3.6, range: 7.5, sight: 15, windup: 0.95, cool: [2.0, 3.0], scale: 1, ranged: true },
 };
 export const BOSS = { name: '재의 군주 모르벤', hp: 2900, atk: 27, exp: 300, speed: 2.7, scale: 2.1 };
@@ -30,21 +33,25 @@ export const QUEEN = { name: '서리 여왕 이스라', hp: 9000, atk: 38, exp: 
 export const SNOW = { x: -400, camp: { x: -400, z: 46 }, arena: { x: -400, z: -56, r: 17 }, start: { x: -400, z: 40 }, cart: { x: -392.5, z: 42 } };
 export const SEALS = [{ x: -430, z: 14 }, { x: -368, z: -8 }, { x: -432, z: -30 }];
 export const SNOW_CAMPS = [
-  { x: -418, z: 25, lv: 9, mobs: ['minion', 'minion', 'rogue'] }, { x: -430, z: 9, lv: 9, mobs: ['spirit', 'minion', 'spirit'] }, { x: -380, z: 2, lv: 10, mobs: ['rogue', 'minion', 'minion'] },
+  { x: -418, z: 25, lv: 9, mobs: ['minion', 'bat', 'rogue', 'bat'] }, { x: -430, z: 9, lv: 9, mobs: ['spirit', 'minion', 'spirit'] }, { x: -380, z: 2, lv: 10, mobs: ['rogue', 'minion', 'bat'] },
   { x: -368, z: -13, lv: 10, mobs: ['warrior', 'spirit', 'rogue'] }, { x: -432, z: -35, lv: 11, mobs: ['warrior', 'mage', 'spirit'] }, { x: -388, z: -30, lv: 11, mobs: ['warrior', 'spirit', 'minion'] },
 ];
+export const NEST = { x: 42, z: -60 };
 export const CART = { x: -8, z: 35 };
 export const CRYPT = { x: 41, z: -22 };
 export const CHESTS = [{ x: -45, z: 24 }, { x: 46, z: 15 }, { x: -45, z: -50 }, { x: 45, z: -64 }];
 export const HERBS = [{ x: -27, z: 12 }, { x: -23, z: -5 }, { x: -45, z: -10 }, { x: 23, z: 23 }, { x: 37, z: 7 }, { x: -9, z: 1 }, { x: 13, z: 1 }, { x: -35, z: 17 }];
 export const CAMPS = [
-  { x: 15, z: 14, lv: 1, mobs: ['minion', 'minion', 'minion'] },
-  { x: -18, z: 13, lv: 1, mobs: ['minion', 'minion'] },
+  { x: 15, z: 14, lv: 1, mobs: ['slime', 'slime', 'slime'] },
+  { x: -18, z: 13, lv: 1, mobs: ['minion', 'slime', 'minion'] },
   { x: 27, z: -5, lv: 2, mobs: ['minion', 'minion', 'rogue'] },
-  { x: -15, z: -13, lv: 2, mobs: ['minion', 'rogue', 'minion'] },
+  { x: -15, z: -13, lv: 2, mobs: ['minion', 'rogue', 'bat'] },
+  { x: 38, z: 23, lv: 2, mobs: ['slime', 'slime', 'bat'] },
+  { x: -43, z: -19, lv: 3, mobs: ['bat', 'bat', 'bat'] },
   { x: 18, z: -27, lv: 3, mobs: ['warrior', 'minion', 'minion'] },
   { x: -27, z: -33, lv: 4, mobs: ['warrior', 'rogue', 'minion'] },
   { x: 32, z: -46, lv: 4, mobs: ['warrior', 'rogue', 'rogue'] },
+  { ...NEST, lv: 7, mobs: ['dragon'] },
 ];
 export const RESPAWN = 25;
 export const START = { x: 0, z: 45 };
@@ -53,7 +60,7 @@ export const ARENA = { x: 0, z: -66, r: 17 };
 export const POND = { x: -36, z: 0, r: 9 };
 export const STAGES = [
   { title: '재의 전조', text: '촌장 에단과 대화하기' },
-  { title: '길을 막는 뼈들', text: '해골 처치', kills: 5 },
+  { title: '길을 막는 것들', text: '들판의 몬스터 처치', kills: 5 },
   { title: '힘을 기르다', text: '레벨 4 달성', level: 4 },
   { title: '재의 군주', text: '북쪽 폐허에서 모르벤 처치' },
   { title: '되찾은 새벽', text: '촌장 에단에게 알리기' },
@@ -69,8 +76,8 @@ export const STAGES = [
 ];
 export const TALK = {
   elder: [
-    ['깨어났군, 검사여. 북쪽 폐허의 재의 군주가 죽은 자들을 일으키고 있네.', '우선 마을 앞 들판의 해골을 다섯만 쓰러뜨려 주게. 위험하면 모닥불로 돌아와 쉬게나.'],
-    ['들판의 해골을 다섯 쓰러뜨려 주게. 놈들이 붉게 번쩍이면 공격이 온다는 뜻이니 굴러서 피하게.'],
+    ['깨어났군, 검사여. 북쪽 폐허의 재의 군주가 죽은 자들을 일으키고 있네.', '우선 마을 앞 들판의 몬스터를 다섯만 쓰러뜨려 주게. 위험하면 모닥불로 돌아와 쉬게나.'],
+    ['들판의 몬스터를 다섯 쓰러뜨려 주게. 놈들이 붉게 번쩍이면 공격이 온다는 뜻이니 굴러서 피하게.'],
     ['훌륭하군. 하지만 모르벤을 상대하려면 더 강해져야 하네. 레벨 4까지 힘을 기르고, 얻은 장비는 가방에서 꼭 착용하게.'],
     ['이제 준비가 되었네. 길을 따라 북쪽 폐허로 가게. 바닥에 붉은 원이 보이면 무조건 벗어나게.'],
     ['모르벤을 쓰러뜨렸다고! 하지만 그자의 왕관은 더 오래된 곳에서 나온 물건일세.', '동쪽 언덕의 납골당 봉인이 풀렸네. 그 아래에서 왕관을 지키던 파수꾼을 멈춰 주게.'],
@@ -94,10 +101,11 @@ export const SIDE = [
   { id: 'warriors', npc: 'guard', title: '들판의 골칫거리', text: '해골 투사 처치', need: 3, kill: 'warrior', gold: 90, exp: 90, rarity: 1, slot: 'armor', start: ['덩치 큰 해골 투사들 때문에 순찰을 못 나가고 있소. 셋만 처리해 주면 사례하겠소.'], mid: '투사는 남쪽보다 북쪽 들판에 많소. 셋을 처리해 주시오.', done: ['정말 해냈구려! 내가 아끼던 갑옷이오. 받아 주시오.'] },
   { id: 'herbs', npc: 'healer', title: '달빛꽃 채집', text: '들판의 달빛꽃 모으기', need: 5, herb: true, gold: 70, exp: 70, rarity: 1, slot: 'ring', start: ['치료제에 쓸 달빛꽃이 떨어졌어요. 들판에서 푸르게 빛나는 꽃을 다섯 송이만 모아 주시겠어요?'], mid: '푸르게 빛나는 꽃이에요. 지도에 하늘색 점으로 표시해 뒀어요.', done: ['이만하면 충분해요! 이 반지가 당신을 지켜 줄 거예요.'] },
   { id: 'runes', npc: 'smith', title: '대장장이의 부탁', text: '해골 사수에게서 룬 조각 얻기', need: 3, drop: 'rogue', gold: 60, exp: 80, rarity: 1, slot: 'weapon', start: ['해골 사수들이 지닌 룬 조각이 있으면 좋은 검을 벼릴 수 있소. 세 조각만 구해 주시오.'], mid: '룬 조각은 해골 사수에게서 나오오. 세 조각이면 되오.', done: ['완벽하오. 약속한 검이오. 앞으로 강화도 내게 맡기시오.'] },
+  { id: 'dragon', npc: 'guard', title: '붉은 비룡', text: '북동쪽 둥지의 비룡 처치', need: 1, kill: 'dragon', after: 5, gold: 300, exp: 320, rarity: 2, slot: 'weapon', start: ['북동쪽 언덕에 붉은 비룡이 둥지를 틀었소. 레벨 7은 되어야 상대할 만할 거요.', '멀리서는 불을 뿜고, 가까이서는 앞을 크게 후려치니 옆이나 뒤로 도시오.'], mid: '비룡의 둥지는 폐허 동쪽, 지도 북동쪽 끝이오.', done: ['비룡을 잡았다니 믿기지 않는군! 이 무기는 당신에게 어울리오.'] },
   { id: 'spirits', npc: 'scout', title: '떠도는 냉기', text: '얼음 정령 처치', need: 5, kill: 'spirit', after: 10, gold: 220, exp: 380, rarity: 2, slot: 'armor', start: ['얼음 정령들 때문에 불씨가 자꾸 꺼져요. 다섯만 흩어 놓아 주세요.'], mid: '정령은 봉인 근처에 많아요. 얼음 파편이 퍼질 때 구르세요.', done: ['덕분에 따뜻해졌어요. 이 갑옷은 이제 당신 거예요.'] },
   { id: 'mages', npc: 'healer', title: '지하의 저주', text: '납골당의 해골 주술사 처치', need: 4, kill: 'mage', after: 5, gold: 160, exp: 260, rarity: 2, slot: 'ring', start: ['납골당에서 저주가 새어 나와요. 주술사 넷을 쓰러뜨리면 멈출 거예요.'], mid: '주술사는 납골당 안쪽 방에 있어요.', done: ['저주가 걷혔어요! 오래 간직해 온 반지를 드릴게요.'] },
 ];
 export const STORY = {
   intro: ['오래전, 새벽 마을의 사람들은 죽은 자를 부리던 왕관을 땅속 깊이 묻었다.', '백 년이 흐른 어느 밤, 북쪽 폐허에 보랏빛 불이 켜지고 뼈들이 일어섰다.', '길을 잃고 쓰러진 당신을 마을 사람들이 거두었다. 그리고 오늘, 당신이 눈을 떴다.'],
-  end: ['왕관은 대장간의 불 속에서 천천히 녹아내렸다. 들판의 뼈들은 비로소 흙으로 돌아갔다.', '서리 고개에는 백 년 만에 봄비가 내렸다. 세라는 천막을 걷고 집으로 돌아왔다.', '사람들은 더 이상 밤을 두려워하지 않았다. 새벽이 오리라는 것을 알았으므로.', '잿빛 왕관 — 끝.\n플레이해 주셔서 고맙습니다.\n\n해골 모델 KayKit (Kay Lousberg) · 엔진 Three.js'],
+  end: ['왕관은 대장간의 불 속에서 천천히 녹아내렸다. 들판의 뼈들은 비로소 흙으로 돌아갔다.', '서리 고개에는 백 년 만에 봄비가 내렸다. 세라는 천막을 걷고 집으로 돌아왔다.', '사람들은 더 이상 밤을 두려워하지 않았다. 새벽이 오리라는 것을 알았으므로.', '잿빛 왕관 — 끝.\n플레이해 주셔서 고맙습니다.\n\n해골 KayKit (Kay Lousberg) · 건물·던전·몬스터 Quaternius · 엔진 Three.js'],
 };

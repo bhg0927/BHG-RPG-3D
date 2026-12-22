@@ -1,5 +1,5 @@
 // 봇이 실제 입력으로 게임을 진행한다. (Playwright 필요)
-// 사용: node tools/smoke-test.mjs [field|crypt|snow] [회피 성공률 0~1] [warrior|ranger|mage] [스크린샷 폴더]
+// 사용: node tools/smoke-test.mjs [field|crypt|snow|beast] [회피 성공률 0~1] [warrior|ranger|mage] [스크린샷 폴더]
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -51,6 +51,13 @@ if (mode === 'field') {
   const a = await p.evaluate(() => { __rpg.save(); const I = __rpg.player; return [I.lv, I.gold, I.bag.length, I.eq.weapon.n, __rpg.st.stage].join(); }); await open(); await p.click('#cont'); ok(a === await p.evaluate(() => { const I = __rpg.player; return [I.lv, I.gold, I.bag.length, I.eq.weapon.n, __rpg.st.stage].join(); }), '저장과 이어하기: ' + a);
   // 보스가 졸개를 소환한 뒤 죽어도 다시 싸울 수 있어야 한다
   ok(await p.evaluate(() => { const G = __rpg, I = G.player, B = G.morben, go = () => I.pos.set(0, 0, -60), run = (n) => { for (let i = 0; i < n; i++) { I.inv = 99; G.frameless(1 / 60); } }; B.reset(); go(); run(20); B.hp = B.maxHp * 0.6; run(900); const m = G.enemies.filter((e) => e.temp); m.forEach((e) => { e.hurt(9999, I.pos); e.t = 9; }); I.pos.set(0, 0, 0); run(5); const kept = m.length > 0 && G.enemies.includes(B) && !B.active; go(); run(20); return kept && B.active; }), '보스 재도전');
+} else if (mode === 'beast') { // 새 몬스터: 무리마다 옮겨 다니며 처치하고 비룡 의뢰를 끝낸다
+  await load({ v: 2, cls, lv: 7, exp: 0, potions: 5, stage: 5, kills: 5, gold: 0, side: { dragon: { n: 0 } }, bag: [], eq: { weapon: { id: 1, k: 'weapon', t: 2, r: 1, u: 1, n: '강철 장검', s: { atk: 9 } }, armor: null, ring: null } });
+  for (const [kind, name, sec] of [['slime', '슬라임', 60], ['bat', '박쥐', 60], ['dragon', '비룡', 200]]) {
+    await p.evaluate((k) => { const G = __rpg, e = G.enemies.find((q) => q.kind === k && !q.dead); window.foe = e; G.player.hp = G.player.maxHp; G.player.place({ x: e.home.x - 3, z: e.home.z + 9 }, 0); }, kind);
+    await p.evaluate(() => { window.near0 = __rpg.goal; __rpg.goal = () => window.foe.pos; }); await step(name + ' 처치', sec, 'foe.dead', kind); await p.evaluate(() => { __rpg.goal = window.near0; });
+  }
+  ok(await p.evaluate(() => __rpg.st.side.dragon.n === 1), '비룡 의뢰 진행'); ok(await p.evaluate(() => { const G = __rpg, e = window.foe; G.player.place({ x: 0, z: 45 }, 0); for (let i = 0; i < 60 * 30; i++) G.frameless(1 / 60); const early = e.dead; for (let i = 0; i < 60 * 100; i++) G.frameless(1 / 60); return early && !e.dead; }), '비룡은 2분 뒤 다시 나타남');
 } else if (mode === 'snow') {
   await load({ v: 2, cls, lv: 9, exp: 0, potions: 4, stage: 8, kills: 5, gold: 100, bag: [], eq: { weapon: { id: 1, k: 'weapon', t: 3, r: 1, u: 2, n: '기사단 장검', s: { atk: 13, crit: 4 } }, armor: { id: 2, k: 'armor', t: 3, r: 1, u: 0, n: '기사단 갑옷', s: { hp: 60, mp: 14 } }, ring: null } });
   await step('서리 고개 도착', 60, 'G.cold'); await step('세라와 대화', 40, 'G.st.stage >= 10'); ok(await p.evaluate(() => { const G = __rpg, I = G.player; I.pos.set(-400, 0, -52); for (let i = 0; i < 30; i++) { I.inv = 9; G.frameless(1 / 60); } const r = !G.boss.active; I.place({ x: -400, z: 40 }, 0); I.inv = 0; return r; }), '봉인 전에는 여왕과 싸울 수 없음');
