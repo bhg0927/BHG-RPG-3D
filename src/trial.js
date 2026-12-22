@@ -35,7 +35,7 @@ export class Trial {
   }
   clear(g) {
     const w = this.wave, p = g.player; this.wait = 3.5; g.st.best = Math.max(g.st.best || 0, w); sfx('quest'); ring(T.x, T.z, 15, 0xffd977, 0.8); p.gold += 10 + w * 8; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.15); p.mp = Math.min(p.maxMp, p.mp + p.maxMp * 0.3); let t = `골드 +${10 + w * 8}`;
-    if (w % 2 === 0 && p.potions < PLAYER.maxPotions) { p.potions++; t += ' · 물약 +1'; } if (w % 5 === 0) { g.give(roll(p.lv + 1, w >= 10 ? 2 : 1)); t += ' · 장비 획득'; } banner(`${w}단계 돌파`, t + (w > this.best0 ? ' · 최고 기록!' : ''), 2300); g.save();
+    if (w % 2 === 0 && p.potions < PLAYER.maxPotions) { p.potions++; t += ' · 물약 +1'; } if (w % 5 === 0) { g.give(roll(p.lv + 1, w >= 15 ? 3 : w >= 10 ? 2 : 1)); t += ' · 장비 획득'; } banner(`${w}단계 돌파`, t + (w > this.best0 ? ' · 최고 기록!' : ''), 2300); g.save();
   }
   get left() { return this.g.enemies.filter((e) => e.temp && !e.dead).length; }
   text() { return this.wait > 0 ? `다음 단계까지 ${Math.ceil(this.wait)}초` : `남은 적 ${this.left}`; }

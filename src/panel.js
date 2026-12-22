@@ -1,6 +1,6 @@
 // 가방 · 대장간 · 의뢰 화면
 import { $, show, toast } from './ui.js';
-import { SLOTS, RARITY, STAT, pct, stats, score, price, upCost, BAG_SIZE, MAX_UP, POTION_PRICE } from './items.js';
+import { SLOTS, RARITY, STAT, pct, stats, score, price, upCost, LEGEND_FX, BAG_SIZE, MAX_UP, POTION_PRICE } from './items.js';
 import { SIDE, STAGES, PLAYER, TALENTS, TALENT_MAX, TRIAL } from './data.js';
 import { sfx } from './audio.js';
 // 무기 이름은 현재 직업의 무기로 바꿔 보여 준다
@@ -36,7 +36,7 @@ export const panel = { G: null, tab: 'bag', shop: false, sel: null,
     let g = p.bag.map((it) => `<button class="it ${sel === it ? 'sel' : ''}" data-do="pick:${it.id}" aria-label="${nm(it)}" style="border-color:${col(it)}"><i>${(it.k === 'weapon' ? p.C.icon : SLOTS[it.k].icon)}</i>${score(it) > score(p.eq[it.k]) ? '<s>▲</s>' : ''}<b>${it.u ? '+' + it.u : ''}</b></button>`).join(''); for (let i = p.bag.length; i < BAG_SIZE; i++) g += '<div class="it" style="opacity:.35;border:2px solid #4a4055;border-radius:8px;height:54px"></div>'; $('#grid').innerHTML = g;
     $('#shop').innerHTML = this.shop ? `<button data-do="potion" ${p.gold < POTION_PRICE || p.potions >= PLAYER.maxPotions ? 'disabled' : ''}>물약 사기 🪙${POTION_PRICE} (${p.potions}/${PLAYER.maxPotions})</button><button data-do="junk">쓰지 않는 일반 장비 모두 팔기</button>` : '';
     const d = $('#detail'); if (!sel) { d.innerHTML = `<p>${p.bag.length ? '장비를 선택하세요. ▲ 표시는 지금 착용한 것보다 좋은 장비입니다.' : '적을 쓰러뜨리거나 상자를 열면 장비를 얻습니다.'}</p>`; return; }
-    const on = p.eq[sel.k] === sel, a = stats(sel), b = on || !p.eq[sel.k] ? {} : stats(p.eq[sel.k]); let h = `<h3 style="color:${col(sel)}">${nm(sel)}${plus(sel)}</h3><p>${RARITY[sel.r].name} ${SLOTS[sel.k].name}${on ? ' · 착용 중' : ''}</p>`;
+    const on = p.eq[sel.k] === sel, a = stats(sel), b = on || !p.eq[sel.k] ? {} : stats(p.eq[sel.k]); let h = `<h3 style="color:${col(sel)}">${nm(sel)}${plus(sel)}</h3><p>${RARITY[sel.r].name} ${SLOTS[sel.k].name}${on ? ' · 착용 중' : ''}</p>` + (sel.r === 3 ? `<p style="color:${col(sel)}">✦ ${LEGEND_FX[sel.k]}</p>` : '');
     for (const k of Object.keys(STAT)) { if (!a[k] && !b[k]) continue; const df = Math.round(((a[k] || 0) - (b[k] || 0)) * 10) / 10; h += `<div>${STAT[k]} +${val(k, a[k] || 0)}${on || !df ? '' : ` <span class="${df > 0 ? 'up' : 'dn'}">(${df > 0 ? '+' : ''}${val(k, df)})</span>`}</div>`; }
     h += `<div class="act">${on ? '<button data-do="off">해제</button>' : '<button data-do="equip">착용</button>'}`; if (this.shop) { h += sel.u < MAX_UP ? `<button data-do="up" ${p.gold < upCost(sel) ? 'disabled' : ''}>강화 +${sel.u + 1} 🪙${upCost(sel)}</button>` : '<button disabled>최대 강화</button>'; if (!on) h += `<button data-do="sell">팔기 🪙${price(sel)}</button>`; } else h += '<p>강화와 판매는 대장장이 브란에게서 할 수 있습니다.</p>'; d.innerHTML = h + '</div>';
   },

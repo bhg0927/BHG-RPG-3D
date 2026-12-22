@@ -19,7 +19,7 @@ import texUrl from '../assets/skeleton_texture.png';
 
 const FILES = { minion, rogue, warrior, mage, blade, axe, crossbow, staff, shield, arrow, slime, bat, dragon };
 // 해골과 뼈대가 다른 몬스터: 모델 배율, 떠 있는 높이, 기본·이동 동작
-const BEASTS = { slime: { k: 0.0052, y: 0, idle: 'Idle', move: 'Walk', hit: 'Idle' }, bat: { lit: 1.9, k: 0.0036, y: 0.55, idle: 'Flying', move: 'Flying', hit: 'Hit' }, dragon: { lit: 2, k: 0.0088, y: 0.25, idle: 'Flying', move: 'Flying', hit: 'Hit' } };
+const BEASTS = { slime: { k: 0.0052, y: 0, idle: 'Idle', move: 'Walk', hit: 'Idle' }, bat: { lit: 1.9, k: 0.0036, y: 0.55, idle: 'Flying', move: 'Flying', hit: 'Hit' }, dragon: { atk: 1, lit: 2, k: 0.0088, y: 0.25, idle: 'Flying', move: 'Flying', hit: 'Hit' } };
 const GEAR = { minion: { r: 'blade' }, rogue: { r: 'crossbow' }, warrior: { r: 'axe', l: 'shield' }, mage: { r: 'staff' } };
 const lib = {}, clips = {};
 
@@ -68,19 +68,22 @@ export class Actor {
 
 // 얼음 정령: 뼈대 없이 결정들이 떠다니는 적
 class Spirit extends Actor {
-  constructor() { const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: 0xa5e2ff, emissive: 0x2f86c0, emissiveIntensity: 0.7, roughness: 0.2, flatShading: true }), core = new THREE.Mesh(new THREE.OctahedronGeometry(0.62), mat); core.scale.y = 1.35; g.add(core); const orb = new THREE.Group(); for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), mat); m.scale.y = 1.9; const a = i * 1.047; m.position.set(Math.cos(a) * 1.05, Math.sin(i * 2) * 0.3, Math.sin(a) * 1.05); orb.add(m); } g.add(orb); const e = new THREE.MeshStandardMaterial({ color: 0x10304a }); for (const x of [-0.17, 0.17]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), e); m.position.set(x, 0.12, 0.45); g.add(m); } super(g); this.core = core; this.orb = orb; this.t = Math.random() * 9; this.k = 1; this.name = 'Idle'; }
+  constructor(hot) { const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: hot ? 0xffb066 : 0xa5e2ff, emissive: hot ? 0xd8480c : 0x2f86c0, emissiveIntensity: 0.7, roughness: 0.2, flatShading: true }), core = new THREE.Mesh(new THREE.OctahedronGeometry(0.62), mat); core.scale.y = 1.35; g.add(core); const orb = new THREE.Group(); for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), mat); m.scale.y = 1.9; const a = i * 1.047; m.position.set(Math.cos(a) * 1.05, Math.sin(i * 2) * 0.3, Math.sin(a) * 1.05); orb.add(m); } g.add(orb); const e = new THREE.MeshStandardMaterial({ color: 0x10304a }); for (const x of [-0.17, 0.17]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), e); m.position.set(x, 0.12, 0.45); g.add(m); } super(g); this.core = core; this.orb = orb; this.t = Math.random() * 9; this.k = 1; this.name = 'Idle'; }
   play(n) { this.name = n; }
   update(dt) { super.update(dt); this.t += dt; const cast = /Cast|cast/.test(this.name), dead = /Death/.test(this.name), rise = /Awaken/.test(this.name); this.k = dead ? Math.max(0.01, this.k - dt * 2.5) : rise ? Math.min(1, (this.k < 1 ? this.k : 0.05) + dt * 0.6) : Math.min(1, this.k + dt * 3); this.model.scale.setScalar(this.k); this.model.position.y = 1.25 + Math.sin(this.t * 2.4) * 0.14; this.orb.rotation.y += dt * (cast ? 11 : 1.6); this.orb.scale.setScalar(cast ? 1.25 : 1); }
 }
+// 초록 슬라임의 정점 색을 용암색으로 바꾼 사본(한 번만 만든다)
+const hotGeo = new Map();
+function lava(g) { if (!hotGeo.has(g)) { const n = g.clone(), a = n.attributes.color, c = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { const y = a.getY(i); c.set([Math.min(1, y * 1.5), y * 0.2, y * 0.03], i * 3); } n.setAttribute('color', new THREE.BufferAttribute(c, 3)); hotGeo.set(g, n); } return hotGeo.get(g); }
 class Beast extends Actor {
-  constructor(kind, tint) { const b = BEASTS[kind], g = new THREE.Group(); g.add(clone(lib[kind])); g.scale.setScalar(b.k); g.position.y = b.y; super(g); this.b = b; this.clips = b.clips; this.k = 1; for (const m of this.mats) { if (tint) m.color.set(tint); if (b.lit) m.color.multiplyScalar(b.lit); } }
+  constructor(kind, tint) { const b = BEASTS[kind], g = new THREE.Group(); g.add(clone(lib[kind])); g.scale.setScalar(b.k); g.position.y = b.y; super(g); const hot = kind === 'slime' && tint === 0xff9468; if (hot) { g.traverse((o) => { if (o.isMesh) o.geometry = lava(o.geometry); }); tint = 0; } this.b = b; this.clips = b.clips; this.k = 1; for (const m of this.mats) { if (tint) m.color.set(tint); if (b.lit) m.color.multiplyScalar(b.lit); } }
   // 해골 동작 이름을 이 몬스터가 가진 동작으로 바꿔 재생한다
-  play(n, o = {}) { const b = this.b, dead = /Death/.test(n); if (/Awaken/.test(n)) this.k = 0.02; this.down = dead; const real = b.clips[n] ? n : dead ? 'Death' : /Hit/.test(n) ? b.hit : /Walk|Run/.test(n) ? b.move : b.idle; super.play(real, real === b.idle || real === b.move ? { ...o, once: false, restart: false } : o); }
+  play(n, o = {}) { const b = this.b, dead = /Death/.test(n); if (/Awaken/.test(n)) this.k = 0.02; this.down = dead; const real = b.clips[n] ? n : b.atk && /Melee/.test(n) ? 'Attack' : b.atk && /Spell|Taunt/.test(n) ? 'Attack2' : dead ? 'Death' : /Hit/.test(n) ? b.hit : /Walk|Run/.test(n) ? b.move : b.idle; super.play(real, real === b.idle || real === b.move ? { ...o, once: false, restart: false } : o); }
   update(dt) { super.update(dt); const b = this.b; this.k = Math.min(1, this.k + dt * 0.7); this.model.scale.setScalar(b.k * this.k); this.model.position.y += ((this.down ? -0.1 : b.y) - this.model.position.y) * Math.min(1, dt * 5); }
 }
 export function makeSkeleton(kind, eye = 0x66ccff, tint) {
   if (BEASTS[kind]) return new Beast(kind, tint);
-  if (kind === 'spirit') return new Spirit();
+  if (kind === 'spirit') return new Spirit(eye === 0xffa030);
   const m = clone(lib[kind]), g = GEAR[kind];
   if (g.r) m.getObjectByName('handslotr').add(clone(lib[g.r])); if (g.l) m.getObjectByName('handslotl').add(clone(lib[g.l]));
   const a = new Actor(m); for (const x of a.mats) if (!x.map) { x.color.set(eye); x.emissive.set(eye); x.userData.e.set(eye); } else if (tint) x.color.set(tint);

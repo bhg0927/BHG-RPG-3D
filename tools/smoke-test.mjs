@@ -1,5 +1,5 @@
 // 봇이 실제 입력으로 게임을 진행한다. (Playwright 필요)
-// 사용: node tools/smoke-test.mjs [field|crypt|snow|beast|trial] [회피 성공률 0~1] [warrior|ranger|mage] [스크린샷 폴더]
+// 사용: node tools/smoke-test.mjs [field|crypt|snow|beast|trial|fire] [회피 성공률 0~1] [warrior|ranger|mage] [스크린샷 폴더]
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -23,13 +23,13 @@ const install = () => p.evaluate(() => {
       if (G.mode === 'fade') break; if (G.mode === 'story') { document.querySelector('#story').click(); continue; } if (G.mode === 'talk') { document.querySelector('#dialog').click(); continue; } if (G.mode === 'pause') document.querySelector('#resume').click(); if (G.mode === 'bag') document.querySelector('#closeBag').click();
       if (G.mode === 'dead') { L.deaths++; hold('KeyW', false); hold('KeyJ', false); document.querySelector('#revive').click(); }
       L.time += 1 / 60; for (const it of [...I.bag]) if (val(it) > val(I.eq[it.k])) I.equip(it);
-      const talk = ([0, 4, 7, 12].includes(G.st.stage) && !G.under && !G.cold) || (G.st.stage === 9 && G.cold), foes = G.targets().filter((e) => !G.under || e.temp || e.boss); let foe = null, d = 1e9; for (const e of foes) { const k = D(e.pos); if (k < d) { d = k; foe = e; } }
+      const talk = ([0, 4, 7, 12, 13, 18].includes(G.st.stage) && !G.under && !G.cold && !G.hot) || (G.st.stage === 15 && G.hot) || (G.st.stage === 9 && G.cold), foes = G.targets().filter((e) => !G.under || e.temp || e.boss); let foe = null, d = 1e9; for (const e of foes) { const k = D(e.pos); if (k < d) { d = k; foe = e; } }
       const B = G.boss, drop = G.drops.find((q) => q.item && D(q.mesh.position) < 14 && I.bag.length < 24), goal = G.goal() || (G.trial.on ? { x: 0, z: 400 } : null);
       if (!G.under && !G.trial.on && !B.active && !talk && (I.hp < I.maxHp * 0.45 && d > 9)) resting = true; if (I.hp > I.maxHp * 0.95 || G.under || G.trial.on) resting = false;
-      const near = d < (G.under || G.trial.on ? 40 : 13) && !talk; let T = resting ? (G.cold ? { x: -400, z: 43 } : { x: 1.2, z: 46.6 }) : near ? foe.pos : drop ? drop.mesh.position : goal || foe.pos; const end = D(T), far = I.cls !== 'warrior'; if (G.under && !near && !drop) T = G.dun.step(I.pos, T);
+      const near = d < (G.under || G.trial.on ? 40 : 13) && !talk; let T = resting ? (G.hot ? { x: 0, z: -357 } : G.cold ? { x: -400, z: 43 } : { x: 1.2, z: 46.6 }) : near ? foe.pos : drop ? drop.mesh.position : goal || foe.pos; const end = D(T), far = I.cls !== 'warrior'; if (G.under && !near && !drop) T = G.dun.step(I.pos, T);
       let a = Math.atan2(T.x - I.pos.x, T.z - I.pos.z); if (Math.hypot(I.pos.x - px, I.pos.z - pz) < 0.02 && end > 3.5 && I.state === 'move') { det = 0.6 + Math.random() * 1.8; side = Math.random() < 0.5 ? 1.4 : -1.4; } px = I.pos.x; pz = I.pos.z; if (det > 0) { det -= 1 / 60; a += side; }
       let danger = near && d < 4.2 && foe.state === 'windup' && foe.t > foe.def.windup - 0.3; for (const s of G.shots) if (!s.friendly && D(s.mesh.position) < 2.6) danger = true;
-      if (B.active) { const q = B.state, z = B.t; if (q === 'slam' && z > 0.5 && z < 1) danger = D(B.pos) < 7; if (q === 'rain') danger = Math.random() < 0.06; if (q === 'charge' && z > 0.6 && z < 1) danger = true; if (q === 'whirl' && z > 0.6 && z < 3) danger = D(B.pos) < 4.5; if (q === 'quake' && z > 0.6 && z < 1.9) danger = D(B.pos) < 11; }
+      if (B.active) { const q = B.state, z = B.t; if (q === 'slam' && z > 0.5 && z < 1) danger = D(B.pos) < 7; if (q === 'rain') danger = Math.random() < 0.06; if (q === 'dive') danger = !B.air ? false : z > 1.2 && z < 1.6; if (q === 'breath') danger = z > 0.6 && z < 2; if (q === 'charge' && z > 0.6 && z < 1) danger = true; if (q === 'whirl' && z > 0.6 && z < 3) danger = D(B.pos) < 4.5; if (q === 'quake' && z > 0.6 && z < 1.9) danger = D(B.pos) < 11; }
       if (danger && I.cds.dodge.left <= 0 && react <= 0) { react = 1; if (Math.random() < SK) { G.input.yaw = a + 1.9; hold('KeyW', true); G.frameless(1 / 60); tap('Space'); } } react -= 1 / 60;
       if (I.state !== 'dodge') G.input.yaw = a; const use = !near && !drop && end < 2.4 && (talk || G.label);
       if (use && !resting) { hold('KeyW', false); tap('KeyF'); } else hold('KeyW', far && near ? d > 9 || det > 0 || (d < 5 && !(G.input.yaw = a + 2.6)) || d < 5 : end > (near ? 2.2 : 1));
@@ -58,6 +58,13 @@ if (mode === 'field') {
     await p.evaluate(() => { window.near0 = __rpg.goal; __rpg.goal = () => window.foe.pos; }); await step(name + ' 처치', sec, 'foe.dead', kind); await p.evaluate(() => { __rpg.goal = window.near0; });
   }
   ok(await p.evaluate(() => __rpg.st.side.dragon.n === 1), '비룡 의뢰 진행'); ok(await p.evaluate(() => { const G = __rpg, e = window.foe; G.player.place({ x: 0, z: 45 }, 0); for (let i = 0; i < 60 * 30; i++) G.frameless(1 / 60); const early = e.dead; for (let i = 0; i < 60 * 100; i++) G.frameless(1 / 60); return early && !e.dead; }), '비룡은 2분 뒤 다시 나타남');
+} else if (mode === 'fire') { // 결말까지 본 저장에서 이어지는 잿불 협곡
+  await load({ v: 2, cls, lv: 13, exp: 0, potions: 5, stage: 13, kills: 5, gold: 0, seals: [0, 1, 2], tal: { atk: 5, hp: 5, crit: 2 }, bag: [], eq: { weapon: { id: 1, k: 'weapon', t: 5, r: 2, u: 2, n: '별을 삼킨 장검', s: { atk: 35, crit: 4 } }, armor: { id: 2, k: 'armor', t: 4, r: 1, u: 1, n: '룬 갑옷', s: { hp: 92 } }, ring: null } });
+  await step('촌장 대화', 30, 'G.st.stage >= 14'); await step('잿불 협곡 도착', 60, 'G.hot'); await step('하루와 대화', 40, 'G.st.stage >= 16');
+  await p.waitForTimeout(500); await p.evaluate(() => { if (__rpg.mode === 'pause') document.querySelector('#resume').click(); });
+  ok(await p.evaluate(() => { const G = __rpg, I = G.player, h = I.hp, run = () => { for (let i = 0; i < 40; i++) G.frameless(1 / 60); }; I.place({ x: 30, z: -373 }, 0); run(); const burn = I.hp < h * 0.95; I.place({ x: 0, z: -400 }, 0); I.pos.set(0, 0, -456); run(); const lock = !G.boss.active; I.hp = I.maxHp; I.place({ x: 0, z: -360 }, 0); return burn && lock; }), '용암 피해, 심장을 부수기 전에는 용이 깨어나지 않음');
+  await step('용암 심장 3개 파괴', 600, 'G.st.stage >= 17', 'fire'); await step('이그니스 조우', 200, 'G.boss.active'); await step('이그니스 처치', 500, 'G.st.stage >= 18', 'ignis'); await step('두 번째 결말', 200, 'G.st.stage >= 19');
+  ok(await p.evaluate(() => { const I = __rpg.player; return [...I.bag, ...Object.values(I.eq)].filter((x) => x?.r === 3).length >= 1; }), '전설 장비 획득');
 } else if (mode === 'trial') { // 특성·궁극기·설정 화면과 시련의 제단
   await load({ v: 2, cls, lv: 7, exp: 0, potions: 3, stage: 5, kills: 5, gold: 0, tal: { atk: 99, hp: 'x' }, bag: [], eq: { weapon: { id: 1, k: 'weapon', t: 3, r: 1, u: 1, n: '기사단 장검', s: { atk: 12 } }, armor: { id: 2, k: 'armor', t: 2, r: 0, u: 0, n: '강철 갑옷', s: { hp: 28 } }, ring: null } });
   ok(await p.evaluate(() => { const I = __rpg.player; return I.tal.atk === 5 && I.tal.hp === 0 && I.points === 1; }), '잘못된 특성 저장값 보정');
