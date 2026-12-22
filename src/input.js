@@ -21,7 +21,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 const locked = () => document.pointerLockElement === view;
 export const lock = () => { if (!isTouch) try { view.requestPointerLock?.()?.catch?.(() => {}); } catch { /* 잠금 불가 환경: 우클릭 드래그로 시점 이동 */ } };
 export const unlock = () => { if (locked()) document.exitPointerLock(); };
-document.addEventListener('pointerlockchange', () => { if (!locked() && input.enabled) input.onPause?.(); });
+document.addEventListener('pointerlockchange', () => { if (locked() && !input.enabled) { document.exitPointerLock(); return; } /* 대화·이야기 화면으로 넘어간 뒤 늦게 잠긴 경우 */ if (!locked() && input.enabled) input.onPause?.(); });
 
 view.addEventListener('pointerdown', (e) => {
   if (!input.enabled) return; 

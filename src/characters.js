@@ -60,10 +60,17 @@ export class Actor {
   dispose() { this.root.removeFromParent(); this.mixer.stopAllAction(); this.mats.forEach((m) => m.dispose()); this.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
 }
 
-export function makeSkeleton(kind, eye = 0x66ccff) {
+// 얼음 정령: 뼈대 없이 결정들이 떠다니는 적
+class Spirit extends Actor {
+  constructor() { const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: 0xa5e2ff, emissive: 0x2f86c0, emissiveIntensity: 0.7, roughness: 0.2, flatShading: true }), core = new THREE.Mesh(new THREE.OctahedronGeometry(0.62), mat); core.scale.y = 1.35; g.add(core); const orb = new THREE.Group(); for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), mat); m.scale.y = 1.9; const a = i * 1.047; m.position.set(Math.cos(a) * 1.05, Math.sin(i * 2) * 0.3, Math.sin(a) * 1.05); orb.add(m); } g.add(orb); const e = new THREE.MeshStandardMaterial({ color: 0x10304a }); for (const x of [-0.17, 0.17]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), e); m.position.set(x, 0.12, 0.45); g.add(m); } super(g); this.core = core; this.orb = orb; this.t = Math.random() * 9; this.k = 1; this.name = 'Idle'; }
+  play(n) { this.name = n; }
+  update(dt) { super.update(dt); this.t += dt; const cast = /Cast|cast/.test(this.name), dead = /Death/.test(this.name), rise = /Awaken/.test(this.name); this.k = dead ? Math.max(0.01, this.k - dt * 2.5) : rise ? Math.min(1, (this.k < 1 ? this.k : 0.05) + dt * 0.6) : Math.min(1, this.k + dt * 3); this.model.scale.setScalar(this.k); this.model.position.y = 1.25 + Math.sin(this.t * 2.4) * 0.14; this.orb.rotation.y += dt * (cast ? 11 : 1.6); this.orb.scale.setScalar(cast ? 1.25 : 1); }
+}
+export function makeSkeleton(kind, eye = 0x66ccff, tint) {
+  if (kind === 'spirit') return new Spirit();
   const m = clone(lib[kind]), g = GEAR[kind];
   if (g.r) m.getObjectByName('handslotr').add(clone(lib[g.r])); if (g.l) m.getObjectByName('handslotl').add(clone(lib[g.l]));
-  const a = new Actor(m); for (const x of a.mats) if (!x.map) { x.color.set(eye); x.emissive.set(eye); x.userData.e.set(eye); }
+  const a = new Actor(m); for (const x of a.mats) if (!x.map) { x.color.set(eye); x.emissive.set(eye); x.userData.e.set(eye); } else if (tint) x.color.set(tint);
   return a;
 }
 export const makeArrow = () => { const m = clone(lib.arrow); m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return m; };
@@ -75,12 +82,13 @@ export function makeHuman(o) {
   const steel = 0xb9c4d0, gold = 0xd8a840;
   const add = (bone, geo, color, x, y, z, r = [0, 0, 0], s = [1, 1, 1]) => { const k = new THREE.Mesh(geo, mat(color, color === steel || color === gold ? { metalness: 0.45, roughness: 0.4 } : {})); k.position.set(x, y, z); k.rotation.set(...r); k.scale.set(...s); m.add(k); if (color === steel) k.userData.part = 'steel'; k.updateMatrixWorld(true); m.getObjectByName(bone).attach(k); return k; };
   const S = (r) => new THREE.SphereGeometry(r, 18, 14), C = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n), P = Math.PI;
-  const { skin = 0xf0c39c, hair = 0x5a3825, cloth = 0x2f5f9e, cloth2 = 0x24456f, pants = 0x4a4038, boots = 0x5b3a24, armor = false, dress = false, beard = false, cape = null, hood = null, sword = false } = o;
+  const { skin = 0xf0c39c, hair = 0x5a3825, cloth = 0x2f5f9e, cloth2 = 0x24456f, pants = 0x4a4038, boots = 0x5b3a24, armor = false, dress = false, beard = false, cape = null, hood = null, sword = false, gear = null } = o;
   // 머리
   add('head', S(0.4), skin, 0, 1.62, 0.02, [0, 0, 0], [1, 0.96, 0.95]);
   for (const x of [-0.15, 0.15]) { add('head', S(0.052), 0x2a2430, x, 1.61, 0.375, [0, 0, 0], [0.9, 1.5, 0.5]); add('head', S(0.017), 0xffffff, x + 0.018, 1.645, 0.405); add('head', new THREE.BoxGeometry(0.11, 0.026, 0.03), beard ? 0xd8d8d8 : hair, x, 1.735, 0.385, [-0.25, 0, x > 0 ? 0.1 : -0.1]); add('head', S(0.07), skin, x * 2.62, 1.58, 0); }
   add('head', S(0.035), skin, 0, 1.54, 0.405);
-  if (hood) { add('head', new THREE.SphereGeometry(0.47, 18, 14, 0, P * 2, 0, P * 0.6), hood, 0, 1.65, -0.07, [-0.45, 0, 0]); add('chest', C(0.28, 0.4, 0.2), hood, 0, 1.24, 0); }
+  if (gear) { const h = clone(lib[gear.from].getObjectByName(gear.hat)); h.traverse((x) => { if (x.isMesh) { x.material = x.material.clone(); x.material.color.set(gear.tint); } }); m.getObjectByName('head').add(h); if (gear.hat.includes('Hat')) { add('head', new THREE.SphereGeometry(0.43, 18, 14, 0, P * 2, 0, P * 0.55), hair, 0, 1.64, -0.06, [-0.5, 0, 0]); } }
+  else if (hood) { add('head', new THREE.SphereGeometry(0.47, 18, 14, 0, P * 2, 0, P * 0.6), hood, 0, 1.65, -0.07, [-0.45, 0, 0]); add('chest', C(0.28, 0.4, 0.2), hood, 0, 1.24, 0); }
   else {
     add('head', new THREE.SphereGeometry(0.44, 18, 14, 0, P * 2, 0, P * 0.52), hair, 0, 1.665, -0.045, [-0.42, 0, 0]);
     if (!beard) for (const [x, y, z, r, a, b] of [[-0.22, 1.9, 0.26, 0.13, 2.2, 0.5], [0, 1.93, 0.31, 0.14, 2.3, -0.15], [0.2, 1.91, 0.27, 0.12, 2.2, -0.6], [0, 2.07, -0.05, 0.2, -0.4, 0], [-0.24, 1.98, -0.12, 0.17, -0.5, 0.7], [0.24, 1.98, -0.12, 0.17, -0.5, -0.7], [0, 1.62, -0.38, 0.2, -2.3, 0], [-0.22, 1.6, -0.32, 0.15, -2.4, 0.3], [0.22, 1.6, -0.32, 0.15, -2.4, -0.3]]) add('head', new THREE.ConeGeometry(r, 0.34, 6), hair, x, y, z, [a, 0, b]);
@@ -103,6 +111,7 @@ export function makeHuman(o) {
     const g = new THREE.CylinderGeometry(0.3, 0.52, 0.98, 12, 4, true, P * 0.6, P * 0.8); g.translate(0, -0.49, 0); const cm = new THREE.MeshStandardMaterial({ color: cape, side: THREE.DoubleSide, roughness: 0.9 });
     const c = new THREE.Mesh(g, cm); c.position.set(0, 1.26, 0.02); m.add(c); c.updateMatrixWorld(true); m.getObjectByName('chest').attach(c); a.sway = c;
   }
+  if (gear) { const w = clone(lib[gear.weapon]); w.traverse((x) => { if (x.isMesh) { x.material = x.material.clone(); x.userData.part = 'blade'; } }); m.getObjectByName('handslotr').add(w); }
   if (sword) {
     const w = new THREE.Group(), bl = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.105, 1.2, 4), new THREE.MeshStandardMaterial({ color: 0xe4eef8, metalness: 0.5, roughness: 0.25, flatShading: true })); bl.scale.z = 0.3; bl.position.y = 0.86; bl.userData.part = 'blade';
     const tip = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.2, 4), bl.material); tip.scale.z = 0.3; tip.position.y = 1.56; const gu = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.13), mat(gold, { metalness: 0.45, roughness: 0.4 })); gu.position.y = 0.23; const hd = new THREE.Mesh(C(0.045, 0.045, 0.36, 8), mat(0x4a2f22)); const po = new THREE.Mesh(S(0.075), mat(gold)); po.position.y = -0.2; const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.065), new THREE.MeshStandardMaterial({ color: 0x57c8ff, emissive: 0x2aa0ff, emissiveIntensity: 1 })); gem.position.set(0, 0.23, 0.07);

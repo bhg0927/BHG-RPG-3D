@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, smooth, lerp, clamp } from './util.js';
-import { VILLAGE, ARENA, POND, CAMPS, CRYPT, CHESTS } from './data.js';
+import { VILLAGE, ARENA, POND, CAMPS, CRYPT, CHESTS, CART, SNOW } from './data.js';
 import { wind, camDist, std, tinted, at, box, cyl, vmat, seeThrough, flame } from './geo.js';
+import { inSnow, snowHeight, buildSnow, cart } from './snow.js';
 import { inDungeon, dungeonCollide, dungeonWall } from './dungeon.js';
 
 export const pathX = (z) => 11 * Math.sin(z * 0.07) * Math.sin(Math.PI * clamp((z + 66) / 116, 0, 1));
 const edge = (x, z) => Math.max(Math.abs(x) - 54, z - 72, -z - 90);
 
 export function heightAt(x, z) {
-  if (inDungeon(x)) return 0;
+  if (inDungeon(x)) return 0; if (inSnow(x)) return snowHeight(x, z);
   let h = 1.5 * Math.sin(x * 0.055 + 1) * Math.cos(z * 0.05) + 0.7 * Math.sin(x * 0.12 + z * 0.08) + 0.6;
   h *= smooth(21, 34, Math.hypot(x - VILLAGE.x, z - VILLAGE.z));
   h *= smooth(20, 31, Math.hypot(x - ARENA.x, z - ARENA.z));
@@ -39,7 +40,7 @@ export function collide(p, r) {
       p.x = b.x + lx * b.c + lz * b.s; p.z = b.z - lx * b.s + lz * b.c;
     }
   }
-  p.x = clamp(p.x, -55, 55); p.z = clamp(p.z, -91, 73);
+  if (inSnow(p.x)) { p.x = clamp(p.x, SNOW.x - 49, SNOW.x + 49); p.z = clamp(p.z, -78, 62); } else { p.x = clamp(p.x, -55, 55); p.z = clamp(p.z, -91, 73); }
 }
 export function insideBuilding(x, y, z) {
   if (inDungeon(x)) return y < 3 && dungeonWall(x, z);
@@ -173,8 +174,8 @@ function crypt(scene) {
 }
 
 function forge(scene) {
-  const p = [box(1.5, 0.35, 0.6, 0x4b4d55, 8.2, 0.95, 46.9), box(0.6, 0.6, 0.45, 0x3a3c44, 8.2, 0.55, 46.9), box(1, 0.25, 0.7, 0x4b4d55, 8.2, 0.15, 46.9), at(tinted(new THREE.ConeGeometry(0.22, 0.6, 6), 0x4b4d55), 9.2, 0.98, 46.9, 0, 0, -Math.PI / 2), box(0.12, 0.6, 0.12, 0x6b4a2e, 7.9, 1.3, 46.9, 0, 0, 1.2), box(0.34, 0.24, 0.24, 0x7a7d88, 8.15, 1.25, 46.9)];
-  const m = new THREE.Mesh(mergeGeometries(p), vmat()); m.castShadow = m.receiveShadow = true; scene.add(m); circles.push({ x: 8.2, z: 46.9, r: 0.8 });
+  const p = [...cart(CART.x, CART.z), box(1.5, 0.35, 0.6, 0x4b4d55, 8.2, 0.95, 46.9), box(0.6, 0.6, 0.45, 0x3a3c44, 8.2, 0.55, 46.9), box(1, 0.25, 0.7, 0x4b4d55, 8.2, 0.15, 46.9), at(tinted(new THREE.ConeGeometry(0.22, 0.6, 6), 0x4b4d55), 9.2, 0.98, 46.9, 0, 0, -Math.PI / 2), box(0.12, 0.6, 0.12, 0x6b4a2e, 7.9, 1.3, 46.9, 0, 0, 1.2), box(0.34, 0.24, 0.24, 0x7a7d88, 8.15, 1.25, 46.9)];
+  const m = new THREE.Mesh(mergeGeometries(p), vmat()); m.castShadow = m.receiveShadow = true; scene.add(m); circles.push({ x: 8.2, z: 46.9, r: 0.8 }, { x: CART.x, z: CART.z, r: 1.6 });
 }
 
 function flora(scene) {
@@ -216,6 +217,7 @@ export function buildWorld(root, mobile) {
   sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -26; sc.right = sc.top = 26; sc.near = 1; sc.far = 95; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
   root.add(hemi, sun, sun.target);
   ground(scene); village(scene, anim); forge(scene); arena(scene, anim); crypt(scene); flora(scene);
+  const snow = buildSnow(root, circles, boxes, instances), icy = new THREE.Color(0xcfdfec), storm = new THREE.Color(0x7f93b5);
   // 모닥불
   const logs = []; for (let i = 0; i < 5; i++) logs.push(cyl(0.12, 0.14, 1.3, 6, 0x5b3d27, 0, 0.2, 50, 1.35, i * 1.26, 0)); for (let i = 0; i < 9; i++) logs.push(at(tinted(new THREE.DodecahedronGeometry(0.24, 0), 0x86817a), Math.cos(i * 0.7) * 0.95, 0.1, 50 + Math.sin(i * 0.7) * 0.95));
   const fire = new THREE.Mesh(mergeGeometries(logs), vmat()); fire.castShadow = true; scene.add(fire); circles.push({ x: 0, z: 50, r: 0.9 }); flame(scene, anim, 0, 0.1, 50, 1.1, 0xff8a2b, 22);
@@ -226,9 +228,10 @@ export function buildWorld(root, mobile) {
   return {
     sun,
     update(t, dt, pos, cd) {
-      wind.value = t; camDist.value = cd; const under = inDungeon(pos.x); scene.visible = !under;
+      wind.value = t; camDist.value = cd; const under = inDungeon(pos.x); const cold = inSnow(pos.x); scene.visible = !under && !cold; snow.group.visible = cold;
       const k = 0.5, sx = Math.round(pos.x / k) * k, sz = Math.round(pos.z / k) * k; sun.position.set(sx + 22, 42, sz + 18); sun.target.position.set(sx, 0, sz);
       if (under) { root.fog.color.copy(dark); root.background.copy(dark); root.fog.near = 20; root.fog.far = 52; sun.color.set(0x9aa0e0); sun.intensity = 1.35; hemi.intensity = 1.35; return; }
+      if (cold) { const w = smooth(-20, -50, pos.z); snow.update(t, dt, pos); root.fog.color.lerpColors(icy, storm, w); root.background.copy(root.fog.color); root.fog.near = lerp(26, 18, w); root.fog.far = lerp(92, 66, w); sun.color.set(0xdfe9ff); sun.intensity = lerp(2.3, 1.7, w); hemi.intensity = 1.7; return; }
       for (const f of anim) f(t);
       gloom = lerp(gloom, smooth(-28, -56, pos.z), 1 - Math.exp(-2 * dt));
       root.fog.color.lerpColors(day, dusk, gloom); root.background.copy(root.fog.color); root.fog.near = lerp(38, 24, gloom); root.fog.far = lerp(120, 78, gloom);

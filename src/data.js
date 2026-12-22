@@ -3,9 +3,14 @@ export const PLAYER = {
   hp: 100, hpUp: 20, mp: 50, mpUp: 6, atk: 12, atkUp: 3.2, speed: 6.4, mpRegen: 3.2, maxLevel: 20, potions: 3, maxPotions: 5, potionHeal: 0.5,
 };
 export const expNeed = (lv) => 50 + lv * 45;
-export const SKILLS = {
-  spin: { name: '회전 베기', mp: 14, cd: 6, mult: 0.95, radius: 4.2 },
-  wave: { name: '검기 방출', mp: 18, cd: 8, mult: 2.4, range: 18 },
+// 직업별 능력치 배율과 기술. spin=1번, wave=2번 칸
+export const CLASSES = {
+  warrior: { name: '검사', weapon: '장검', icon: '⚔️', desc: '튼튼한 근접 전투. 3연속 베기로 적을 몰아붙입니다.', hp: 1, atk: 1, mp: 1, spd: 1,
+    skills: { spin: { name: '회전 베기', icon: '🌀', mp: 14, cd: 6, mult: 0.95, radius: 4.2 }, wave: { name: '검기 방출', icon: '🌙', mp: 18, cd: 8, mult: 2.4, range: 18 } } },
+  ranger: { name: '궁수', weapon: '석궁', icon: '🏹', desc: '빠른 발과 긴 사거리. 거리를 벌리며 싸웁니다.', hp: 0.86, atk: 0.95, mp: 1, spd: 1.07,
+    skills: { spin: { name: '화살비', icon: '🌧️', mp: 16, cd: 8, mult: 0.6, radius: 3.8 }, wave: { name: '관통 사격', icon: '🎯', mp: 18, cd: 7, mult: 2.9, range: 24 } } },
+  mage: { name: '마법사', weapon: '지팡이', icon: '🪄', desc: '약한 몸과 강한 화력. 무리를 한꺼번에 태웁니다.', hp: 0.78, atk: 1.02, mp: 1.6, spd: 1,
+    skills: { spin: { name: '화염 폭발', icon: '💥', mp: 20, cd: 7, mult: 2.1, radius: 4.8 }, wave: { name: '유성 낙하', icon: '☄️', mp: 28, cd: 9, mult: 3.7, radius: 3.8 } } },
 };
 export const COMBO = [
   { anim: '1H_Melee_Attack_Slice_Diagonal', dur: 0.5, hit: 0.2, speed: 1.75, mult: 1.0, range: 3.1, arc: 1.25 },
@@ -17,9 +22,18 @@ export const ENEMIES = {
   rogue: { name: '해골 사수', hp: 62, atk: 12, exp: 20, speed: 3.6, range: 12, sight: 17, windup: 0.85, cool: [1.6, 2.6], scale: 1, anim: '2H_Ranged_Shoot', ranged: true },
   warrior: { name: '해골 투사', hp: 200, atk: 24, exp: 42, speed: 3.0, range: 2.7, sight: 14, windup: 0.85, cool: [1.5, 2.4], scale: 1.22, anim: '2H_Melee_Attack_Chop', poise: true },
   mage: { name: '해골 주술사', hp: 78, atk: 13, exp: 36, speed: 2.9, range: 11, sight: 16, windup: 1.0, cool: [2.0, 3.0], scale: 1.02, ranged: true },
+  spirit: { name: '얼음 정령', hp: 88, atk: 12, exp: 40, speed: 3.6, range: 7.5, sight: 15, windup: 0.95, cool: [2.0, 3.0], scale: 1, ranged: true },
 };
 export const BOSS = { name: '재의 군주 모르벤', hp: 2900, atk: 27, exp: 300, speed: 2.7, scale: 2.1 };
 export const GUARDIAN = { name: '납골당 파수꾼 그라크', hp: 4200, atk: 32, exp: 420, speed: 3.1, scale: 2.2 };
+export const QUEEN = { name: '서리 여왕 이스라', hp: 9000, atk: 38, exp: 900, speed: 2.8, scale: 2.25 };
+export const SNOW = { x: -400, camp: { x: -400, z: 46 }, arena: { x: -400, z: -56, r: 17 }, start: { x: -400, z: 40 }, cart: { x: -392.5, z: 42 } };
+export const SEALS = [{ x: -430, z: 14 }, { x: -368, z: -8 }, { x: -432, z: -30 }];
+export const SNOW_CAMPS = [
+  { x: -418, z: 25, lv: 9, mobs: ['minion', 'minion', 'rogue'] }, { x: -430, z: 9, lv: 9, mobs: ['spirit', 'minion', 'spirit'] }, { x: -380, z: 2, lv: 10, mobs: ['rogue', 'minion', 'minion'] },
+  { x: -368, z: -13, lv: 10, mobs: ['warrior', 'spirit', 'rogue'] }, { x: -432, z: -35, lv: 11, mobs: ['warrior', 'mage', 'spirit'] }, { x: -388, z: -30, lv: 11, mobs: ['warrior', 'spirit', 'minion'] },
+];
+export const CART = { x: -8, z: 35 };
 export const CRYPT = { x: 41, z: -22 };
 export const CHESTS = [{ x: -45, z: 24 }, { x: 46, z: 15 }, { x: -45, z: -50 }, { x: 45, z: -64 }];
 export const HERBS = [{ x: -27, z: 12 }, { x: -23, z: -5 }, { x: -45, z: -10 }, { x: 23, z: 23 }, { x: 37, z: 7 }, { x: -9, z: 1 }, { x: 13, z: 1 }, { x: -35, z: 17 }];
@@ -46,7 +60,12 @@ export const STAGES = [
   { title: '왕관의 근원', text: '동쪽 언덕의 납골당으로 들어가기' },
   { title: '왕관의 근원', text: '납골당 파수꾼 그라크 처치' },
   { title: '마지막 보고', text: '촌장 에단에게 보고하기' },
-  { title: '평온한 나날', text: '납골당에 다시 도전해 장비 모으기' },
+  { title: '얼어붙은 부름', text: '마을 마차로 서리 고개에 가기' },
+  { title: '얼어붙은 부름', text: '정찰병 세라와 대화하기' },
+  { title: '세 개의 봉인', text: '서리 봉인 부수기', seals: 3 },
+  { title: '왕관의 주인', text: '얼음 궁정에서 서리 여왕 처치' },
+  { title: '새벽의 귀환', text: '촌장 에단에게 돌아가기' },
+  { title: '새벽을 지킨 자', text: '모든 이야기를 마쳤습니다' },
 ];
 export const TALK = {
   elder: [
@@ -58,10 +77,16 @@ export const TALK = {
     ['납골당은 동쪽 언덕에 있네. 들어가기 전에 대장장이 브란에게 장비를 손보게.'],
     ['납골당 가장 깊은 곳에 파수꾼이 있네. 바닥의 가시를 조심하게.'],
     ['파수꾼까지 멈췄군. 이제야 이 땅의 죽은 자들이 편히 잠들겠어.', '이것은 선대의 유산일세. 자네가 받을 자격이 있네.'],
-    ['자네 덕에 마을에 새벽이 돌아왔네. 납골당에는 아직 쓸 만한 유물이 남아 있을 걸세.'],
+    ['왕관에는 서리 문양이 새겨져 있었네. 서쪽 서리 고개… 여왕 이스라의 땅일세.', '문 앞 마차가 자네를 데려다줄 걸세. 그곳에 우리 정찰병 세라가 있네.'],
+    ['서리 고개의 정찰병 세라를 찾아가게. 문 앞에 마차가 있네.'],
+    ['서리 봉인 세 개를 부숴야 여왕의 궁정이 열린다더군. 몸조심하게.'],
+    ['이제 여왕만 남았네. 이 긴 밤을 끝내 주게.'],
+    ['…동쪽 하늘이 밝아 오는군. 자네가 해냈어.', '재의 군주도, 파수꾼도, 여왕도 모두 왕관의 노예였네. 이제 왕관을 녹여 없애세.'],
+    ['새벽 마을은 언제나 자네의 집일세. 납골당이나 서리 고개에 다시 가 보는 것도 좋겠지.'],
   ],
   healer: [['다친 곳을 보여 주세요. …자, 됐어요. 물약도 채워 뒀답니다.']],
   guard: [['길을 벗어나면 해골 무리가 있소. 사수는 거리를 두니 먼저 처리하는 게 좋소.', '투사는 웬만한 공격에 움찔하지 않소. 크게 휘두를 때 옆으로 구르시오.']],
+  scout: [['여기까지 잘 왔어요. 모닥불 곁에 있으면 안전해요.']],
   smith: [['장비를 팔거나 강화하고 싶으면 맡겨 주시오.']],
 };
 // 의뢰: kill=처치 대상, drop=해당 적이 떨어뜨리는 물건, herb=들판에서 채집
@@ -69,5 +94,10 @@ export const SIDE = [
   { id: 'warriors', npc: 'guard', title: '들판의 골칫거리', text: '해골 투사 처치', need: 3, kill: 'warrior', gold: 90, exp: 90, rarity: 1, slot: 'armor', start: ['덩치 큰 해골 투사들 때문에 순찰을 못 나가고 있소. 셋만 처리해 주면 사례하겠소.'], mid: '투사는 남쪽보다 북쪽 들판에 많소. 셋을 처리해 주시오.', done: ['정말 해냈구려! 내가 아끼던 갑옷이오. 받아 주시오.'] },
   { id: 'herbs', npc: 'healer', title: '달빛꽃 채집', text: '들판의 달빛꽃 모으기', need: 5, herb: true, gold: 70, exp: 70, rarity: 1, slot: 'ring', start: ['치료제에 쓸 달빛꽃이 떨어졌어요. 들판에서 푸르게 빛나는 꽃을 다섯 송이만 모아 주시겠어요?'], mid: '푸르게 빛나는 꽃이에요. 지도에 하늘색 점으로 표시해 뒀어요.', done: ['이만하면 충분해요! 이 반지가 당신을 지켜 줄 거예요.'] },
   { id: 'runes', npc: 'smith', title: '대장장이의 부탁', text: '해골 사수에게서 룬 조각 얻기', need: 3, drop: 'rogue', gold: 60, exp: 80, rarity: 1, slot: 'weapon', start: ['해골 사수들이 지닌 룬 조각이 있으면 좋은 검을 벼릴 수 있소. 세 조각만 구해 주시오.'], mid: '룬 조각은 해골 사수에게서 나오오. 세 조각이면 되오.', done: ['완벽하오. 약속한 검이오. 앞으로 강화도 내게 맡기시오.'] },
+  { id: 'spirits', npc: 'scout', title: '떠도는 냉기', text: '얼음 정령 처치', need: 5, kill: 'spirit', after: 10, gold: 220, exp: 380, rarity: 2, slot: 'armor', start: ['얼음 정령들 때문에 불씨가 자꾸 꺼져요. 다섯만 흩어 놓아 주세요.'], mid: '정령은 봉인 근처에 많아요. 얼음 파편이 퍼질 때 구르세요.', done: ['덕분에 따뜻해졌어요. 이 갑옷은 이제 당신 거예요.'] },
   { id: 'mages', npc: 'healer', title: '지하의 저주', text: '납골당의 해골 주술사 처치', need: 4, kill: 'mage', after: 5, gold: 160, exp: 260, rarity: 2, slot: 'ring', start: ['납골당에서 저주가 새어 나와요. 주술사 넷을 쓰러뜨리면 멈출 거예요.'], mid: '주술사는 납골당 안쪽 방에 있어요.', done: ['저주가 걷혔어요! 오래 간직해 온 반지를 드릴게요.'] },
 ];
+export const STORY = {
+  intro: ['오래전, 새벽 마을의 사람들은 죽은 자를 부리던 왕관을 땅속 깊이 묻었다.', '백 년이 흐른 어느 밤, 북쪽 폐허에 보랏빛 불이 켜지고 뼈들이 일어섰다.', '길을 잃고 쓰러진 당신을 마을 사람들이 거두었다. 그리고 오늘, 당신이 눈을 떴다.'],
+  end: ['왕관은 대장간의 불 속에서 천천히 녹아내렸다. 들판의 뼈들은 비로소 흙으로 돌아갔다.', '서리 고개에는 백 년 만에 봄비가 내렸다. 세라는 천막을 걷고 집으로 돌아왔다.', '사람들은 더 이상 밤을 두려워하지 않았다. 새벽이 오리라는 것을 알았으므로.', '잿빛 왕관 — 끝.\n플레이해 주셔서 고맙습니다.\n\n해골 모델 KayKit (Kay Lousberg) · 엔진 Three.js'],
+};
