@@ -48,10 +48,11 @@ function mergeSkinned(scene) {
 
 export class Actor {
   constructor(model) {
-    this.root = new THREE.Group(); this.model = model; this.root.add(model); this.mixer = new THREE.AnimationMixer(model); this.acts = {}; this.cur = null; this.mats = []; this.flash = 0;
+    this.root = new THREE.Group(); this.model = model; this.root.add(model); this.mixer = new THREE.AnimationMixer(model); this.acts = {}; this.cur = null; this.mats = []; this.meshes = []; this.flash = 0;
     const seen = new Map();
-    model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (!seen.has(o.material)) { const m = o.material.clone(); m.userData.e = m.emissive.clone(); m.userData.i = m.emissiveIntensity; seen.set(o.material, m); this.mats.push(m); } o.material = seen.get(o.material); } });
+    model.traverse((o) => { if (o.isMesh) { this.meshes.push(o); o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (!seen.has(o.material)) { const m = o.material.clone(); m.userData.e = m.emissive.clone(); m.userData.i = m.emissiveIntensity; seen.set(o.material, m); this.mats.push(m); } o.material = seen.get(o.material); } });
   }
+  shadow(v) { if (this.sh !== v) { this.sh = v; for (const m of this.meshes) m.castShadow = v; } }
   play(name, { fade = 0.15, once = false, speed = 1, restart = false, at = 0 } = {}) {
     if (this.cur === name && !restart) { this.acts[name].timeScale = speed; return; }
     let a = this.acts[name]; if (!a) a = this.acts[name] = this.mixer.clipAction((this.clips || clips)[name]);
@@ -90,6 +91,25 @@ export function makeSkeleton(kind, eye = 0x66ccff, tint) {
   return a;
 }
 export const makeArrow = () => { const m = clone(lib.arrow); m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return m; };
+
+// 뼈대에 붙은 수십 개의 부위를 재질별 한 덩어리로 합친다(그리기 호출 50여 회 → 몇 회)
+function bake(m, skip) {
+  m.updateMatrixWorld(true); const groups = new Map(), bones = [], drop = [];
+  m.traverse((o) => { if (!o.isMesh || o.isSkinnedMesh || o === skip) return; const q = o.material, plain = !q.map && !q.metalness && !o.userData.part && !q.flatShading && q.emissive.getHex() === 0, k = plain ? 'plain' : q; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); if (!bones.includes(o.parent)) bones.push(o.parent); drop.push(o); });
+  const skel = new THREE.Skeleton(bones), id = new THREE.Matrix4();
+  for (const [k, list] of groups) {
+    const map = k !== 'plain' && k.map, geo = mergeGeometries(list.map((o) => {
+      const g = new THREE.BufferGeometry(), s = o.geometry, n = s.attributes.position.count; g.setAttribute('position', new THREE.Float32BufferAttribute(n * 3, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n * 3, 3)); const v = new THREE.Vector3();
+      for (const a of ['position', 'normal']) for (let i = 0; i < n; i++) { v.fromBufferAttribute(s.attributes[a], i); g.attributes[a].setXYZ(i, v.x, v.y, v.z); } g.applyMatrix4(o.matrixWorld);
+      if (map) { g.setAttribute('uv', new THREE.Float32BufferAttribute(n * 2, 2)); for (let i = 0; i < n; i++) g.attributes.uv.setXY(i, s.attributes.uv.getX(i), s.attributes.uv.getY(i)); }
+      const b = bones.indexOf(o.parent), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { si[i * 4] = b; sw[i * 4] = 1; o.material.color.toArray(c, i * 3); }
+      g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); if (k === 'plain') g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+      g.setIndex(s.index ? Array.from(s.index.array) : Array.from({ length: n }, (_, i) => i)); return g;
+    }));
+    const mesh = new THREE.SkinnedMesh(geo, k === 'plain' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }) : k); mesh.userData.part = list[0].userData.part; m.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(skel, id);
+  }
+  drop.forEach((o) => o.removeFromParent());
+}
 
 // ── 직접 만든 사람 모델: 같은 뼈대에 부위를 붙인다 ──
 export function makeHuman(o) {
@@ -133,5 +153,5 @@ export function makeHuman(o) {
     const tip = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.2, 4), bl.material); tip.scale.z = 0.3; tip.position.y = 1.56; const gu = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.13), mat(gold, { metalness: 0.45, roughness: 0.4 })); gu.position.y = 0.23; const hd = new THREE.Mesh(C(0.045, 0.045, 0.36, 8), mat(0x4a2f22)); const po = new THREE.Mesh(S(0.075), mat(gold)); po.position.y = -0.2; const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.065), new THREE.MeshStandardMaterial({ color: 0x57c8ff, emissive: 0x2aa0ff, emissiveIntensity: 1 })); gem.position.set(0, 0.23, 0.07);
     w.add(bl, tip, gu, hd, po, gem); m.getObjectByName('handslotr').add(w);
   }
-  const act = new Actor(m); act.sway = a.sway; m.traverse((x) => { if (x.userData.part) act[x.userData.part] = x.material; }); return act;
+  bake(m, a.sway); const act = new Actor(m); act.sway = a.sway; m.traverse((x) => { if (x.userData.part) act[x.userData.part] = x.material; }); return act;
 }

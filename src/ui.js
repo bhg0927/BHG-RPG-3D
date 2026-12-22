@@ -25,11 +25,12 @@ export function hud(p, st, cds, boss, side = '', trial = null) {
 }
 const proj = (cam, x, y, z) => { v.set(x, y, z).project(cam); return v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 ? [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H] : null; };
 function text(t, x, y, size, color, w = 700) { o2.font = `${w} ${size}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; o2.textAlign = 'center'; o2.lineWidth = 4; o2.lineJoin = 'round'; o2.strokeStyle = 'rgba(20,14,24,.85)'; o2.strokeText(t, x, y); o2.fillStyle = color; o2.fillText(t, x, y); }
+const WARN = ['crouch', 'raise', 'sting', 'erupt', 'fuse'];
 export function overlay(cam, dt, enemies, npcs, pos, stage) {
   o2.clearRect(0, 0, W, H);
   for (const e of enemies) {
     if (e.boss || e.dead) continue; const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z); if (d > 18) continue; const s = proj(cam, e.pos.x, e.pos.y + (e.def.h || 2.65) * e.def.scale, e.pos.z); if (!s) continue;
-    if (e.state === 'windup') text('!', s[0], s[1] - 22, 28, '#ff5136', 900);
+    if (e.state === 'windup' || WARN.includes(e.state)) text('!', s[0], s[1] - 22, 28, '#ff5136', 900);
     if (e.hp < e.maxHp || d < 11) { text(`Lv.${e.lv} ${e.def.name}`, s[0], s[1] - 7, 12, e.lv > stage.lv + 1 ? '#ff9a80' : '#f6f0e2', 600); o2.fillStyle = 'rgba(15,12,20,.8)'; o2.fillRect(s[0] - 29, s[1] - 1, 58, 7); o2.fillStyle = '#cf4438'; o2.fillRect(s[0] - 28, s[1], 56 * Math.max(0, e.hp / e.maxHp), 5); }
   }
   for (const n of npcs) { if (Math.hypot(n.x - pos.x, n.z - pos.z) > 22) continue; const s = proj(cam, n.x, n.y + 2.55, n.z); if (s) { text(n.name, s[0], s[1], 14, '#ffe2a0', 700); if (n.mark) text(n.mark, s[0], s[1] - 20, 30, '#ffcf4a', 900); } }

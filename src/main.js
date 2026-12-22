@@ -36,7 +36,7 @@ const G = {
   mode: 'load', time: 0, enemies: [], shots: [], drops: [], npcs: [], st: { stage: 0, kills: 0, side: {}, chests: [] }, things: [], shakeA: 0, stop: 0, hurtFx: 0, camPos: new THREE.Vector3(),
   async init() {
     let r; try { r = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: !isTouch, powerPreference: 'high-performance' }); } catch { $('.sub').textContent = '이 브라우저에서 WebGL을 사용할 수 없습니다. 하드웨어 가속을 켜 주세요.'; return; }
-    this.r = r; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; this.pr = Math.min(devicePixelRatio, isTouch ? 1.5 : 2);
+    this.r = r; r.shadowMap.enabled = true; r.shadowMap.type = isTouch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = !isTouch; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; this.pr = Math.min(devicePixelRatio, isTouch ? 1.5 : 2);
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(55, 1, 0.1, 320); this.resize(); addEventListener('resize', () => this.resize());
     await loadProps(); await loadCharacters((k) => { $('#load i').style.transform = `scaleX(${k * 0.8})`; }); await new Promise((f) => setTimeout(f, 20));
     this.world = buildWorld(this.scene, isTouch); this.dun = new Dungeon(this.scene); this.trial = new Trial(this.scene); this.makeThings(); initFx(this.scene); this.player = new Player(this);
@@ -89,7 +89,7 @@ const G = {
   enterDungeon() { this.save(); this.travel(() => { this.cleanup(); this.dun.reset(); this.guardian.scaleTo(this.dunLv); this.guardian.resetPhaseLook(); this.guardian.reset(); this.player.place(D_START, Math.PI); if (this.st.stage === 5) this.st.stage = 6; banner('잊힌 납골당', `권장 레벨 6 · 현재 적 레벨 ${this.dunLv}`); }); },
   enterTrial() { this.save(); this.travel(() => { this.cleanup(); this.player.place(TRIAL.start, Math.PI); this.trial.start(this); }); },
   // 자동은 느릴 때 해상도, 그다음 그림자와 풀을 줄인다
-  setQuality(q) { this.pr = q === 'low' ? Math.min(devicePixelRatio, 1) * 0.85 : Math.min(devicePixelRatio, isTouch && q === 'auto' ? 1.5 : 2); this.world.low(q === 'low'); this.acc = this.cnt = 0; this.resize(); },
+  setQuality(q) { this.pr = q === 'low' ? Math.min(devicePixelRatio, 1) * 0.85 : Math.min(devicePixelRatio, isTouch && q === 'auto' ? 1.5 : 2); this.tier = 0; this.world.detail(q === 'low' ? 2 : 0); this.acc = this.cnt = 0; this.resize(); },
   leaveDungeon(town) { this.travel(() => { this.cleanup(); this.player.place(town ? { x: 0, z: 45 } : { x: CRYPT.x - 6, z: CRYPT.z }, town ? 0 : -Math.PI / 2); banner(town ? '새벽 마을' : '동쪽 언덕'); this.save(); }); },
   spawnTemp(kind, x, z, quick) { const e = new Enemy(this, kind, this.under ? this.dunLv : this.cold ? 9 : this.hot ? 14 : 3, { x, z }, this.hot ? 'fire' : this.cold); e.temp = true; e.spawn(true); if (!quick) { e.pos.set(x, heightAt(x, z), z); } this.enemies.push(e); burst(x, 0.4, z, 0x9a86c0, 8); return e; },
   onRoom(r) { this.shake(0.2); sfx('boom'); if (!r.boss) banner(r.name, '모든 적을 쓰러뜨리면 문이 열립니다', 1900); },
@@ -200,10 +200,16 @@ const G = {
   frame(dt, sub = 1) {
     const live = this.mode === 'play' || this.mode === 'dead'; if (live) { for (let i = 0; i < sub; i++) { this.step(dt); updateFx(this.slowT > 0 ? dt * PERFECT.rate : dt); } } else { this.time += dt; if (this.mode === 'title' || this.mode === 'cls') this.player.actor.update(dt); }
     if (this.mode !== 'pause') for (const n of this.npcs) if (dist2(n, this.player.pos) < 35) n.actor.update(dt); const cd = this.camera(dt * sub); this.world.update(this.time, dt * sub, this.player.pos, cd); this.dun.draw(dt * sub, this.time, this.player.pos); this.trial.draw(this.time, inTrial(this.player.pos)); for (const t of this.things) if (t.field !== undefined) t.mesh.userData.open(!t.ok());
-    const ds = (e) => dist2(e.pos, this.player.pos) < 75; for (const e of this.enemies) if (!e.dead) e.actor.root.visible = ds(e); for (const n of this.npcs) n.actor.root.visible = dist2(n, this.player.pos) < 150; for (const s of this.seals) { s.m.visible = !(this.st.seals || []).includes(s.i); s.m.rotation.y = this.time * 0.6; } for (const s of this.hearts) { s.m.visible = !(this.st.vents || []).includes(s.i); s.m.scale.setScalar(1 + Math.sin(this.time * 4) * 0.06); s.m.rotation.y = this.time * 0.5; }
+    // 화면 밖 캐릭터는 그리지 않고, 먼 캐릭터는 그림자를 생략한다(가까운 것은 그림자가 화면에 걸칠 수 있어 남긴다)
+    const far = this.under ? 62 : this.cold ? 102 : this.hot ? 105 : 320; if (this.cam.far !== far) { this.cam.far = far; this.cam.updateProjectionMatrix(); } // 안개에 완전히 가려지는 거리부터는 그리지 않는다
+    this.cam.updateMatrixWorld(); this.fr ||= new THREE.Frustum(); this.fr.setFromProjectionMatrix(this.m4 = (this.m4 || new THREE.Matrix4()).multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse));
+    const eye = this.mode === 'title' || this.mode === 'cls' ? { x: 0, z: 45 } : this.player.pos, sp = (this.sph ||= new THREE.Sphere()), see = (a, far, k) => { const q = a.root.position, d = dist2(q, eye); a.shadow(d < 24); if (d > far) return false; if (d < 9) return true; sp.center.set(q.x, q.y + 1.5 * k, q.z); sp.radius = 3.2 * k; return this.fr.intersectsSphere(sp); };
+    for (const e of this.enemies) if (!e.dead) e.actor.root.visible = see(e.actor, 75, e.def.scale); for (const n of this.npcs) n.actor.root.visible = see(n.actor, 90, 1);
+    if (isTouch) this.r.shadowMap.needsUpdate = (this.tick = (this.tick || 0) + 1) % 2 === 0; // 휴대폰은 그림자를 두 화면에 한 번만 다시 그린다
+    for (const s of this.seals) { s.m.visible = !(this.st.seals || []).includes(s.i); s.m.rotation.y = this.time * 0.6; } for (const s of this.hearts) { s.m.visible = !(this.st.vents || []).includes(s.i); s.m.scale.setScalar(1 + Math.sin(this.time * 4) * 0.06); s.m.rotation.y = this.time * 0.5; }
     skillIcons(this.player); music.want = this.mode === 'story' ? 'crypt' : this.boss.active || (this.trial.on && this.trial.wave % 5 === 0 && this.trial.wave) ? 'boss' : this.under || this.trial.on ? 'crypt' : this.hot ? 'fire' : this.cold ? 'snow' : this.mode === 'title' || this.mode === 'cls' || Math.hypot(this.player.pos.x, this.player.pos.z - 50) < 24 ? 'village' : 'field';
     this.fadeBoss(dt * sub); view.copy(this.cam.quaternion); const cb = this.combo >= 3 ? this.combo : 0; if (cb !== this.comboOn) { this.comboOn = cb; $('#combo').classList.toggle('on', !!cb); if (cb) $('#combo b').textContent = cb; } const sl = this.slowT > 0; if (sl !== this.slowOn) { this.slowOn = sl; $('#view').style.filter = sl ? 'saturate(.55) brightness(1.08)' : ''; }
-    if (live) { hud(this.player, this.st, this.player.cds, this.boss.active ? this.boss : null, this.trial.on ? '' : this.sideText(), this.trial.on ? this.trial : null); minimap(this.player.pos, input.yaw, this.enemies, this.npcs, this.goal(), this.dun, this.marks(), this.found()); } if (this.hurtFx > 0) { this.hurtFx = Math.max(0, this.hurtFx - dt * 2.4); $('#hurt').style.opacity = this.hurtFx * 0.45; }
+    if (live) { hud(this.player, this.st, this.player.cds, this.boss.active ? this.boss : null, this.trial.on ? '' : this.sideText(), this.trial.on ? this.trial : null); if (!isTouch || this.tick % 3 === 0) minimap(this.player.pos, input.yaw, this.enemies, this.npcs, this.goal(), this.dun, this.marks(), this.found()); } if (this.hurtFx > 0) { this.hurtFx = Math.max(0, this.hurtFx - dt * 2.4); $('#hurt').style.opacity = this.hurtFx * 0.45; }
     this.cam.updateMatrixWorld(); if (this.mode === 'title' || this.mode === 'cls') overlay(this.cam, dt, [], [], this.player.pos, this.player); else overlay(this.cam, dt, this.enemies, this.npcs, this.player.pos, this.player); this.r.render(this.scene, this.cam);
   },
   // 보스가 카메라와 주인공 사이를 막으면 반투명하게 만든다
@@ -215,9 +221,12 @@ const G = {
   loop(t) {
     requestAnimationFrame((n) => this.loop(n)); if (this.manual) return; const real = Math.min(0.1, (t - this.prev) / 1000); this.prev = t; if (real <= 0) return; const n = Math.max(1, Math.ceil(real / 0.034)); this.frame(real / n, n);
     // 느린 기기에서는 해상도를 자동으로 낮춘다
-    this.acc = (this.acc || 0) + real; this.cnt = (this.cnt || 0) + 1; if (this.acc > 3) { const f = this.cnt / this.acc; if (opt.q === 'auto' && f < 38) { if (this.pr > 0.8) { this.pr = Math.max(0.8, this.pr * 0.8); this.resize(); } else if (f < 30) this.world.low(true); } this.acc = this.cnt = 0; }
+    if (this.mode !== 'play' || real >= 0.1) return; const z = this.under ? 1 : this.hot ? 2 : this.cold ? 3 : 0; if (z !== this.zone) { this.zone = z; this.calm = 4; } if (this.calm > 0) { this.calm -= real; this.acc = this.cnt = 0; return; } // 지역에 막 들어간 순간의 끊김은 재지 않는다
+    this.acc = (this.acc || 0) + real; this.cnt = (this.cnt || 0) + 1; if (this.acc > 3) { const f = this.cnt / this.acc; if (opt.q === 'auto' && f < 40 && this.tier < STEPS.length) { const s = STEPS[this.tier++]; if (s.pr && s.pr < this.pr) { this.pr = s.pr; this.resize(); } if (s.detail) this.world.detail(s.detail); this.calm = 1; } this.acc = this.cnt = 0; }
   },
 };
+// 느릴 때 차례로 적용하는 단계: 눈에 덜 띄는 것부터 줄인다
+const STEPS = [{ pr: 1.25 }, { detail: 1 }, { pr: 1 }, { detail: 2 }, { pr: 0.8 }];
 function push(a, b, r, ka, kb) { const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= r || d < 1e-4) return; const m = (r - d) / d; a.x -= dx * m * ka; a.z -= dz * m * ka; b.x += dx * m * kb; b.z += dz * m * kb; }
 G.input = input; G.music = music; G.frameless = (dt) => { if (G.mode === 'play' || G.mode === 'dead') { G.step(dt); updateFx(G.slowT > 0 ? dt * PERFECT.rate : dt); } };
 window.__rpg = G; // 자동 테스트용(tools/smoke-test.mjs)

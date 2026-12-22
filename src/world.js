@@ -55,13 +55,20 @@ export function insideBuilding(x, y, z) {
   return false;
 }
 
-function instances(scene, geo, mat, list, shadow = true) {
-  const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D();
-  list.forEach((p, i) => {
-    o.position.set(p.x, p.y ?? heightAt(p.x, p.z) - 0.08, p.z); o.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0); o.scale.setScalar(p.s || 1); if (p.sy) o.scale.y = p.sy;
-    o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (p.c) m.setColorAt(i, p.c);
-  });
-  m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m;
+// 같은 도형을 많이 놓는다. 구역(CELL)별로 나눠 화면 밖 구역은 그리지 않는다. far 가 있으면 그보다 먼 구역은 숨긴다
+const CELL = 36, cells = [];
+function instances(scene, geo, mat, list, shadow = true, far = 0) {
+  const g = new THREE.Group(), by = new Map(), o = new THREE.Object3D(); scene.add(g);
+  for (const q of list) { const k = Math.floor(q.x / CELL) + ',' + Math.floor(q.z / CELL); if (!by.has(k)) by.set(k, []); by.get(k).push(q); }
+  for (const l of by.values()) {
+    const m = new THREE.InstancedMesh(geo, mat, l.length);
+    l.forEach((p, i) => {
+      o.position.set(p.x, p.y ?? heightAt(p.x, p.z) - 0.08, p.z); o.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0); o.scale.setScalar(p.s || 1); if (p.sy) o.scale.y = p.sy;
+      o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (p.c) m.setColorAt(i, p.c);
+    });
+    m.castShadow = shadow; m.receiveShadow = true; m.computeBoundingSphere(); m.boundingSphere.radius += 0.5; g.add(m); if (far) cells.push({ m, far, c: m.boundingSphere.center, r: m.boundingSphere.radius });
+  }
+  return g;
 }
 
 function ground(scene) {
@@ -178,7 +185,7 @@ function beacons(scene, anim) {
   }
 }
 
-function flora(scene) {
+function flora(scene, mobile) {
   const R = rng(21), pines = [], oaks = [], dead = [], rocks = [], tufts = [], flowers = [];
   const free = (x, z, m = 0) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) > 23 + m && Math.hypot(x - ARENA.x, z - ARENA.z) > 21 + m && Math.hypot(x - POND.x, z - POND.z) > 11 + m * 0.3 && !(z < 50 && z > -62 && Math.abs(x - pathX(z)) < 3.6 + m) && !CAMPS.some((c) => Math.hypot(c.x - x, c.z - z) < 6 + m) && Math.hypot(x + 27, z - 45) > 7 + m && Math.hypot(x - CRYPT.x, z - CRYPT.z) > 8 + m && !CHESTS.some((c) => Math.hypot(c.x - x, c.z - z) < 3 + m);
   const put = (x, z) => {
@@ -207,8 +214,8 @@ function flora(scene) {
   instances(scene, trunkP, wood, pines.map(({ c, ...o }) => o)); instances(scene, pine, leaf, pines); instances(scene, trunkO, wood, oaks.map(({ c, ...o }) => o)); instances(scene, oak, leaf, oaks); instances(scene, deadG, wood, dead);
   instances(scene, new THREE.DodecahedronGeometry(1, 0), std(0xffffff), rocks);
   const bl = []; for (let i = 0; i < 4; i++) bl.push(at(new THREE.ConeGeometry(0.055, 0.5, 3).toNonIndexed(), Math.cos(i * 1.6) * 0.12, 0.25, Math.sin(i * 1.6) * 0.12, Math.sin(i * 1.6) * 0.35, 0, -Math.cos(i * 1.6) * 0.35));
-  return [instances(scene, mergeGeometries(bl), seeThrough(std(0xffffff), 0.12), tufts, false),
-  instances(scene, mergeGeometries([at(new THREE.IcosahedronGeometry(0.1, 0), 0, 0.42, 0), at(new THREE.ConeGeometry(0.02, 0.42, 3).toNonIndexed(), 0, 0.2, 0)]), std(0xffffff), flowers, false)];
+  return [instances(scene, mergeGeometries(bl), seeThrough(std(0xffffff), 0.12), tufts, false, mobile ? 40 : 80),
+  instances(scene, mergeGeometries([at(new THREE.IcosahedronGeometry(0.1, 0), 0, 0.42, 0), at(new THREE.ConeGeometry(0.02, 0.42, 3).toNonIndexed(), 0, 0.2, 0)]), std(0xffffff), flowers, false, mobile ? 45 : 80)];
 }
 
 export function buildWorld(root, mobile) {
@@ -217,17 +224,17 @@ export function buildWorld(root, mobile) {
   const hemi = new THREE.HemisphereLight(0xd6e8ff, 0x8d8362, 1.9), sun = new THREE.DirectionalLight(0xffe3b8, 2.9);
   sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -26; sc.right = sc.top = 26; sc.near = 1; sc.far = 95; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
   root.add(hemi, sun, sun.target);
-  ground(scene); village(scene, anim); forge(scene); arena(scene, anim); crypt(scene); nest(scene); const grass = flora(scene); altar(scene, anim); beacons(scene, anim);
+  ground(scene); village(scene, anim); forge(scene); arena(scene, anim); crypt(scene); nest(scene); const grass = flora(scene, mobile); altar(scene, anim); beacons(scene, anim);
   const snow = buildSnow(root, circles, boxes, instances), gorge = buildFire(root, circles, boxes, instances), icy = new THREE.Color(0xcfdfec), storm = new THREE.Color(0x7f93b5);
   // 모닥불
   const logs = []; for (let i = 0; i < 5; i++) logs.push(cyl(0.12, 0.14, 1.3, 6, 0x5b3d27, 0, 0.2, 50, 1.35, i * 1.26, 0)); for (let i = 0; i < 9; i++) logs.push(at(tinted(new THREE.DodecahedronGeometry(0.24, 0), 0x86817a), Math.cos(i * 0.7) * 0.95, 0.1, 50 + Math.sin(i * 0.7) * 0.95));
   const fire = new THREE.Mesh(mergeGeometries(logs), vmat()); fire.castShadow = true; scene.add(fire); circles.push({ x: 0, z: 50, r: 0.9 }); flame(scene, anim, 0, 0.1, 50, 1.1, 0xff8a2b, 22);
   // 구름
   const cl = [], R = rng(3); for (let i = 0; i < 14; i++) { const x = (R() - 0.5) * 260, y = 42 + R() * 14, z = (R() - 0.5) * 260; for (let k = 0; k < 4; k++) cl.push({ x: x + k * 5 - 8, y: y + (k % 2) * 1.4, z: z + R() * 4, s: 3.5 + R() * 3, sy: 2 }); }
-  const clouds = instances(scene, new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xf4f7f6, fog: false, transparent: true, opacity: 0.85 }), cl, false); clouds.receiveShadow = false;
+  const cloudM = new THREE.MeshBasicMaterial({ color: 0xf4f7f6, fog: false, transparent: true, opacity: 0.85 }), clouds = instances(scene, new THREE.IcosahedronGeometry(1, 1), cloudM, cl, false);
   const day = new THREE.Color(0xc9dbe0), dusk = new THREE.Color(0x4b4259), dark = new THREE.Color(0x120f1b), sunD = new THREE.Color(0xffe3b8), sunN = new THREE.Color(0xb7a0e8); let gloom = 0;
   return {
-    sun, low(v) { sun.castShadow = !v; for (const m of grass) m.visible = !v; }, // 낮은 화질: 그림자와 풀을 끈다
+    sun, detail(k) { sun.castShadow = k < 2; for (const m of grass) m.visible = k < 1; }, // 0 전부, 1 풀 끔, 2 풀·그림자 끔
     update(t, dt, pos, cd) {
       wind.value = t; camDist.value = cd; const under = inDungeon(pos.x); const cold = inSnow(pos.x), trial = inTrial(pos), hot = inFire(pos); gorge.group.visible = hot; scene.visible = !under && !cold && !trial && !hot; snow.group.visible = cold;
       const k = 0.5, sx = Math.round(pos.x / k) * k, sz = Math.round(pos.z / k) * k; sun.position.set(sx + 22, 42, sz + 18); sun.target.position.set(sx, 0, sz);
@@ -235,10 +242,10 @@ export function buildWorld(root, mobile) {
       if (trial) { root.fog.color.set(0x1d1838); root.background.copy(root.fog.color); root.fog.near = 34; root.fog.far = 95; sun.color.set(0xc9c0ff); sun.intensity = 2.3; hemi.intensity = 1.9; return; }
       if (under) { root.fog.color.copy(dark); root.background.copy(dark); root.fog.near = 20; root.fog.far = 52; sun.color.set(0x9aa0e0); sun.intensity = 1.7; hemi.intensity = 1.9; return; }
       if (cold) { const w = smooth(-20, -50, pos.z); snow.update(t, dt, pos); root.fog.color.lerpColors(icy, storm, w); root.background.copy(root.fog.color); root.fog.near = lerp(26, 18, w); root.fog.far = lerp(92, 66, w); sun.color.set(0xdfe9ff); sun.intensity = lerp(2.3, 1.7, w); hemi.intensity = 1.7; return; }
-      for (const f of anim) f(t);
+      for (const f of anim) f(t); for (const q of cells) q.m.visible = Math.hypot(q.c.x - pos.x, q.c.z - pos.z) - q.r < q.far;
       gloom = lerp(gloom, smooth(-28, -56, pos.z), 1 - Math.exp(-2 * dt));
       root.fog.color.lerpColors(day, dusk, gloom); root.background.copy(root.fog.color); root.fog.near = lerp(38, 24, gloom); root.fog.far = lerp(120, 78, gloom);
-      sun.color.lerpColors(sunD, sunN, gloom); sun.intensity = lerp(2.9, 1.7, gloom); hemi.intensity = lerp(1.9, 1.5, gloom); clouds.material.opacity = 0.85 * (1 - gloom); clouds.position.x = Math.sin(t * 0.01) * 40;
+      sun.color.lerpColors(sunD, sunN, gloom); sun.intensity = lerp(2.9, 1.7, gloom); hemi.intensity = lerp(1.9, 1.5, gloom); cloudM.opacity = 0.85 * (1 - gloom); clouds.position.x = Math.sin(t * 0.01) * 40;
     },
   };
 }

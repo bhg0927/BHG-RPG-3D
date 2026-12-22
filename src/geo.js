@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 
 export const wind = { value: 0 }, camDist = { value: 9 };
-export const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true, ...o });
+// 휴대폰에서는 거친 표면을 계산이 가벼운 재질로 바꾼다(광택이 거의 없어 차이가 작다)
+const light = matchMedia('(pointer: coarse)').matches || /[?&]touch/.test(location.search);
+export const std = (color, o = {}) => (light && o.roughness === undefined && o.metalness === undefined ? new THREE.MeshLambertMaterial({ color, flatShading: true, ...o }) : new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true, ...o }));
 export const tinted = (geo, color) => {
   const g = geo.index ? geo.toNonIndexed() : geo; const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) c.toArray(a, i * 3);
