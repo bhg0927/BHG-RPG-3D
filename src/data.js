@@ -2,6 +2,10 @@
 export const PLAYER = {
   hp: 100, hpUp: 20, mp: 50, mpUp: 6, atk: 12, atkUp: 3.2, speed: 6.4, mpRegen: 3.2, maxLevel: 30, ultLevel: 5, potions: 3, maxPotions: 5, potionHeal: 0.5,
 };
+// 난이도: hurt=받는 피해, boss=보스 체력, gain=경험치·골드. 시련의 제단은 기록을 위해 항상 보통
+export const DIFF = [{ name: '쉬움', text: '이야기를 편하게', hurt: 0.6, boss: 0.75, gain: 1 }, { name: '보통', text: '기본 난이도', hurt: 1, boss: 1, gain: 1 }, { name: '어려움', text: '큰 피해, 더 많은 보상', hurt: 1.5, boss: 1.3, gain: 1.25 }];
+// 완벽 회피: 구르기 시작 후 window초 안에 공격을 흘리면 slow초 동안 적이 느려진다
+export const PERFECT = { window: 0.26, slow: 1.6, rate: 0.3, mp: 12, crit: 2 };
 export const expNeed = (lv) => 50 + lv * 45;
 // 직업별 능력치 배율과 기술. spin=1번, wave=2번 칸
 export const CLASSES = {

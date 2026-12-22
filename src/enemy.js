@@ -21,7 +21,7 @@ export class Enemy {
   spawn(rise) { const a = rand(6.28), d = rand(0.6, 2.6); this.pos.set(this.home.x + Math.sin(a) * d, 0, this.home.z + Math.cos(a) * d); this.pos.y = heightAt(this.pos.x, this.pos.z); this.yaw = rand(6.28); this.hp = this.maxHp; this.dead = false; this.cool = 0.8; this.kx = this.kz = 0; this.actor.root.visible = true; this.set(rise ? 'rise' : 'idle'); if (rise) this.actor.play('Skeletons_Awaken_Floor', { once: true, restart: true, fade: 0 }); }
   set(s) { this.state = s; this.t = 0; }
   hurt(dmg, from, heavy) {
-    if (this.dead) return; this.hp -= dmg; this.actor.hitFlash(); const a = Math.atan2(this.pos.x - from.x, this.pos.z - from.z), k = (heavy ? 8 : 4) / this.def.scale; this.kx = Math.sin(a) * k; this.kz = Math.cos(a) * k;
+    if (this.dead) return; this.hp -= dmg; this.punch = heavy ? 1 : 0.6; this.actor.hitFlash(); const a = Math.atan2(this.pos.x - from.x, this.pos.z - from.z), k = (heavy ? 8 : 4) / this.def.scale; this.kx = Math.sin(a) * k; this.kz = Math.cos(a) * k;
     if (this.hp <= 0) { this.dead = true; this.set('dead'); this.actor.play('Death_C_Skeletons', { once: true, speed: 1.5 }); sfx(this.def.blood ? 'squish' : 'bone'); burst(this.pos.x, this.pos.y + 1, this.pos.z, this.def.blood || 0xe8e0cc, 16, { size: 0.13 }); this.g.killed(this); return; }
     if (this.state === 'rise') return; if (!this.def.poise || heavy) { this.set('hit'); this.actor.play('Hit_A', { once: true, restart: true, speed: 1.6, fade: 0.06 }); } else if (this.state === 'idle' || this.state === 'return') this.set('chase');
     this.g.alert(this);
@@ -61,7 +61,7 @@ export class Enemy {
     }
     this.pos.x += this.kx * dt; this.pos.z += this.kz * dt; const f = Math.exp(-9 * dt); this.kx *= f; this.kz *= f;
     if (this.state !== 'idle' || Math.abs(this.kx) > 0.05) collide(this.pos, this.r);
-    this.pos.y = heightAt(this.pos.x, this.pos.z); A.root.rotation.y = this.yaw; if (d < 45) A.update(dt);
+    this.pos.y = heightAt(this.pos.x, this.pos.z); A.root.rotation.y = this.yaw; if (this.punch > 0) { this.punch = Math.max(0, this.punch - dt * 6); const k = this.punch * 0.22, s = this.def.scale; A.root.scale.set(s * (1 + k), s * (1 - k), s * (1 + k)); } if (d < 45) A.update(dt);
   }
   dispose() { this.actor.dispose(); }
 }

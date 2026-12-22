@@ -13,6 +13,9 @@ export function burst(x, y, z, color, n = 10, o = {}) {
 }
 const add = (mesh, life, tick) => { scene.add(mesh); live.push({ mesh, life, t: 0, tick }); return mesh; };
 const basic = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+// 타격 섬광: 카메라를 보는 별 모양
+export const view = new THREE.Quaternion(); const starS = new THREE.Shape(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, r = i % 2 ? 0.13 : i % 4 ? 0.55 : 1; starS[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+export function spark(x, y, z, color, size) { const h = new THREE.Group(), m = new THREE.Mesh(new THREE.ShapeGeometry(starS), basic(color, 1)); m.rotation.z = rand(3); m.material.depthTest = false; h.add(m); h.position.set(x, y, z); h.quaternion.copy(view); add(h, 0.14, (k) => { m.scale.setScalar(size * (0.5 + k * 0.8)); m.material.opacity = 1 - k * k; }); }
 export function slash(root, i) {
   const g = new THREE.RingGeometry(1.3, 2.75, 28, 1, 0, 2.7), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xc4e8ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })), h = new THREE.Group(); h.position.copy(root.position); h.position.y += 1.1; h.rotation.y = root.rotation.y; h.add(m);
   const dir = i === 1 ? 1 : -1; m.rotation.set(i === 2 ? -0.35 : -Math.PI / 2 + (i ? 0.25 : -0.4), i === 2 ? Math.PI / 2 : 0, 0); const base = i === 2 ? 0.1 : -Math.PI / 2 - 1.35;

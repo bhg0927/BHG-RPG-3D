@@ -1,4 +1,5 @@
 // 봇이 실제 입력으로 게임을 진행한다. (Playwright 필요)
+// 난이도 지정: 환경 변수 RPG_DIFF=0(쉬움)·1·2(어려움). field 는 항상 보통
 // 사용: node tools/smoke-test.mjs [field|crypt|snow|beast|trial|fire] [회피 성공률 0~1] [warrior|ranger|mage] [스크린샷 폴더]
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
@@ -42,11 +43,14 @@ const install = () => p.evaluate(() => {
 const run = async (sec, until) => { let t = 0; for (let i = 0; i < 400 && t < sec; i++) { const r = await p.evaluate(`(() => { const G = __rpg, u = () => (${until}); const t = bot(${Math.min(30, sec - t)}, u); return [t, !!u(), G.mode]; })()`); t += r[0]; if (r[1]) return true; if (r[2] === 'fade') await p.waitForTimeout(400); } return false; };
 const st = () => p.evaluate(() => { const G = __rpg, I = G.player; return `[${log.time.toFixed(0)}초 · 레벨 ${I.lv} · 사망 ${log.deaths} · 체력 ${Math.round(I.hp)}/${I.maxHp} · 공격력 ${Math.round(I.atk)} · 골드 ${I.gold} · 장비 ${I.bag.length} · 위치 ${I.pos.x.toFixed(0)},${I.pos.z.toFixed(0)}]`; });
 const step = async (name, sec, until, pic) => { const r = await run(sec, until); ok(r, `${name} ${await st()}`); if (pic) await shot(pic); return r; };
-const load = async (s) => { await p.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, s]); await open(); await p.click('#cont'); await install(); };
+const load = async (s) => { if (process.env.RPG_DIFF) s.diff = Number(process.env.RPG_DIFF); await p.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, s]); await open(); await p.click('#cont'); await install(); };
 
 await open();
 if (mode === 'field') {
   await p.click('#new'); await p.click(`[data-c=${cls}]`); await p.click('#clsOk'); await p.click('#skip'); ok(await p.evaluate(() => __rpg.mode + __rpg.player.cls) === 'play' + cls, '직업 선택 ' + cls); await install();
+  // 조작 안내: 이동 → 시점 → 공격 → 회피를 하면 단계가 넘어간다
+  ok(await p.evaluate(() => { const G = __rpg, key = (c, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: c })), run = (n) => { for (let i = 0; i < n; i++) G.frameless(1 / 60); }; const a = []; run(5); a.push(G.st.tut); key('KeyW', 1); run(60); key('KeyW', 0); run(2); a.push(G.st.tut); G.input.yaw += 1.4; run(3); a.push(G.st.tut); key('KeyJ', 1); run(5); key('KeyJ', 0); run(60); a.push(G.st.tut); key('Space', 1); run(5); key('Space', 0); run(40); a.push(G.st.tut); return a.join(''); }) === '01234', '조작 안내 단계');
+  ok(await p.evaluate(() => { const G = __rpg, I = G.player, out = []; for (const d of [0, 1, 2]) { G.st.diff = d; I.hp = I.maxHp = 100000; I.inv = 0; I.state = 'move'; I.hurt(10000, { x: 0, z: 0 }); out.push(100000 - I.hp); } G.st.diff = 1; I.inv = 0; I.mp = 0; I.dodge(); I.hurt(10, { x: 0, z: 0 }); const p = G.slowT > 0 && I.focus > 0 && I.mp > 0; I.calc(); I.hp = I.maxHp; I.mp = I.maxMp; for (let i = 0; i < 150; i++) G.frameless(1 / 60); return p && out[0] < 7000 && out[1] > 8500 && out[1] < 11500 && out[2] > 13000 && G.slowT <= 0; }), '난이도별 피해와 완벽 회피');
   await step('촌장 대화', 20, 'G.st.stage > 0'); await step('해골 5마리 처치', 120, 'G.st.stage > 1', 'field'); await step('레벨 4 달성', 300, 'G.st.stage > 2'); await step('첫 보스 조우', 120, 'G.boss.active'); await step('첫 보스 처치', 400, 'G.st.stage >= 4'); await step('촌장에게 알리기', 200, 'G.st.stage >= 5');
   const a = await p.evaluate(() => { __rpg.save(); const I = __rpg.player; return [I.lv, I.gold, I.bag.length, I.eq.weapon.n, __rpg.st.stage].join(); }); await open(); await p.click('#cont'); ok(a === await p.evaluate(() => { const I = __rpg.player; return [I.lv, I.gold, I.bag.length, I.eq.weapon.n, __rpg.st.stage].join(); }), '저장과 이어하기: ' + a);
   // 보스가 졸개를 소환한 뒤 죽어도 다시 싸울 수 있어야 한다

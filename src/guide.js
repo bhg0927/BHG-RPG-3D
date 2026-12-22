@@ -1,0 +1,35 @@
+// 처음 하는 사람을 위한 조작 안내와, 상황에 맞춰 한 번씩만 뜨는 도움말
+import { $, show } from './ui.js';
+import { input, isTouch } from './input.js';
+import { PLAYER } from './data.js';
+import { angDiff, dist2 } from './util.js';
+import { sfx } from './audio.js';
+const k = (pc, touch) => (isTouch ? touch : pc);
+const STEPS = [
+  { text: k('W A S D로 걸어 보세요', '화면 왼쪽을 끌어 걸어 보세요'), init: (s, g) => { s.x = g.player.pos.x; s.z = g.player.pos.z; }, ok: (s, g) => dist2(s, g.player.pos) > 3 },
+  { text: k('마우스를 움직여 주위를 둘러보세요', '화면 오른쪽을 끌어 주위를 둘러보세요'), init: (s) => { s.y = input.yaw; s.n = 0; }, ok: (s) => { s.n += Math.abs(angDiff(s.y, input.yaw)); s.y = input.yaw; return s.n > 1; } },
+  { text: k('좌클릭으로 공격하세요. 누르고 있으면 이어서 공격합니다', '오른쪽 아래 큰 버튼으로 공격하세요. 누르고 있으면 이어집니다'), ok: (s, g) => ['attack', 'shoot'].includes(g.player.state) },
+  { text: k('Space로 구르세요. 구르는 동안에는 맞지 않습니다', '💨 버튼으로 구르세요. 구르는 동안에는 맞지 않습니다'), ok: (s, g) => g.player.state === 'dodge' },
+  { text: '지도의 노란 ◆ 표시를 따라가 촌장 에단과 이야기하세요', ok: (s, g) => g.st.stage > 0 },
+];
+const TIPS = [
+  ['dodge', '적이 붉게 번쩍이면 곧 공격합니다. 맞기 직전에 구르면 완벽 회피가 되어 적이 느려집니다', (g) => g.enemies.some((e) => !e.dead && e.state === 'windup' && dist2(e.pos, g.player.pos) < 6)],
+  ['skill', k('숫자 1과 2로 기술을 쓸 수 있습니다. 마나는 저절로 찹니다', '작은 버튼 두 개로 기술을 쓸 수 있습니다. 마나는 저절로 찹니다'), (g) => g.st.kills >= 2],
+  ['potion', k('체력이 낮습니다. R로 물약을 마시세요', '체력이 낮습니다. 🧪 버튼으로 물약을 마시세요'), (g) => g.player.hp < g.player.maxHp * 0.45 && g.player.potions > 0 && !g.player.dead],
+  ['bag', k('장비를 얻었습니다. I로 가방을 열어 착용하세요', '장비를 얻었습니다. 🎒 버튼으로 가방을 열어 착용하세요'), (g) => g.player.bag.length > 0],
+  ['talent', k('특성 포인트를 얻었습니다. T로 특성을 올리세요', '특성 포인트를 얻었습니다. 🎒 → 특성에서 올리세요'), (g) => g.player.points > 0],
+  ['ult', k('궁극기가 열렸습니다. 3번 키로 사용하세요', '궁극기가 열렸습니다. 금색 테두리 버튼으로 사용하세요'), (g) => g.player.lv >= PLAYER.ultLevel],
+];
+export const guide = {
+  text: '', left: 0, step: -1,
+  init(g) { this.g = g; $('#guide button').onclick = () => { g.st.tut = STEPS.length; this.say(''); sfx('ui'); }; },
+  // 이미 진행한 저장에서는 새 도움말(완벽 회피)만 보여 준다
+  load() { const st = this.g.st; st.tips ||= {}; st.tut ??= st.stage > 0 ? STEPS.length : 0; if (st.stage > 1) for (const [id] of TIPS) if (id !== 'dodge') st.tips[id] = 1; this.step = -1; this.left = 0; this.say(''); },
+  say(t, skip = false) { if (t !== this.text) { this.text = t; $('#guide span').textContent = t; show('#guide', !!t); } show('#guide button', skip); },
+  update(dt) {
+    const g = this.g, st = g.st;
+    if (st.tut < STEPS.length) { const s = STEPS[st.tut]; if (this.step !== st.tut) { this.step = st.tut; this.s = {}; s.init?.(this.s, g); this.say(s.text, true); } if (s.ok(this.s, g)) { st.tut++; this.say(''); sfx('quest'); g.save(); } return; }
+    if (this.left > 0) { this.left -= dt; if (this.left <= 0) this.say(''); return; }
+    if (this.text) this.say(''); if (g.boss.active) return; for (const [id, text, when] of TIPS) if (!st.tips[id] && when(g)) { st.tips[id] = 1; this.say(text); this.left = 6; return; }
+  },
+};
