@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, tinted, at, vmat, flame } from './geo.js';
-import { TRIAL as T, PLAYER } from './data.js';
+import { TRIAL as T, PLAYER, DUEL } from './data.js';
 import { rng, rand } from './util.js';
-import { Enemy } from './enemy.js';
+import { Enemy, Boss } from './enemy.js';
+import { clock } from './altar.js';
 import { roll } from './items.js';
 import { pillar, ring } from './fx.js';
 import { banner } from './ui.js';
@@ -21,8 +22,11 @@ export class Trial {
     const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(s, 3)); g.add(new THREE.Points(q, new THREE.PointsMaterial({ color: 0xd8d0ff, size: 2, sizeAttenuation: false, fog: false })));
     this.gate = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.16, 6, 20), new THREE.MeshBasicMaterial({ color: 0xa9c8ff })); this.gate.position.set(T.exit.x, 1.6, T.exit.z); g.add(this.gate);
   }
-  start(g) { this.on = true; this.wave = 0; this.wait = 3; this.lv = Math.max(1, g.player.lv - 1); this.best0 = g.st.best || 0; banner('시련의 제단', `단계마다 적이 강해집니다 · 최고 기록 ${this.best0}단계`, 2800); }
-  stop() { this.on = false; }
+  // 기억의 결투
+  startDuel(g, id, r) { const c = DUEL.list.find((q) => q.id === id), b = new Boss(g, id), lv = g.player.lv; this.stop(); this.on = true; this.wave = 0; this.duel = b; this.rank = r; this.time = 0; this.skin = c.skin || false; b.cfg = { ...b.cfg, arena: { x: T.x, z: T.z, r: T.r }, need: 0, wait: 9 }; b.maxHp = Math.round(DUEL.hp(lv, r)); b.dmg = DUEL.atk(lv, r) / b.def.atk; b.exp = Math.round(b.def.exp * 0.3); b.lv = lv; b.duel = true; b.reset(); g.enemies.push(b); g.bosses.push(b); this.g = g; banner('기억의 결투', `${c.name} · ${r}단계`, 2400); }
+  title() { return this.duel ? `결투 ${this.rank}단계` : `시련 ${this.wave || 1}단계`; }
+  start(g) { this.stop(); this.on = true; this.wave = 0; this.wait = 3; this.lv = Math.max(1, g.player.lv - 1); this.best0 = g.st.best || 0; banner('시련의 제단', `단계마다 적이 강해집니다 · 최고 기록 ${this.best0}단계`, 2800); }
+  stop() { this.on = false; const b = this.duel, g = this.g; if (!b) return; this.duel = null; b.dispose(); g.enemies = g.enemies.filter((e) => e !== b); g.bosses = g.bosses.filter((e) => e !== b); }
   // 단계별 적 구성. 난이도는 여기와 data.js 의 TRIAL 에서 조정한다
   mobs(w) {
     if (w % 5 === 0) return [...Array(Math.min(3, w / 5)).fill('dragon'), 'mage', 'rogue'];
@@ -38,7 +42,7 @@ export class Trial {
     if (w % 2 === 0 && p.potions < PLAYER.maxPotions) { p.potions++; t += ' · 물약 +1'; } if (w % 5 === 0) { g.give(roll(p.lv + 1, w >= 15 ? 3 : w >= 10 ? 2 : 1)); t += ' · 장비 획득'; } banner(`${w}단계 돌파`, t + (w > this.best0 ? ' · 최고 기록!' : ''), 2300); g.save();
   }
   get left() { return this.g.enemies.filter((e) => e.temp && !e.dead).length; }
-  text() { return this.wait > 0 ? `다음 단계까지 ${Math.ceil(this.wait)}초` : `남은 적 ${this.left}`; }
-  update(dt, g) { this.g = g; if (!this.on || g.player.dead) return; if (this.wait > 0) { this.wait -= dt; if (this.wait <= 0) this.spawn(g); } else if (!this.left) this.clear(g); }
+  text() { if (this.duel) return this.duel.dead ? `승리 · ${clock(this.time)}` : clock(this.time); return this.wait > 0 ? `다음 단계까지 ${Math.ceil(this.wait)}초` : `남은 적 ${this.left}`; }
+  update(dt, g) { this.g = g; if (!this.on || g.player.dead) return; if (this.duel) { if (this.duel.active) this.time += dt; return; } if (this.wait > 0) { this.wait -= dt; if (this.wait <= 0) this.spawn(g); } else if (!this.left) this.clear(g); }
   draw(t, v) { this.group.visible = v; if (!v) return; for (const f of this.anim) f(t); this.gate.rotation.y = t; }
 }

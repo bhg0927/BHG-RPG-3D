@@ -75,7 +75,8 @@ export class Dungeon {
     for (let k = 0; k < 5; k++) add(box(3.4, 0.24, 0.8, 0x66606f, DX, 0.05 + k * 0.24, 8.6 + k * 0.45), DX, 8); pillars.push({ x: DX, z: 10.4, r: 1.4 });
     const fm = vmat(), wm = seeThrough(vmat(), 0);
     for (const c of zones.values()) {
-      const list = []; for (const n of ['floor', 'wall']) if (c[n].length) { const q = new THREE.InstancedMesh(raw(n), n === 'wall' ? wm : fm, c[n].length); c[n].forEach((e, i) => { O.position.set(e.x, e.y, e.z); O.rotation.set(0, e.ry, 0); O.scale.set(1, e.sy, 1); O.updateMatrix(); q.setMatrixAt(i, O.matrix); q.setColorAt(i, e.c); }); q.receiveShadow = true; q.computeBoundingSphere(); list.push([q, q.boundingSphere]); }
+      const list = []; for (const n of ['floor', 'wall']) if (c[n].length) { const q = new THREE.InstancedMesh(raw(n), n === 'wall' ? wm : fm, c[n].length); c[n].forEach((e, i) => { O.position.set(e.x, e.y, e.z); O.rotation.set(0, e.ry, 0); O.scale.set(1, e.sy, 1); O.updateMatrix(); q.setMatrixAt(i, O.matrix); q.setColorAt(i, e.c); }); q.receiveShadow = true; q.computeBoundingSphere(); list.push([q, q.boundingSphere]);
+        if (n === 'floor') { const f = new THREE.InstancedMesh(plain(raw(n)), fm, c[n].length); f.instanceMatrix = q.instanceMatrix; f.instanceColor = q.instanceColor; f.boundingSphere = q.boundingSphere; f.visible = false; G.add(f); q.userData.far = f; } }
       if (c.solid.length) { const q = new THREE.Mesh(mergeGeometries(c.solid), wm); q.castShadow = q.receiveShadow = true; q.geometry.computeBoundingSphere(); list.push([q, q.geometry.boundingSphere]); }
       for (const [q, b] of list) { G.add(q); this.chunks.push({ q, x: b.center.x, z: b.center.z, r: b.radius }); }
     }
@@ -123,7 +124,7 @@ export class Dungeon {
     }
   }
   draw(dt, t, p) {
-    this.group.visible = inDungeon(p.x); if (!this.group.visible) return; for (const c of this.chunks) c.q.visible = Math.hypot(c.x - p.x, c.z - p.z) - c.r < 54;
+    this.group.visible = inDungeon(p.x); if (!this.group.visible) return; for (const c of this.chunks) { const d = Math.hypot(c.x - p.x, c.z - p.z) - c.r, f = c.q.userData.far, far = f && d > 12; c.q.visible = d < 54 && !far; if (f) f.visible = d < 54 && far; } // 먼 바닥은 단순한 타일로 그린다
     for (const q of this.gates) q.m.position.y += ((closed.has(q.k) ? 0 : -3.6) - q.m.position.y) * Math.min(1, dt * 9);
     this.torches.forEach((q, i) => { this.o.position.set(q.x, 2.55, q.z); const k = Math.sin(t * 11 + i * 2) * 0.15; this.o.scale.set(1 - k, 1 + k, 1 - k); this.o.updateMatrix(); this.fl.setMatrixAt(i, this.o.matrix); }); this.fl.instanceMatrix.needsUpdate = true;
     const n = [...this.torches].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); this.lights.forEach((l, i) => { if (i < 2) { l.position.set(n[i].x, 2.6, n[i].z); l.intensity = 34 + Math.sin(t * 12 + i * 3) * 4; } else l.position.set(p.x, 3, p.z); });
@@ -132,6 +133,8 @@ export class Dungeon {
   drawMap(c) { for (const [k, id] of floor) { const [i, j] = k.split(',').map(Number); c.fillStyle = closed.has(k) ? '#d0523f' : id === 'path' ? '#6d6779' : this.state[id].s === 'clear' ? '#8b8499' : '#5b4a63'; c.fillRect(wx(i) - 2, wz(j) - 2, 4.05, 4.05); } }
 }
 
+// 바닥 타일의 평균 색을 지닌 평평한 판
+function plain(g) { const P = g.attributes.position, C = g.attributes.color, a = [0, 0, 0], B = new THREE.Box3().setFromBufferAttribute(P); let n = 0; for (let i = 0; i < P.count; i++) if (P.getY(i) > B.max.y - 0.12) { a[0] += C.getX(i); a[1] += C.getY(i); a[2] += C.getZ(i); n++; } const q = new THREE.PlaneGeometry(B.max.x - B.min.x, B.max.z - B.min.z).rotateX(-Math.PI / 2).translate((B.max.x + B.min.x) / 2, B.max.y - 0.03, (B.max.z + B.min.z) / 2); q.setAttribute('color', new THREE.Float32BufferAttribute([0, 1, 2, 3].flatMap(() => a.map((x) => x / n)), 3)); return q; }
 let chestMat;
 export function makeChest() {
   chestMat ||= vmat(); const g = new THREE.Group(), gold = []; for (let i = 0; i < 14; i++) gold.push(at(tinted(new THREE.IcosahedronGeometry(0.13, 0), 0xf0c040), ((i % 5) - 2) * 0.22, 0.6 + (i % 3) * 0.05, ((i % 3) - 1) * 0.2));

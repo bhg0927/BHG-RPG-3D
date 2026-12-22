@@ -102,7 +102,7 @@ export class Boss {
     const g = this.g, p = g.player, A = this.actor, ARENA = this.cfg.arena, BOSS = { ...this.def, atk: this.def.atk * this.dmg }, d = dist2(this.pos, p.pos), to = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z), sp = this.phase === 2 ? 1.3 : 1; this.t += dt;
     const out = Math.hypot(p.pos.x - ARENA.x, p.pos.z - ARENA.z);
     if (this.state === 'dead') { if (this.t > 4) this.pos.y -= dt * 0.8; if (this.t > 7) A.root.visible = false; if (this.id !== 'guardian' && this.t > 60 && out > 40) this.reset(); A.update(dt); return; }
-    if (this.active && (p.dead || out > 27)) { g.clearTemp(); this.resetPhaseLook(); this.reset(); if (!p.dead) banner(this.def.name + ' 후퇴', '체력이 모두 회복됩니다', 2000); }
+    if (this.active && (p.dead || out > 27)) { if (this.duel) g.trial.left0 = this.hp / this.maxHp; g.clearTemp(); this.resetPhaseLook(); this.reset(); if (!p.dead) banner(this.def.name + ' 후퇴', '체력이 모두 회복됩니다', 2000); }
     if (this.state === 'sleep') { if (!p.dead && out < 13.5 && g.st.stage >= (this.cfg.need || 0)) { this.active = true; this.set('intro'); A.play('Taunt', { once: true, restart: true, speed: 0.7 }); banner(BOSS.name, this.cfg.hint); sfx('boom'); } A.update(dt); return; }
     // 운석이 떨어진 자리에는 잠시 용암이 남는다
     for (const q of this.pools) { q.t -= dt; if (q.t > 0 && dist2(p.pos, q) < 2.1 && p.state !== 'dodge') p.hurt(BOSS.atk * 0.4, q); } this.pools = this.pools.filter((q) => q.t > 0);

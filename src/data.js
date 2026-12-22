@@ -28,6 +28,9 @@ export const TALENTS = {
 };
 // 시련의 제단: 마을 북문 밖 제단에서 입장. lvUp = 단계마다 오르는 적 레벨, lvUp2 = 뒤로 갈수록 붙는 추가분
 export const TRIAL = { x: 0, z: 400, r: 17, start: { x: 0, z: 409 }, exit: { x: 0, z: 415.5 }, unlock: 5, lvUp: 0.8, lvUp2: 0.07, exp: 0.15 };
+// 기억의 결투: 쓰러뜨린 보스와 다시 겨룬다. 주인공 레벨(lv)과 단계(1~max)에 맞춰 강해진다
+export const DUEL = { max: 10, hp: (lv, r) => 210 * lv ** 1.6 * (1 + 0.22 * (r - 1)), atk: (lv, r) => (20 + 1.35 * lv) * (1 + 0.12 * (r - 1)), gold: (r) => 150 + 80 * r, legend: (r) => 0.06 + 0.06 * r,
+  list: [{ id: 'morben', name: '재의 군주 모르벤', icon: '💀', after: 5 }, { id: 'guardian', name: '파수꾼 그라크', icon: '🛡️', after: 7 }, { id: 'queen', name: '서리 여왕 이스라', icon: '❄️', after: 12, skin: true }, { id: 'ignis', name: '화염룡 이그니스', icon: '🐉', after: 18, skin: 'fire' }] };
 export const inTrial = (p) => p.z > 250;
 export const ALTAR = { x: -5, z: 25 };
 export const COMBO = [
@@ -118,7 +121,7 @@ export const STAGES = [
   { title: '용암 심장', text: '용암 심장 부수기', vents: 3 },
   { title: '최초의 불', text: '분화구에서 화염룡 이그니스 처치' },
   { title: '마지막 귀환', text: '촌장 에단에게 돌아가기' },
-  { title: '새벽을 지킨 자', text: '모든 이야기를 마쳤습니다' },
+  { title: '새벽을 지킨 자', text: '시련의 제단에서 보스와 다시 겨룰 수 있습니다' },
 ];
 export const TALK = {
   elder: [
