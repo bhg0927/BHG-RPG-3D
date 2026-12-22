@@ -9,16 +9,16 @@ const SONGS = {
   snow: { bpm: 74, ch: [[64, 67, 71, 74], [60, 64, 67, 71], [55, 59, 62, 67], [62, 66, 69, 73]], mel: '3---2-1---0-2---', lead: 'sine', pad: 0.075, vol: 1 },
   boss: { bpm: 138, ch: [[50, 53, 57, 62], [50, 53, 58, 62], [48, 52, 55, 60], [49, 52, 57, 61]], mel: '0-0-3-0-2-0-1-0-', lead: 'sawtooth', pad: 0.05, bass: 2, drum: 1, vol: 0.8 },
 };
-export const music = { on: true, want: '', cur: '' };
+export const music = { vol: 1, want: '', cur: '' };
 let out, step = 0, next = 0, noise, bar = 0;
 function note(ctx, type, f, t, d, v, cut = 3000, att = 0.01) { const o = ctx.createOscillator(), g = ctx.createGain(), l = ctx.createBiquadFilter(); o.type = type; o.frequency.value = f; l.type = 'lowpass'; l.frequency.value = cut; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + att); g.gain.exponentialRampToValueAtTime(0.0006, t + d); o.connect(l); l.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.02); }
 function hit(ctx, t, f, d, v) { const s = ctx.createBufferSource(), g = ctx.createGain(), l = ctx.createBiquadFilter(); s.buffer = noise; l.type = f > 3000 ? 'highpass' : 'lowpass'; l.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); s.connect(l); l.connect(g); g.connect(out); s.start(t); s.stop(t + d); }
 function tick() {
   const ctx = audioContext(); if (!ctx || ctx.state !== 'running') return;
   if (!out) { out = ctx.createGain(); out.gain.value = 0; const dl = ctx.createDelay(1), fb = ctx.createGain(), wet = ctx.createGain(); dl.delayTime.value = 0.33; fb.gain.value = 0.35; wet.gain.value = 0.28; out.connect(ctx.destination); out.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(ctx.destination); noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const now = ctx.currentTime, quiet = !music.on || !music.want || document.hidden;
+  const now = ctx.currentTime, quiet = !music.vol || !music.want || document.hidden;
   if (music.cur !== music.want || quiet) { out.gain.setTargetAtTime(0, now, 0.25); if (quiet) { next = 0; music.cur = ''; return; } if (out.gain.value < 0.004 || !music.cur) { music.cur = music.want; step = bar = 0; next = now + 0.05; } else return; }
-  const s = SONGS[music.cur]; out.gain.setTargetAtTime(0.2 * s.vol, now, 0.4); if (next < now - 0.5) next = now + 0.05; const len = 60 / s.bpm / 2;
+  const s = SONGS[music.cur]; out.gain.setTargetAtTime(0.2 * s.vol * music.vol, now, 0.4); if (next < now - 0.5) next = now + 0.05; const len = 60 / s.bpm / 2;
   while (next < now + 0.35) {
     const i = step % 16, c = s.ch[bar % 4]; if (i === 0) for (const m of c) { note(ctx, 'sawtooth', N(m - 12) * 1.003, next, len * 17, s.pad, 700, 0.6); note(ctx, 'triangle', N(m), next, len * 17, s.pad, 1200, 0.8); }
     const k = s.mel[(i + (bar % 8 > 3 ? 4 : 0)) % 16]; if (k !== '-' && (bar % 8 !== 7 || i < 8)) note(ctx, s.lead, N(c[k] + 12), next, len * (s.lead === 'sawtooth' ? 1.4 : 5), s.lead === 'sawtooth' ? 0.1 : 0.24, s.lead === 'sawtooth' ? 1800 : 4000);

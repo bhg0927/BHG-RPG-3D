@@ -1,17 +1,31 @@
 // ── 밸런스 수치는 모두 이 파일에서 조정 ──
 export const PLAYER = {
-  hp: 100, hpUp: 20, mp: 50, mpUp: 6, atk: 12, atkUp: 3.2, speed: 6.4, mpRegen: 3.2, maxLevel: 20, potions: 3, maxPotions: 5, potionHeal: 0.5,
+  hp: 100, hpUp: 20, mp: 50, mpUp: 6, atk: 12, atkUp: 3.2, speed: 6.4, mpRegen: 3.2, maxLevel: 30, ultLevel: 5, potions: 3, maxPotions: 5, potionHeal: 0.5,
 };
 export const expNeed = (lv) => 50 + lv * 45;
 // 직업별 능력치 배율과 기술. spin=1번, wave=2번 칸
 export const CLASSES = {
   warrior: { name: '검사', weapon: '장검', icon: '⚔️', desc: '튼튼한 근접 전투. 3연속 베기로 적을 몰아붙입니다.', hp: 1, atk: 1, mp: 1, spd: 1,
-    skills: { spin: { name: '회전 베기', icon: '🌀', mp: 14, cd: 6, mult: 0.95, radius: 4.2 }, wave: { name: '검기 방출', icon: '🌙', mp: 18, cd: 8, mult: 2.4, range: 18 } } },
+    skills: { spin: { name: '회전 베기', icon: '🌀', mp: 14, cd: 6, mult: 0.95, radius: 4.2 }, wave: { name: '검기 방출', icon: '🌙', mp: 18, cd: 8, mult: 2.4, range: 18 }, ult: { name: '심판의 검', icon: '🗡️', mp: 38, cd: 38, mult: 5.6, radius: 6.2 } } },
   ranger: { name: '궁수', weapon: '석궁', icon: '🏹', desc: '빠른 발과 긴 사거리. 거리를 벌리며 싸웁니다.', hp: 0.86, atk: 0.95, mp: 1, spd: 1.07,
-    skills: { spin: { name: '화살비', icon: '🌧️', mp: 16, cd: 8, mult: 0.6, radius: 3.8 }, wave: { name: '관통 사격', icon: '🎯', mp: 18, cd: 7, mult: 2.9, range: 24 } } },
+    skills: { spin: { name: '화살비', icon: '🌧️', mp: 16, cd: 8, mult: 0.6, radius: 3.8 }, wave: { name: '관통 사격', icon: '🎯', mp: 18, cd: 7, mult: 2.9, range: 24 }, ult: { name: '폭풍 사격', icon: '🌪️', mp: 38, cd: 38, mult: 0.55, shots: 16 } } },
   mage: { name: '마법사', weapon: '지팡이', icon: '🪄', desc: '약한 몸과 강한 화력. 무리를 한꺼번에 태웁니다.', hp: 0.78, atk: 1.02, mp: 1.6, spd: 1,
-    skills: { spin: { name: '화염 폭발', icon: '💥', mp: 20, cd: 7, mult: 2.1, radius: 4.8 }, wave: { name: '유성 낙하', icon: '☄️', mp: 28, cd: 9, mult: 3.7, radius: 3.8 } } },
+    skills: { spin: { name: '화염 폭발', icon: '💥', mp: 20, cd: 7, mult: 2.1, radius: 4.8 }, wave: { name: '유성 낙하', icon: '☄️', mp: 28, cd: 9, mult: 3.7, radius: 3.8 }, ult: { name: '운석우', icon: '🌠', mp: 55, cd: 40, mult: 1.35, radius: 7 } } },
 };
+// 특성: 레벨이 오를 때마다 1점. v = 단계당 증가량
+export const TALENT_MAX = 5;
+export const TALENTS = {
+  atk: { name: '힘', icon: '💪', text: '공격력', v: 0.03 },
+  hp: { name: '강인함', icon: '❤️', text: '최대 체력', v: 0.05 },
+  crit: { name: '급소 찌르기', icon: '🎯', text: '치명타 확률', v: 0.02 },
+  regen: { name: '명상', icon: '💧', text: '마나 회복', v: 0.15 },
+  cdr: { name: '숙련', icon: '⏳', text: '기술 재사용 대기 감소', v: 0.04 },
+  ult: { name: '비전', icon: '🌟', text: '궁극기 위력', v: 0.12 },
+};
+// 시련의 제단: 마을 북문 밖 제단에서 입장. lvUp = 단계마다 오르는 적 레벨, lvUp2 = 뒤로 갈수록 붙는 추가분
+export const TRIAL = { x: 0, z: 400, r: 17, start: { x: 0, z: 409 }, exit: { x: 0, z: 415.5 }, unlock: 5, lvUp: 0.8, lvUp2: 0.07, exp: 0.15 };
+export const inTrial = (p) => p.z > 250;
+export const ALTAR = { x: -5, z: 25 };
 export const COMBO = [
   { anim: '1H_Melee_Attack_Slice_Diagonal', dur: 0.5, hit: 0.2, speed: 1.75, mult: 1.0, range: 3.1, arc: 1.25 },
   { anim: '1H_Melee_Attack_Slice_Horizontal', dur: 0.5, hit: 0.2, speed: 1.85, mult: 1.1, range: 3.1, arc: 1.4 },
@@ -28,8 +42,8 @@ export const ENEMIES = {
   spirit: { name: '얼음 정령', hp: 88, atk: 12, exp: 40, speed: 3.6, range: 7.5, sight: 15, windup: 0.95, cool: [2.0, 3.0], scale: 1, ranged: true },
 };
 export const BOSS = { name: '재의 군주 모르벤', hp: 2900, atk: 27, exp: 300, speed: 2.7, scale: 2.1 };
-export const GUARDIAN = { name: '납골당 파수꾼 그라크', hp: 4200, atk: 32, exp: 420, speed: 3.1, scale: 2.2 };
-export const QUEEN = { name: '서리 여왕 이스라', hp: 9000, atk: 38, exp: 900, speed: 2.8, scale: 2.25 };
+export const GUARDIAN = { name: '납골당 파수꾼 그라크', hp: 5000, atk: 32, exp: 420, speed: 3.1, scale: 2.2 };
+export const QUEEN = { name: '서리 여왕 이스라', hp: 12500, atk: 38, exp: 900, speed: 2.8, scale: 2.25 };
 export const SNOW = { x: -400, camp: { x: -400, z: 46 }, arena: { x: -400, z: -56, r: 17 }, start: { x: -400, z: 40 }, cart: { x: -392.5, z: 42 } };
 export const SEALS = [{ x: -430, z: 14 }, { x: -368, z: -8 }, { x: -432, z: -30 }];
 export const SNOW_CAMPS = [

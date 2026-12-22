@@ -1,5 +1,5 @@
 import { makeHuman } from './characters.js';
-import { PLAYER, CLASSES, COMBO, START, VILLAGE, SNOW, expNeed } from './data.js';
+import { PLAYER, CLASSES, COMBO, TALENTS, TALENT_MAX, START, VILLAGE, SNOW, expNeed } from './data.js';
 import { collide, heightAt } from './world.js';
 import { input, moveVec } from './input.js';
 import { turnTo, dist2, rand, angDiff, damp } from './util.js';
@@ -10,24 +10,30 @@ import { number, toast, banner } from './ui.js';
 
 export class Player {
   constructor(g) {
-    this.g = g; this.cds = { dodge: { left: 0, max: 0.8 }, spin: { left: 0, max: 6 }, wave: { left: 0, max: 8 }, potion: { left: 0, max: 4 } }; this.load({});
+    this.g = g; this.cds = { dodge: { left: 0, max: 0.8 }, spin: { left: 0, max: 6 }, wave: { left: 0, max: 8 }, ult: { left: 0, max: 38 }, potion: { left: 0, max: 4 } }; this.load({});
   }
   // 직업을 바꾸면 모델과 기술을 새로 만든다
   setClass(c) {
-    if (!CLASSES[c]) c = 'warrior'; this.cls = c; this.C = CLASSES[c]; this.sk = this.C.skills; for (const k of ['spin', 'wave']) { this.cds[k].max = this.sk[k].cd; this.cds[k].left = 0; } const old = this.actor;
+    if (!CLASSES[c]) c = 'warrior'; this.cls = c; this.C = CLASSES[c]; this.sk = this.C.skills; for (const k of ['spin', 'wave', 'ult']) { this.cds[k].max = this.sk[k].cd; this.cds[k].left = 0; } this.storm = 0; const old = this.actor;
     this.actor = makeHuman({ warrior: { cloth: 0x35689f, cloth2: 0x274a73, cape: 0xb8352f, armor: true, sword: true }, ranger: { cloth: 0x5f7f3f, cloth2: 0x43592f, pants: 0x4a3b2c, cape: 0x3f5a33, hair: 0x8a4f24, gear: { from: 'rogue', hat: 'Skeleton_Rogue_Hood', tint: 0x8fbf6a, weapon: 'crossbow' } }, mage: { cloth: 0x4a4aa0, cloth2: 0x35357a, dress: true, cape: 0x2f2f6f, hair: 0xd9b45b, gear: { from: 'mage', hat: 'Skeleton_Mage_Hat', tint: 0x7f86ff, weapon: 'staff' } } }[c]);
     this.pos = this.actor.root.position; this.g.scene.add(this.actor.root); if (old) { this.pos.copy(old.root.position); this.actor.root.rotation.copy(old.root.rotation); old.dispose(); } this.actor.play('Idle', { fade: 0 }); if (this.eq) { this.calc(); this.set('move'); }
   }
-  load(s) { this.setClass(s.cls); this.lv = s.lv || 1; this.exp = s.exp || 0; this.potions = s.potions ?? PLAYER.potions; this.gold = s.gold || 0; this.bag = (s.bag || []).filter(valid).slice(0, BAG_SIZE); this.eq = { weapon: starter(), armor: null, ring: null }; if (s.eq) for (const k of ['weapon', 'armor', 'ring']) this.eq[k] = valid(s.eq[k]) ? s.eq[k] : null; this.calc(); this.home(); }
+  load(s) { this.setClass(s.cls); this.lv = s.lv || 1; this.setTalents(s.tal); this.exp = s.exp || 0; this.potions = s.potions ?? PLAYER.potions; this.gold = s.gold || 0; this.bag = (s.bag || []).filter(valid).slice(0, BAG_SIZE); this.eq = { weapon: starter(), armor: null, ring: null }; if (s.eq) for (const k of ['weapon', 'armor', 'ring']) this.eq[k] = valid(s.eq[k]) ? s.eq[k] : null; this.calc(); this.home(); }
+  // 저장된 특성은 허용 범위로 다듬고, 점수를 넘으면 버린다
+  setTalents(t) { this.tal = {}; let left = this.lv - 1; for (const k of Object.keys(TALENTS)) { const n = Math.min(TALENT_MAX, left, Math.max(0, Math.floor(Number(t?.[k]) || 0))); this.tal[k] = n; left -= n; } }
+  get points() { return Math.min(this.lv - 1, Object.keys(TALENTS).length * TALENT_MAX) - Object.values(this.tal).reduce((a, b) => a + b, 0); }
+  learn(k) { if (this.points > 0 && this.tal[k] < TALENT_MAX) { this.tal[k]++; this.calc(); return true; } return false; }
+  bonus(k) { return this.tal[k] * TALENTS[k].v; }
   calc() { const n = this.lv - 1; this.maxHp = Math.round((PLAYER.hp + PLAYER.hpUp * n) * this.C.hp); this.maxMp = Math.round((PLAYER.mp + PLAYER.mpUp * n) * this.C.mp); this.atk = (PLAYER.atk + PLAYER.atkUp * n) * this.C.atk; this.need = expNeed(this.lv); this.crit = 0.08; this.ls = 0; this.spd = this.C.spd;
     for (const it of Object.values(this.eq)) { if (!it) continue; const s = stats(it); this.atk += s.atk || 0; this.maxHp += s.hp || 0; this.maxMp += s.mp || 0; this.crit += (s.crit || 0) / 100; this.ls += (s.ls || 0) / 100; this.spd += (s.spd || 0) / 100; }
+    this.atk *= 1 + this.bonus('atk'); this.maxHp = Math.round(this.maxHp * (1 + this.bonus('hp'))); this.crit += this.bonus('crit'); for (const k of ['spin', 'wave', 'ult']) this.cds[k].max = this.sk[k].cd * (1 - this.bonus('cdr'));
     this.hp = Math.min(this.hp ?? this.maxHp, this.maxHp); this.mp = Math.min(this.mp ?? this.maxMp, this.maxMp); this.look(); }
   // 장비에 따라 검과 갑옷 색이 바뀐다
   look() { const A = this.actor, c = [0xe4eef8, 0x9fd6ff, 0xd9a6ff], e = [0, 0x1a5c9a, 0x6a1fa8], put = (m, col, em) => { if (!m) return; m.color.set(col); m.userData.e.set(em); m.userData.i = 1; m.emissive.set(em); m.emissiveIntensity = 1; }, w = this.eq.weapon, a = this.eq.armor; put(A.blade, w ? c[w.r] : 0xb8b2a6, w ? e[w.r] : 0); put(A.steel, a ? [0xc4ccd6, 0x8fb4dc, 0xe0b457][a.r] : 0x9a8f80, 0); }
   equip(it) { const i = this.bag.indexOf(it); if (i < 0) return; const old = this.eq[it.k]; this.eq[it.k] = it; if (old) this.bag[i] = old; else this.bag.splice(i, 1); this.calc(); }
   unequip(k) { if (!this.eq[k] || this.bag.length >= BAG_SIZE) return false; this.bag.push(this.eq[k]); this.eq[k] = null; this.calc(); return true; }
-  home(at = START) { this.pos.set(at.x, 0, at.z); this.yaw = Math.PI; input.yaw = Math.PI; input.pitch = 0.36; this.hp = this.maxHp; this.mp = this.maxMp; this.dead = false; this.inv = 0; this.combo = 0; this.buffer = null; this.speed = 0; this.sinceHit = 9; for (const c of Object.values(this.cds)) c.left = 0; this.set('move'); this.actor.play('Idle', { fade: 0 }); this.actor.root.rotation.y = this.yaw; }
-  place(at, yaw) { this.pos.set(at.x, heightAt(at.x, at.z), at.z); this.yaw = yaw; input.yaw = yaw; this.actor.root.rotation.y = yaw; this.speed = 0; this.set('move'); }
+  home(at = START) { this.pos.set(at.x, 0, at.z); this.yaw = Math.PI; input.yaw = Math.PI; input.pitch = 0.36; this.hp = this.maxHp; this.mp = this.maxMp; this.dead = false; this.inv = 0; this.combo = 0; this.buffer = null; this.speed = 0; this.storm = 0; this.sinceHit = 9; for (const c of Object.values(this.cds)) c.left = 0; this.set('move'); this.actor.play('Idle', { fade: 0 }); this.actor.root.rotation.y = this.yaw; }
+  place(at, yaw) { this.pos.set(at.x, heightAt(at.x, at.z), at.z); this.yaw = yaw; input.yaw = yaw; this.actor.root.rotation.y = yaw; this.speed = 0; this.storm = 0; this.set('move'); }
   set(s) { this.state = s; this.t = 0; this.fired = 0; }
   aim(r = 6) { // 가까운 적을 자동 조준, 없으면 이동(또는 시점) 방향
     let best = null, bs = 1e9; const mv = moveVec(), want = mv ? Math.atan2(mv.x, mv.z) : this.yaw; for (const e of this.g.targets()) { const d = dist2(this.pos, e.pos) - e.r; if (d > r) continue; const s = d + Math.abs(angDiff(want, Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z))) * 1.6; if (s < bs) { bs = s; best = e; } }
@@ -39,14 +45,20 @@ export class Player {
   fire(o) { this.g.shoot({ x: this.pos.x + Math.sin(this.yaw) * 0.8, y: this.pos.y + 1.1, z: this.pos.z + Math.cos(this.yaw) * 0.8, yaw: this.yaw, friendly: true, hit: new Set(), ...o }); }
   spot(r) { const t = this.aim(r); return t ? { x: t.pos.x, z: t.pos.z } : { x: this.pos.x + Math.sin(this.yaw) * 7, z: this.pos.z + Math.cos(this.yaw) * 7 }; }
   areaHit(x, z, r, mult, heavy) { let n = 0; for (const e of this.g.targets()) if (Math.hypot(e.pos.x - x, e.pos.z - z) < r + e.r) { this.damage(e, mult, heavy); n++; } return n; }
-  special(k) { // 궁수와 마법사의 기술
-    const s = this.sk[k], C = this.cls; this.set('cast');
+  special(k) { // 궁수와 마법사의 기술, 모든 직업의 궁극기
+    const s = this.sk[k], C = this.cls; this.set('cast'); if (k === 'ult') return this.ultimate(s);
     if (C === 'ranger' && k === 'spin') { const t = this.spot(15); this.actor.play('2H_Ranged_Shoot', { once: true, restart: true, speed: 1.6 }); sfx('shot'); area(t.x, t.z, s.radius, 0xa8e07a, 1.9); for (let i = 0; i < 6; i++) falling(t.x, t.z, 0xd8f0a0, 0.01, 0.4 + i * 0.25, () => { for (let j = 0; j < 5; j++) { const a = rand(6.28), q = rand(s.radius); falling(t.x + Math.sin(a) * q, t.z + Math.cos(a) * q, 0xe8f5b8, 0.14, 0.16); } this.areaHit(t.x, t.z, s.radius, s.mult); }); }
     if (C === 'ranger' && k === 'wave') { this.aim(20); this.actor.play('2H_Ranged_Shoot', { once: true, restart: true, speed: 1.5 }); sfx('wave'); this.fire({ kind: 'bolt', big: true, pierce: true, speed: 32, life: s.range / 32, mult: s.mult, size: 1.1, heavy: true }); burst(this.pos.x, this.pos.y + 1.1, this.pos.z, 0xa8e07a, 14, { speed: 5 }); }
     if (C === 'mage' && k === 'spin') { this.actor.play('Spellcast_Raise', { once: true, restart: true, speed: 2.4 }); sfx('boom'); this.g.shake(0.35); this.inv = Math.max(this.inv, 0.35); const { x, z } = this.pos; ring(x, z, s.radius, 0xffa53a, 0.45); ring(x, z, s.radius * 0.7, 0xffd977, 0.35, 0.8); burst(x, this.pos.y + 0.6, z, 0xff8a2b, 36, { speed: 9, size: 0.16 }); this.areaHit(x, z, s.radius, s.mult, true); }
     if (C === 'mage' && k === 'wave') { const t = this.spot(14); this.actor.play('Spellcast_Raise', { once: true, restart: true, speed: 1.8 }); sfx('cast'); area(t.x, t.z, s.radius, 0xffa53a, 0.75); falling(t.x, t.z, 0xff9a3a, 0.95, 0.75, () => { sfx('boom'); this.g.shake(0.5); ring(t.x, t.z, s.radius + 1, 0xffa53a, 0.5); burst(t.x, 0.6, t.z, 0xff8a2b, 40, { speed: 10, size: 0.2 }); this.areaHit(t.x, t.z, s.radius, s.mult, true); }); }
   }
-  skill(k) { const s = this.sk[k]; if (this.cds[k].left > 0) return; if (this.mp < s.mp) { toast('마나가 부족합니다'); this.buffer = null; return; } this.mp -= s.mp; this.cds[k].left = s.cd; this.combo = 0; if (this.cls !== 'warrior') return this.special(k); this.aim(k === 'wave' ? 16 : 5); this.set(k); if (k === 'spin') { this.actor.play('2H_Melee_Attack_Spinning', { speed: 1.9, restart: true, fade: 0.08 }); sfx('spin'); } else this.actor.play('1H_Melee_Attack_Slice_Horizontal', { once: true, restart: true, speed: 1.6, fade: 0.07 }); }
+  ultimate(s) {
+    const m = s.mult * (1 + this.bonus('ult')), C = this.cls; this.inv = Math.max(this.inv, 0.8); this.g.shake(0.3); pillar(this.pos.x, this.pos.z, 0xffe6a0, 1.3, 0.8); banner(s.name, '', 900);
+    if (C === 'warrior') { const t = this.spot(11); this.actor.play('2H_Melee_Attack_Chop', { once: true, restart: true, speed: 1.3 }); sfx('cast'); area(t.x, t.z, s.radius, 0xffe08a, 0.6); falling(t.x, t.z, 0xfff0b8, 1.5, 0.6, () => { sfx('boom'); this.g.shake(0.8); this.g.hitStop(0.09); ring(t.x, t.z, s.radius + 2, 0xffe08a, 0.6); burst(t.x, 0.6, t.z, 0xffe08a, 60, { speed: 12, size: 0.2 }); pillar(t.x, t.z, 0xffe08a, 3, 0.6); this.areaHit(t.x, t.z, s.radius, m, true); }); }
+    if (C === 'ranger') { this.aim(18); this.storm = s.shots; this.stormT = 0.1; this.stormM = m; this.actor.play('2H_Ranged_Shoot', { once: true, restart: true, speed: 1.2 }); sfx('wave'); }
+    if (C === 'mage') { const t = this.spot(15); this.actor.play('Spellcast_Raise', { once: true, restart: true, speed: 1.6 }); sfx('cast'); area(t.x, t.z, s.radius, 0xffa53a, 2.8); for (let i = 0; i < 11; i++) { const a = rand(6.28), q = i % 3 ? rand(s.radius - 2) : 0, x = t.x + Math.sin(a) * q, z = t.z + Math.cos(a) * q; falling(x, z, 0xff9a3a, 0.42, 0.6 + i * 0.2, () => { sfx('boom'); this.g.shake(0.35); ring(x, z, 3.4, 0xffa53a, 0.35); burst(x, 0.5, z, 0xff8a2b, 14, { speed: 8, size: 0.17 }); this.areaHit(x, z, 3.2, m, true); }); } }
+  }
+  skill(k) { const s = this.sk[k]; if (this.cds[k].left > 0 || (k === 'ult' && this.lv < PLAYER.ultLevel)) return; if (this.mp < s.mp) { toast('마나가 부족합니다'); this.buffer = null; return; } this.mp -= s.mp; this.cds[k].left = this.cds[k].max; this.combo = 0; if (this.cls !== 'warrior' || k === 'ult') return this.special(k); this.aim(k === 'wave' ? 16 : 5); this.set(k); if (k === 'spin') { this.actor.play('2H_Melee_Attack_Spinning', { speed: 1.9, restart: true, fade: 0.08 }); sfx('spin'); } else this.actor.play('1H_Melee_Attack_Slice_Horizontal', { once: true, restart: true, speed: 1.6, fade: 0.07 }); }
   potion() { if (this.cds.potion.left > 0) return; if (!this.potions) return toast('물약이 없습니다. 마을 치유사에게 채울 수 있습니다'); if (this.hp >= this.maxHp) return toast('체력이 가득합니다'); this.potions--; this.cds.potion.left = 4; this.heal(this.maxHp * PLAYER.potionHeal); }
   heal(n) { this.hp = Math.min(this.maxHp, this.hp + n); number(this.pos, this.pos.y + 2.4, '+' + Math.round(n), '#8df08a', true); sfx('heal'); burst(this.pos.x, this.pos.y + 1, this.pos.z, 0x8df08a, 14, { grav: -2, speed: 1.5, life: 0.9 }); }
   strike(range, arc, mult, heavy) {
@@ -57,15 +69,16 @@ export class Player {
     if (this.dead || this.inv > 0) { if (!this.dead && this.state === 'dodge') number(this.pos, this.pos.y + 2.3, '회피', '#a9dcff'); return; } d = Math.max(1, Math.round(d * rand(0.9, 1.1))); this.hp -= d; this.inv = 0.45; this.sinceHit = 0; if (ice) { this.slow = 1.6; burst(this.pos.x, this.pos.y + 1, this.pos.z, 0xbfeaff, 8); } this.actor.hitFlash(0xff3020, 0.14); number(this.pos, this.pos.y + 2.3, d, '#ff6a55', true); sfx('hurt'); this.g.shake(0.25); this.g.hurtFx = 1;
     if (this.hp <= 0) { this.hp = 0; this.dead = true; this.set('dead'); this.actor.play('Death_A', { once: true }); this.g.died(); } else if (this.state === 'move' && this.speed < 1) { this.actor.play('Hit_A', { once: true, restart: true, speed: 1.6 }); this.set('hit'); }
   }
-  gain(n) { if (this.lv >= PLAYER.maxLevel) return; this.exp += n; let up = false; while (this.exp >= this.need && this.lv < PLAYER.maxLevel) { this.exp -= this.need; this.lv++; this.calc(); up = true; } if (this.lv >= PLAYER.maxLevel) this.exp = 0; if (up) { this.hp = this.maxHp; this.mp = this.maxMp; banner('레벨 ' + this.lv, `체력 ${this.maxHp} · 공격력 ${Math.round(this.atk)}`, 2000); sfx('level'); pillar(this.pos.x, this.pos.z, 0xffd977, 1.1, 1.1); ring(this.pos.x, this.pos.z, 4, 0xffd977, 0.8); } }
+  gain(n) { if (this.lv >= PLAYER.maxLevel) return; this.exp += n; let up = false; while (this.exp >= this.need && this.lv < PLAYER.maxLevel) { this.exp -= this.need; this.lv++; this.calc(); up = true; } if (this.lv >= PLAYER.maxLevel) this.exp = 0; if (up) { this.hp = this.maxHp; this.mp = this.maxMp; this.g.fresh = true; const u = PLAYER.ultLevel, n = this.lv >= u && !this.g.st.ult; if (n) this.g.st.ult = 1; banner('레벨 ' + this.lv, n ? `궁극기 '${this.sk.ult.name}' 해금! (3번 칸)` : `체력 ${this.maxHp} · 공격력 ${Math.round(this.atk)}${this.points ? ' · 특성 포인트 ' + this.points : ''}`, n ? 3500 : 2000); sfx('level'); pillar(this.pos.x, this.pos.z, 0xffd977, 1.1, 1.1); ring(this.pos.x, this.pos.z, 4, 0xffd977, 0.8); } }
   update(dt) {
     const A = this.actor, P = input.pressed; this.t += dt; this.inv -= dt; this.sinceHit += dt; for (const c of Object.values(this.cds)) c.left = Math.max(0, c.left - dt);
-    if (this.dead) { A.update(dt); return; } this.mp = Math.min(this.maxMp, this.mp + PLAYER.mpRegen * this.C.mp * dt); this.slow = Math.max(0, (this.slow || 0) - dt);
+    if (this.dead) { A.update(dt); return; } this.mp = Math.min(this.maxMp, this.mp + PLAYER.mpRegen * this.C.mp * (1 + this.bonus('regen')) * dt);
+    if (this.storm > 0 && (this.stormT -= dt) <= 0) { this.stormT = 0.13; this.storm--; const l = this.g.targets().filter((e) => dist2(e.pos, this.pos) < 20), e = l[Math.floor(rand(l.length))]; sfx('shot'); this.fire({ kind: 'bolt', yaw: e ? Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z) : this.yaw + rand(-0.5, 0.5), speed: 30, life: 0.75, mult: this.stormM, size: 0.8, pierce: true }); } this.slow = Math.max(0, (this.slow || 0) - dt);
     const camp = Math.min(Math.hypot(this.pos.x - VILLAGE.x, this.pos.z - VILLAGE.z), Math.hypot(this.pos.x - SNOW.camp.x, this.pos.z - SNOW.camp.z)); if (camp < 18 && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * (camp < 5 ? 0.2 : 0.05) * dt);
-    for (const k of ['spin', 'wave', 'attack', 'dodge']) if (P.has(k)) { this.buffer = k; this.bt = 0.35; } if (P.has('potion')) this.potion(); if (this.buffer && (this.bt -= dt) < 0) this.buffer = null;
+    for (const k of ['spin', 'wave', 'ult', 'attack', 'dodge']) if (P.has(k)) { this.buffer = k; this.bt = 0.35; } if (P.has('potion')) this.potion(); if (this.buffer && (this.bt -= dt) < 0) this.buffer = null;
     const cancel = (this.state === 'attack' && this.t > COMBO[this.combo].hit + 0.05) || (this.state === 'wave' && this.t > 0.3) || (this.state === 'shoot' && this.fired), free = this.state === 'move' || this.state === 'hit';
     if (this.buffer === 'dodge' && this.state !== 'dodge' && this.cds.dodge.left <= 0) { this.buffer = null; this.dodge(); }
-    else if ((free || cancel) && (this.buffer === 'spin' || this.buffer === 'wave') && this.cds[this.buffer].left <= 0) { const b = this.buffer; this.buffer = null; this.skill(b); }
+    else if ((free || cancel) && ['spin', 'wave', 'ult'].includes(this.buffer) && this.cds[this.buffer].left <= 0) { const b = this.buffer; this.buffer = null; this.skill(b); }
     else if (free && (this.buffer === 'attack' || input.held.has('attack'))) { this.buffer = null; if (this.t > 0.45) this.combo = 0; this.attack(); }
     const mv = moveVec(); let sp = 0;
     if (this.state === 'move' || this.state === 'hit') {

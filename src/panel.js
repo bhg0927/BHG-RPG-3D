@@ -1,7 +1,7 @@
 // 가방 · 대장간 · 의뢰 화면
 import { $, show, toast } from './ui.js';
 import { SLOTS, RARITY, STAT, pct, stats, score, price, upCost, BAG_SIZE, MAX_UP, POTION_PRICE } from './items.js';
-import { SIDE, STAGES, PLAYER } from './data.js';
+import { SIDE, STAGES, PLAYER, TALENTS, TALENT_MAX, TRIAL } from './data.js';
 import { sfx } from './audio.js';
 // 무기 이름은 현재 직업의 무기로 바꿔 보여 준다
 const nm = (it) => it.n.replace('장검', panel.G.player.C.weapon);
@@ -12,6 +12,7 @@ export const panel = { G: null, tab: 'bag', shop: false, sel: null,
     $('#bag').addEventListener('click', (e) => {
       const b = e.target.closest('[data-do]'); if (!b || b.disabled) return; const p = G.player, it = this.sel, [act, arg] = b.dataset.do.split(':'); sfx('ui');
       if (act === 'pick') this.sel = p.bag.find((x) => x.id == arg) || Object.values(p.eq).find((x) => x?.id == arg);
+      if (act === 'learn' && p.learn(arg)) sfx('quest'); if (act === 'reset') { p.setTalents({}); p.calc(); toast('특성을 초기화했습니다'); }
       if (act === 'equip') p.equip(it); if (act === 'off' && !p.unequip(it.k)) toast('가방이 가득 찼습니다');
       if (act === 'sell') { p.gold += price(it); p.bag.splice(p.bag.indexOf(it), 1); this.sel = null; }
       if (act === 'junk') { const eq = p.eq, j = p.bag.filter((x) => x.r === 0 && score(x) <= score(eq[x.k])); p.gold += j.reduce((a, x) => a + price(x), 0); p.bag = p.bag.filter((x) => !j.includes(x)); this.sel = null; toast(j.length ? `${j.length}개를 팔았습니다` : '팔 만한 일반 장비가 없습니다'); }
@@ -22,9 +23,11 @@ export const panel = { G: null, tab: 'bag', shop: false, sel: null,
   },
   open(tab, shop) { this.tab = tab; this.shop = shop; this.sel = null; this.draw(); },
   draw() {
-    const p = this.G.player, st = this.G.st; $('#gold').textContent = `🪙 ${p.gold}`; for (const b of document.querySelectorAll('#bag [data-tab]')) b.classList.toggle('on', b.dataset.tab === this.tab); $('[data-tab=bag]').textContent = this.shop ? '대장간' : '가방'; show('#tabBag', this.tab === 'bag'); show('#tabQuest', this.tab === 'quest');
+    const p = this.G.player, st = this.G.st; $('#gold').textContent = `🪙 ${p.gold}`; for (const b of document.querySelectorAll('#bag [data-tab]')) b.classList.toggle('on', b.dataset.tab === this.tab); $('[data-tab=bag]').textContent = this.shop ? '대장간' : '가방'; show('#tabBag', this.tab === 'bag'); show('#tabQuest', this.tab !== 'bag'); $('[data-tab=talent]').textContent = '특성' + (p.points ? ` (${p.points})` : '');
+    if (this.tab === 'talent') { const u = p.sk.ult, pc = (x) => Math.round(x * 100) + '%'; $('#tabQuest').innerHTML = `<div class="tal"><i>${u.icon}</i><p><b>궁극기 · ${u.name}</b>${p.lv < PLAYER.ultLevel ? `레벨 ${PLAYER.ultLevel}에 해금됩니다` : `3번 칸으로 사용 · 마나 ${u.mp} · 재사용 ${Math.round(p.cds.ult.max)}초`}</p></div>` + Object.entries(TALENTS).map(([k, t]) => `<div class="tal"><i>${t.icon}</i><p><b>${t.name} ${p.tal[k]}/${TALENT_MAX}</b>${t.text} +${pc(p.bonus(k))}${p.tal[k] < TALENT_MAX ? ` → +${pc((p.tal[k] + 1) * t.v)}` : ''}</p><button data-do="learn:${k}" aria-label="${t.name} 올리기" ${p.points && p.tal[k] < TALENT_MAX ? '' : 'disabled'}>＋</button></div>`).join('') + `<p class="note">남은 포인트 ${p.points} · 레벨이 오를 때마다 1점을 얻습니다 <button data-do="reset">초기화 (무료)</button></p>`; return; }
     if (this.tab === 'quest') {
       const q = STAGES[st.stage]; let h = `<div><h3>${q.title}</h3>${q.text}</div>`; for (const s of SIDE) { const x = st.side[s.id]; if (x) h += `<div class="${x.d ? 'fin' : ''}"><h3>${s.title}</h3>${x.d ? '완료' : x.n >= s.need ? '완료됨 · 의뢰인에게 돌아가기' : `${s.text} (${x.n}/${s.need})`}</div>`; }
+      if (st.stage >= TRIAL.unlock) h += `<div><h3>시련의 제단</h3>${st.best ? `최고 기록 ${st.best}단계` : '마을 북문 밖 제단에서 도전할 수 있습니다'}</div>`;
       if (!Object.keys(st.side).length) h += '<div>마을 사람들과 이야기하면 의뢰를 받을 수 있습니다.</div>'; $('#tabQuest').innerHTML = h; return;
     }
     const sel = this.sel, col = (it) => RARITY[it.r].color;

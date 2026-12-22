@@ -13,11 +13,14 @@
 | 공격 (누르고 있으면 연속) | 좌클릭 / J | 큰 버튼 |
 | 회피 | Space | 💨 |
 | 기술 (직업마다 다름) | 1 / 2 | 작은 버튼 2개 |
-| 가방 / 의뢰 | I / Q | 🎒 |
+| 궁극기 (레벨 5부터) | 3 | 금색 테두리 버튼 |
+| 가방 / 특성 / 의뢰 | I / T / Q | 🎒 |
 | 물약 / 대화 | R / F | 🧪 / 화면 버튼 |
 | 확대·축소 / 일시 정지 | 휠 / Esc, P | - / Ⅱ |
 
-직업은 마을 모닥불에서 바꿀 수 있고, 시점 거리와 소리는 일시 정지 화면에서 조절합니다.
+직업은 마을 모닥불에서 바꿀 수 있습니다. 화질, 음량, 시점 감도와 거리는 일시 정지 화면에서 조절합니다. 느리면 화질을 '낮음'으로 바꾸세요.
+
+첫 보스를 쓰러뜨리고 촌장에게 알리면 마을 북문 밖 **시련의 제단**에서 끝없이 강해지는 적에 도전할 수 있습니다.
 
 진행 상황은 브라우저에 자동 저장됩니다. 다른 기기나 브라우저와는 공유되지 않습니다.
 
@@ -31,15 +34,17 @@ npm run build
 
 | 파일 | 내용 |
 |---|---|
-| `src/data.js` | **능력치, 난이도, 직업, 몬스터 배치, 의뢰, 대사** |
+| `src/data.js` | **능력치, 난이도, 직업, 특성, 몬스터 배치, 의뢰, 대사** |
 | `src/items.js` | **장비 능력치, 등급 확률, 가격** |
 | `src/player.js` / `src/enemy.js` | 주인공 / 몬스터·보스 동작 |
 | `src/world.js` / `src/dungeon.js` / `src/snow.js` | 마을·들판 / 납골당 / 서리 고개 |
-| `src/panel.js` / `src/music.js` | 가방·대장간·의뢰 화면 / 배경음악 |
+| `src/trial.js` | 시련의 제단 (단계별 적 구성, 보상) |
+| `src/panel.js` / `src/options.js` | 가방·대장간·특성·의뢰 화면 / 설정 |
+| `src/music.js` / `src/audio.js` | 배경음악 / 효과음 |
 | `src/characters.js` / `src/props.js` | 캐릭터 / 건물·소품 모델 |
 | `src/main.js` | 게임 진행, 카메라, 저장 |
 
-`npm test`는 봇이 들판, 납골당, 서리 고개, 새 몬스터를 차례로 플레이하는 자동 테스트입니다. (Playwright 필요)
+`npm test`는 봇이 들판, 납골당, 서리 고개, 새 몬스터, 시련의 제단을 차례로 플레이하는 자동 테스트입니다. (Playwright 필요)
 
 ## 에셋
 - 해골 모델·애니메이션: [KayKit Skeletons](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0), Kay Lousberg, CC0 (`assets/LICENSE-KayKit.txt`)

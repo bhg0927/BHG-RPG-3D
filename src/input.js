@@ -1,9 +1,9 @@
 import { clamp } from './util.js';
 export const isTouch = matchMedia('(pointer: coarse)').matches || /[?&]touch/.test(location.search);
-export const input = { keys: new Set(), pressed: new Set(), held: new Set(), jx: 0, jy: 0, yaw: Math.PI, pitch: 0.36, dist: 10.8, enabled: false, onPause: null, onBag: null };
-const MAP = { Space: 'dodge', Digit1: 'spin', Digit2: 'wave', KeyR: 'potion', KeyF: 'talk', KeyJ: 'attack', KeyK: 'spin', KeyL: 'wave' };
+export const input = { keys: new Set(), pressed: new Set(), held: new Set(), jx: 0, jy: 0, yaw: Math.PI, pitch: 0.36, dist: 10.8, sens: 1, enabled: false, onPause: null, onBag: null };
+const MAP = { Space: 'dodge', Digit1: 'spin', Digit2: 'wave', Digit3: 'ult', KeyR: 'potion', KeyF: 'talk', KeyJ: 'attack', KeyK: 'spin', KeyL: 'wave' };
 const view = document.getElementById('view'), stick = document.getElementById('stick'), knob = stick.firstElementChild;
-const look = (dx, dy, k) => { input.yaw -= dx * k; input.pitch = clamp(input.pitch + dy * k, -0.05, 1.25); };
+const look = (dx, dy, k) => { k *= input.sens; input.yaw -= dx * k; input.pitch = clamp(input.pitch + dy * k, -0.05, 1.25); };
 export const clearInput = () => { input.keys.clear(); input.held.clear(); input.pressed.clear(); ptr.clear(); moveId = null; setStick(0, 0); };
 const setStick = (x, y) => { input.jx = x; input.jy = y; knob.style.transform = `translate(${x * 42}px,${y * 42}px)`; };
 const ptr = new Map(); let moveId = null, ox = 0, oy = 0;
@@ -11,7 +11,7 @@ const ptr = new Map(); let moveId = null, ox = 0, oy = 0;
 addEventListener('keydown', (e) => {
   if (!input.enabled) return;
   if (e.code === 'Escape' || e.code === 'KeyP') { input.onPause?.(); return; }
-  if (['KeyI', 'KeyB', 'Tab', 'KeyQ'].includes(e.code)) { e.preventDefault(); if (!e.repeat) input.onBag?.(e.code === 'KeyQ' ? 'quest' : 'bag'); return; }
+  if (['KeyI', 'KeyB', 'Tab', 'KeyQ', 'KeyT'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); /* 같은 입력이 '닫기'로도 처리되지 않게 */ if (!e.repeat) input.onBag?.({ KeyQ: 'quest', KeyT: 'talent' }[e.code] || 'bag'); return; }
   if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
   input.keys.add(e.code); const a = MAP[e.code]; if (a && !e.repeat) { input.pressed.add(a); input.held.add(a); }
 });

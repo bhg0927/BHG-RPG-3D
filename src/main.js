@@ -4,16 +4,18 @@ import { loadCharacters, makeHuman } from './characters.js';
 import { buildWorld, collide, heightAt, insideBuilding } from './world.js';
 import { Player } from './player.js';
 import { Enemy, Boss, projectile } from './enemy.js';
-import { CAMPS, RESPAWN, ARENA, STAGES, TALK, PLAYER, SIDE, CLASSES, STORY, SNOW, SEALS, SNOW_CAMPS, CART, CRYPT, CHESTS, HERBS } from './data.js';
+import { CAMPS, RESPAWN, ARENA, STAGES, TALK, PLAYER, SIDE, CLASSES, STORY, SNOW, SEALS, SNOW_CAMPS, CART, CRYPT, CHESTS, HERBS, TRIAL, ALTAR, inTrial } from './data.js';
 import { Dungeon, makeChest, inDungeon, D_START, D_EXIT, D_SPRING, D_PORTAL, CRYPT_ARENA } from './dungeon.js';
 import { roll, score, RARITY, BAG_SIZE } from './items.js';
 import { panel } from './panel.js';
+import { Trial } from './trial.js';
+import { initOptions, opt } from './options.js';
 import { music } from './music.js';
 import { inSnow } from './snow.js';
 import { input, clearInput, lock, unlock as unlockPointer, isTouch } from './input.js';
 import { initFx, updateFx, burst, pillar, ring, clearFx } from './fx.js';
 import { $, show, hud, overlay, minimap, banner, toast, number, skillIcons, resizeUi, clearNumbers } from './ui.js';
-import { audio, sfx, unlock as unlockAudio } from './audio.js';
+import { sfx, unlock as unlockAudio } from './audio.js';
 import { dist2, damp, rand, turnTo } from './util.js';
 
 const KEY = 'bhg-rpg-3d-save', NPC = [
@@ -32,7 +34,7 @@ const G = {
     this.r = r; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; this.pr = Math.min(devicePixelRatio, isTouch ? 1.5 : 2);
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(55, 1, 0.1, 320); this.resize(); addEventListener('resize', () => this.resize());
     await loadProps(); await loadCharacters((k) => { $('#load i').style.transform = `scaleX(${k * 0.8})`; }); await new Promise((f) => setTimeout(f, 20));
-    this.world = buildWorld(this.scene, isTouch); this.dun = new Dungeon(this.scene); this.makeThings(); initFx(this.scene); this.player = new Player(this);
+    this.world = buildWorld(this.scene, isTouch); this.dun = new Dungeon(this.scene); this.trial = new Trial(this.scene); this.makeThings(); initFx(this.scene); this.player = new Player(this);
     for (const n of NPC) { const a = makeHuman(n.look); a.root.position.set(n.x, heightAt(n.x, n.z), n.z); a.play('Idle'); a.root.rotation.y = n.id === 'guard' ? Math.PI : n.id === 'scout' ? 2.6 : Math.atan2(-n.x, 45 - n.z); this.scene.add(a.root); this.npcs.push({ ...n, y: a.root.position.y, actor: a, base: a.root.rotation.y }); }
     this.spawnAll(); this.bind(); this.title(); $('#load').remove(); requestAnimationFrame((t) => { this.prev = t; this.loop(t); });
   },
@@ -50,6 +52,7 @@ const G = {
     T.push({ x: CRYPT.x - 3, z: CRYPT.z, r: 3.2, label: '납골당으로 들어가기', ok: () => true, on: () => (this.st.stage < 5 ? toast('봉인된 문이다. 재의 군주를 쓰러뜨리면 열릴 것 같다') : this.enterDungeon()) }, { ...D_EXIT, r: 2.6, label: '밖으로 나가기', ok: () => true, on: () => this.leaveDungeon() }, { ...D_PORTAL, r: 2.6, label: '마을로 돌아가기', ok: () => this.dun.cleared('boss'), on: () => this.leaveDungeon(true) });
     this.seals = SEALS.map((s, i) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.OctahedronGeometry(1.1), new THREE.MeshStandardMaterial({ color: 0x7fd8ff, emissive: 0x2a8fd0, emissiveIntensity: 1, roughness: 0.15, flatShading: true })), b = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.6, 0.6, 7), new THREE.MeshStandardMaterial({ color: 0x5f7a9f, flatShading: true })); m.scale.y = 1.8; m.position.y = 2.6; b.position.y = 0.3; m.castShadow = b.castShadow = true; g.add(m, b); g.position.set(s.x, heightAt(s.x, s.z), s.z); S.add(g); T.push({ ...s, r: 3, label: '서리 봉인 부수기', ok: () => this.st.stage === 10 && !(this.st.seals || []).includes(i), on: () => this.breakSeal(i) }); return { g, m, i }; });
     T.push({ ...CART, r: 3.6, label: '서리 고개로 떠나기', ok: () => this.st.stage >= 8, on: () => this.travel(() => { this.cleanup(); this.player.place(SNOW.start, Math.PI); if (this.st.stage === 8) this.st.stage = 9; banner('서리 고개', '권장 레벨 9'); this.save(); }) }, { ...SNOW.cart, r: 3.6, label: '새벽 마을로 돌아가기', ok: () => true, on: () => this.leaveDungeon(true) });
+    const G = this; T.push({ ...ALTAR, r: 3.2, get label() { return '시련의 제단' + (G.st.best ? ` · 최고 ${G.st.best}단계` : ''); }, ok: () => true, on: () => (this.st.stage < TRIAL.unlock ? toast('아직 잠들어 있다. 재의 군주를 쓰러뜨리면 깨어날 것 같다') : this.enterTrial()) }, { ...TRIAL.exit, r: 2.6, label: '시련을 마치고 돌아가기', ok: () => true, on: () => this.leaveDungeon(true) });
     T.push({ x: 0, z: 50, r: 2.6, label: '모닥불에서 직업 바꾸기', ok: () => true, on: () => { const old = this.player.cls; this.player.place({ x: 0, z: 45 }, Math.PI); this.pickClass(old, () => { this.enter('play'); lock(); this.save(); if (this.player.cls !== old) banner(this.player.C.name, '장비와 레벨은 그대로 유지됩니다', 2000); }); } });
     T.push({ ...D_SPRING, r: 3.4, label: '샘물 마시기', ok: () => this.player.hp < this.player.maxHp || this.player.potions < PLAYER.potions, on: () => { const p = this.player; p.heal(p.maxHp); p.mp = p.maxMp; p.potions = Math.max(p.potions, PLAYER.potions); } });
   },
@@ -64,6 +67,9 @@ const G = {
   travel(fn) { this.enter('fade'); $('#fade').classList.add('on'); setTimeout(() => { fn(); this.tgt = null; this.enter('play'); lock(); setTimeout(() => $('#fade').classList.remove('on'), 120); }, 320); },
   get dunLv() { return Math.min(14, Math.max(6, this.player.lv)); },
   enterDungeon() { this.save(); this.travel(() => { this.cleanup(); this.dun.reset(); this.guardian.scaleTo(this.dunLv); this.guardian.resetPhaseLook(); this.guardian.reset(); this.player.place(D_START, Math.PI); if (this.st.stage === 5) this.st.stage = 6; banner('잊힌 납골당', `권장 레벨 6 · 현재 적 레벨 ${this.dunLv}`); }); },
+  enterTrial() { this.save(); this.travel(() => { this.cleanup(); this.player.place(TRIAL.start, Math.PI); this.trial.start(this); }); },
+  // 자동은 느릴 때 해상도, 그다음 그림자와 풀을 줄인다
+  setQuality(q) { this.pr = q === 'low' ? Math.min(devicePixelRatio, 1) * 0.85 : Math.min(devicePixelRatio, isTouch && q === 'auto' ? 1.5 : 2); this.world.low(q === 'low'); this.acc = this.cnt = 0; this.resize(); },
   leaveDungeon(town) { this.travel(() => { this.cleanup(); this.player.place(town ? { x: 0, z: 45 } : { x: CRYPT.x - 6, z: CRYPT.z }, town ? 0 : -Math.PI / 2); banner(town ? '새벽 마을' : '동쪽 언덕'); this.save(); }); },
   spawnTemp(kind, x, z, quick) { const e = new Enemy(this, kind, this.under ? this.dunLv : this.cold ? 9 : 3, { x, z }, this.cold); e.temp = true; e.spawn(true); if (!quick) { e.pos.set(x, heightAt(x, z), z); } this.enemies.push(e); burst(x, 0.4, z, 0x9a86c0, 8); return e; },
   onRoom(r) { this.shake(0.2); sfx('boom'); if (!r.boss) banner(r.name, '모든 적을 쓰러뜨리면 문이 열립니다', 1900); },
@@ -78,38 +84,37 @@ const G = {
   closeBag() { if (this.mode === 'bag') { this.enter('play'); lock(); this.save(); } },
   bind() {
     $('#new').onclick = () => { if (this.read() && !this.sure) { this.sure = true; $('#new').textContent = '기존 저장을 지우고 시작'; return; } this.pickClass('warrior', () => { this.st = { stage: 0, kills: 0, side: {}, chests: [], seals: [] }; this.player.load({ cls: this.pick }); this.begin(); this.save(); this.story(STORY.intro, () => banner('새벽 마을', '촌장 에단과 이야기해 보세요')); }); };
-    $('#cont').onclick = () => { const s = this.read() || {}; this.st = { stage: Math.min(s.stage || 0, STAGES.length - 1), kills: s.kills || 0, side: s.side || {}, chests: s.chests || [], seals: s.seals || [] }; this.player.load(s); this.begin(); banner('새벽 마을', '다시 돌아오셨군요'); };
+    $('#cont').onclick = () => { const s = this.read() || {}; this.st = { stage: Math.min(s.stage || 0, STAGES.length - 1), kills: s.kills || 0, side: s.side || {}, chests: s.chests || [], seals: s.seals || [], best: s.best || 0, ult: s.ult || 0 }; this.player.load(s); this.begin(); banner('새벽 마을', '다시 돌아오셨군요'); };
     $('#menuBtn').onclick = () => this.pause(); $('#resume').onclick = () => { this.enter('play'); lock(); }; $('#quit').onclick = () => { this.save(); this.title(); };
-    $('#snd').onclick = () => { audio.on = !audio.on; $('#snd').textContent = audio.on ? '효과음 켜짐' : '효과음 꺼짐'; sfx('ui'); };
-    $('#revive').onclick = () => { this.player.exp = Math.floor(this.player.exp * 0.8); this.player.potions = Math.max(this.player.potions, PLAYER.potions); const under = this.under, cold = this.cold; this.cleanup(); if (under) this.dun.retry(); this.player.home(cold ? SNOW.start : under ? (this.dun.checkpoint ? { x: D_SPRING.x + 6, z: D_SPRING.z } : D_START) : undefined); this.enter('play'); lock(); this.save(); };
+    $('#revive').onclick = () => { if (!this.trial.on) this.player.exp = Math.floor(this.player.exp * 0.8); this.player.potions = Math.max(this.player.potions, PLAYER.potions); const under = this.under, cold = this.cold; this.cleanup(); if (under) this.dun.retry(); this.player.home(cold ? SNOW.start : under ? (this.dun.checkpoint ? { x: D_SPRING.x + 6, z: D_SPRING.z } : D_START) : undefined); this.enter('play'); lock(); this.save(); };
     $('#dialog').onclick = () => this.nextLine(); $('#talk').onclick = () => input.pressed.add('talk'); addEventListener('keydown', (e) => { if (this.mode === 'talk' && !e.repeat && ['KeyF', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); this.nextLine(); } });
-    panel.init(this); $('#cards').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { this.pick = b.dataset.c; sfx('ui'); this.drawCls(); } }; $('#clsOk').onclick = () => { sfx('quest'); this.clsDone(); }; $('#story').onclick = (e) => { if (e.target.id === 'skip') this.pages = []; this.page(); }; $('#bgm').onclick = () => { music.on = !music.on; $('#bgm').textContent = music.on ? '배경음악 켜짐' : '배경음악 꺼짐'; };
+    panel.init(this); $('#cards').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { this.pick = b.dataset.c; sfx('ui'); this.drawCls(); } }; $('#clsOk').onclick = () => { sfx('quest'); this.clsDone(); }; $('#story').onclick = (e) => { if (e.target.id === 'skip') this.pages = []; this.page(); };
     addEventListener('keydown', (e) => { if (this.mode === 'story' && !e.repeat && ['Space', 'Enter', 'KeyF'].includes(e.code)) { e.preventDefault(); this.page(); } });
-    input.onBag = (t) => this.openBag(t); $('#bagBtn').onclick = () => this.openBag(); addEventListener('keydown', (e) => { if (this.mode === 'bag' && !e.repeat && ['Escape', 'KeyI', 'KeyB', 'Tab', 'KeyQ'].includes(e.code)) { e.preventDefault(); this.closeBag(); } });
-    const Z = [['가까움', 8.5], ['보통', 10.8], ['멀리', 13.5]]; let z = 1; try { z = Number(localStorage.getItem(KEY + '-zoom') ?? 1); } catch { /* 기본값 사용 */ } const zoom = () => { z = Z[z] ? z : 1; input.dist = Z[z][1]; $('#zoom').textContent = '시점 거리: ' + Z[z][0]; }; zoom(); $('#zoom').onclick = () => { z = (z + 1) % 3; zoom(); try { localStorage.setItem(KEY + '-zoom', z); } catch { /* 저장 불가 환경 */ } sfx('ui'); };
+    input.onBag = (t) => this.openBag(t); $('#bagBtn').onclick = () => this.openBag(); addEventListener('keydown', (e) => { if (this.mode === 'bag' && !e.repeat && ['Escape', 'KeyI', 'KeyB', 'Tab', 'KeyQ', 'KeyT'].includes(e.code)) { e.preventDefault(); this.closeBag(); } });
+    initOptions(this);
     addEventListener('pointerdown', unlockAudio); addEventListener('keydown', unlockAudio); input.onPause = () => this.pause();
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'play') { this.save(); this.pause(); } } });
   },
   read() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } },
-  save() { if (this.mode === 'title') return; const p = this.player; try { localStorage.setItem(KEY, JSON.stringify({ v: 2, cls: p.cls, lv: p.lv, exp: p.exp, potions: p.potions, gold: p.gold, bag: p.bag, eq: p.eq, ...this.st })); } catch { if (!this.warned) { this.warned = true; toast('이 환경에서는 저장되지 않습니다'); } } },
+  save() { if (this.mode === 'title') return; const p = this.player; try { localStorage.setItem(KEY, JSON.stringify({ v: 2, cls: p.cls, lv: p.lv, exp: p.exp, potions: p.potions, gold: p.gold, bag: p.bag, eq: p.eq, tal: p.tal, ...this.st })); } catch { if (!this.warned) { this.warned = true; toast('이 환경에서는 저장되지 않습니다'); } } },
   enter(m) { this.mode = m; input.enabled = m === 'play'; clearInput(); show('#hud', m === 'play' || m === 'dead'); show('#pause', m === 'pause'); show('#title', m === 'title'); show('#dialog', m === 'talk'); show('#bag', m === 'bag'); show('#cls', m === 'cls'); show('#story', m === 'story'); if (m !== 'dead') show('#dead', false); if (m !== 'play') unlockPointer(); },
-  title() { if (this.player.pos.x < -200 || this.player.pos.x > 200) this.player.home(); this.enter('title'); this.sure = false; const s = this.read(); show('#menu', true); show('#cont', !!s); $('#new').textContent = '새로 시작'; if (s) $('#cont').textContent = `이어하기 (레벨 ${s.lv})`; },
+  title() { this.trial.stop(); if (inTrial(this.player.pos) || this.player.pos.x < -200 || this.player.pos.x > 200) this.player.home(); this.enter('title'); this.sure = false; const s = this.read(); show('#menu', true); show('#cont', !!s); $('#new').textContent = '새로 시작'; if (s) $('#cont').textContent = `이어하기 (레벨 ${s.lv})`; },
   begin() { this.cleanup(); this.spawnAll(); this.enter('play'); lock(); this.camPos.set(0, 6, 56); },
   pause() { if (this.mode === 'play') { this.enter('pause'); } },
-  cleanup() { this.shots.forEach((s) => s.mesh.removeFromParent()); this.shots = []; this.drops.forEach((s) => s.mesh.removeFromParent()); this.drops = []; clearFx(); clearNumbers(); this.clearTemp(); for (const b of this.bosses) if (!b.dead) { b.resetPhaseLook(); b.reset(); } },
+  cleanup() { this.trial.stop(); this.shots.forEach((s) => s.mesh.removeFromParent()); this.shots = []; this.drops.forEach((s) => s.mesh.removeFromParent()); this.drops = []; clearFx(); clearNumbers(); this.clearTemp(); for (const b of this.bosses) if (!b.dead) { b.resetPhaseLook(); b.reset(); } },
   targets() { return this.enemies.filter((e) => !e.dead && (!e.boss || e.active)); },
   shake(a) { this.shakeA = Math.max(this.shakeA, a); }, hitStop(t) { this.stop = Math.max(this.stop, t); },
   alert(e) { for (const o of this.enemies) if (o !== e && !o.boss && o.state === 'idle' && dist2(o.pos, e.pos) < 7) o.set('chase'); },
   shoot(o) { o.mesh = projectile(o); this.scene.add(o.mesh); this.shots.push(o); },
   summon(list, A) { list.forEach((k, i) => { const a = i * 2.2 + 0.6, x = A.x + Math.sin(a) * 8, z = A.z + Math.cos(a) * 8; pillar(x, z, 0xb060ff); const e = this.spawnTemp(k, x, z); e.minor = true; e.exp = 6; }); },
   clearTemp() { this.enemies = this.enemies.filter((e) => { if (e.temp) e.dispose(); return !e.temp; }); },
-  killed(e) { this.player.gain(e.exp); if (this.st.stage === 1) { this.st.kills++; if (this.st.kills >= STAGES[1].kills) this.advance(2); } this.checkLevel(); this.sideAdd('kill', e.kind); if (!e.minor) { this.gold(rand(4, 8) * (1 + e.lv * 0.25), e.pos); const r = Math.random(); if (e.kind === 'dragon') { this.gold(60, e.pos); this.dropItem(roll(e.lv + 1, 1), e.pos); } else if (r < 0.16) this.drop(e.pos); else if (r < (e.kind === 'warrior' ? 0.75 : 0.36)) this.dropItem(roll(e.lv), e.pos); } this.save(); },
+  killed(e) { this.player.gain(e.exp); if (this.trial.on) return this.save(); if (this.st.stage === 1) { this.st.kills++; if (this.st.kills >= STAGES[1].kills) this.advance(2); } this.checkLevel(); this.sideAdd('kill', e.kind); if (!e.minor) { this.gold(rand(4, 8) * (1 + e.lv * 0.25), e.pos); const r = Math.random(); if (e.kind === 'dragon') { this.gold(60, e.pos); this.dropItem(roll(e.lv + 1, 1), e.pos); } else if (r < 0.16) this.drop(e.pos); else if (r < (e.kind === 'warrior' ? 0.75 : 0.36)) this.dropItem(roll(e.lv), e.pos); } this.save(); },
   checkLevel() { if (this.st.stage === 2 && this.player.lv >= STAGES[2].level) this.advance(3); },
   advance(n) { this.st.stage = n; sfx('quest'); setTimeout(() => { if (this.mode === 'play') banner(STAGES[n].title, STAGES[n].text); }, 1400); this.checkLevel(); this.save(); },
   bossKilled(b) { this.clearTemp(); this.shots = this.shots.filter((s) => { if (!s.friendly) s.mesh.removeFromParent(); return s.friendly; }); clearFx(); this.shake(1); sfx('boom'); this.stop = 0.25; burst(b.pos.x, 2.5, b.pos.z, 0xd09cff, 90, { speed: 11, size: 0.22, life: 1.3 }); ring(b.pos.x, b.pos.z, 16, 0xffd977, 1.2); b.resetPhaseLook(); this.player.gain(b.exp); this.gold(b.id === 'morben' ? 150 : 200, b.pos);
     if (b.id === 'morben') { if (this.st.stage < 4) { this.st.stage = 4; this.dropItem(roll(6, 2, 'weapon'), { x: b.pos.x, z: b.pos.z + 3 }); } else this.dropItem(roll(this.player.lv, 1), { x: b.pos.x, z: b.pos.z + 3 }); banner('재의 군주를 쓰러뜨렸다', '마을로 돌아가 촌장에게 알리세요', 5000); } else if (b.id === 'queen') { const f = this.st.stage < 12; if (f) this.st.stage = 12; for (let i = 0; i < 2; i++) this.dropItem(roll(12, f && !i ? 2 : 1), { x: b.pos.x - 1.5 + i * 3, z: b.pos.z + 3 }); banner('눈보라가 그쳤다', '마차를 타고 마을로 돌아가세요', 5000); } else { if (this.st.stage < 7) this.st.stage = 7; banner('파수꾼이 멈췄다', '유물 상자를 열고 빛의 문으로 돌아가세요', 5000); } this.save(); },
   drop(p) { const m = new THREE.Group(), a = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshStandardMaterial({ color: 0xe0453a, emissive: 0x901010, roughness: 0.2 })), b = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 8), new THREE.MeshStandardMaterial({ color: 0xe9e1cc })); b.position.y = 0.24; m.add(a, b); m.position.copy(p); m.position.y += 0.6; this.scene.add(m); this.drops.push({ mesh: m, y: m.position.y, t: 0 }); },
-  died() { sfx('bone'); this.enter('dead'); setTimeout(() => { if (this.mode === 'dead') show('#dead', true); }, 1300); },
+  died() { const t = this.trial; $('#dead h2').textContent = t.on ? '시련이 끝났습니다' : '쓰러졌습니다'; $('#dead p').textContent = t.on ? `${t.wave}단계에서 쓰러졌습니다 · 최고 기록 ${this.st.best || 0}단계 · 잃는 것은 없습니다` : '경험치 일부를 잃고, 물약을 채워 다시 일어섭니다'; sfx('bone'); this.enter('dead'); setTimeout(() => { if (this.mode === 'dead') show('#dead', true); }, 1300); },
   talk(n) {
     this.talkTo = n; const p = this.player, st = this.st, q = this.sideFor(n.id); let lines = [...TALK[n.id][n.id === 'elder' ? st.stage : 0]]; this.after = null;
     if (n.id === 'scout' && st.stage === 9) { lines = ['마을에서 온 사람이군요! 여왕 이스라가 얼음 궁정에 틀어박혀 있어요.', '궁정을 감싼 서리 봉인 세 개를 부수면 길이 열려요. 서리에 맞으면 발이 느려지니 조심하세요.']; this.after = () => this.advance(10); }
@@ -121,7 +126,7 @@ const G = {
   },
   nextLine() { if (this.mode !== 'talk') return; sfx('ui'); if (this.lines.length) { $('#dialog p').textContent = this.lines.shift(); return; } this.talkTo.actor.play('Idle'); this.enter('play'); lock(); const f = this.after; this.after = null; f?.(); this.save(); },
   goal() {
-    const s = this.st.stage; if (this.under) return this.dun.next(); if (this.cold) { if (s === 9) return NPC.find((n) => n.id === 'scout'); if (s === 10) { let b = null, d = 1e9; SEALS.forEach((q, i) => { const k = dist2(q, this.player.pos); if (!(this.st.seals || []).includes(i) && k < d) { d = k; b = q; } }); return b; } return s === 11 ? SNOW.arena : SNOW.cart; }
+    const s = this.st.stage; if (this.trial.on) return null; if (this.under) return this.dun.next(); if (this.cold) { if (s === 9) return NPC.find((n) => n.id === 'scout'); if (s === 10) { let b = null, d = 1e9; SEALS.forEach((q, i) => { const k = dist2(q, this.player.pos); if (!(this.st.seals || []).includes(i) && k < d) { d = k; b = q; } }); return b; } return s === 11 ? SNOW.arena : SNOW.cart; }
     if ([0, 4, 7, 12].includes(s)) return NPC[0]; if (s === 3) return ARENA; if (s >= 8 && s <= 11) return CART; if (s === 13) return null; if (s >= 5) return { x: CRYPT.x - 3.6, z: CRYPT.z };
     let b = null, d = 1e9; for (const e of this.enemies) if (!e.dead && !e.boss && e.lv <= this.player.lv + 1) { const k = dist2(e.pos, this.player.pos); if (k < d) { d = k; b = e.pos; } } return b;
   },
@@ -129,7 +134,7 @@ const G = {
   sideText() { return SIDE.filter((q) => this.st.side[q.id] && !this.st.side[q.id].d).map((q) => { const n = this.st.side[q.id].n; return n >= q.need ? `${q.title}: 보고하기` : `${q.text} (${n}/${q.need})`; }).slice(0, 3).join('\n'); },
   step(dt) {
     const p = this.player; this.time += dt; if (this.stop > 0) { this.stop -= dt; dt *= 0.08; } p.update(dt); if (this.mode !== 'play' && this.mode !== 'dead') return;
-    if (this.under) this.dun.update(dt, this.time, this);
+    if (this.under) this.dun.update(dt, this.time, this); this.trial.update(dt, this);
     for (const e of [...this.enemies]) { if (dist2(e.pos, p.pos) > 150) continue; if (!this.enemies.includes(e)) continue; /* 보스 초기화로 이미 제거된 졸개 */ e.update(dt); if (e.dead && !e.boss) { if (e.temp) { if (e.t > 4) { e.dispose(); this.enemies.splice(this.enemies.indexOf(e), 1); } } else if (e.t > (e.def.respawn || RESPAWN) && dist2(e.home, p.pos) > 18) e.spawn(true); } }
     // 서로 겹치지 않게 밀어내기
     const L = this.enemies; for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.dead || dist2(a.pos, p.pos) > 30) continue; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (!b.dead) push(a.pos, b.pos, a.r + b.r, a.boss ? 0 : 0.5, b.boss ? 1 : 0.5); } if (!p.dead && p.state !== 'dodge') push(p.pos, a.pos, 0.4 + a.r, a.boss ? 1 : 0.35, a.boss ? 0 : 0.65); }
@@ -163,11 +168,11 @@ const G = {
   },
   frame(dt, sub = 1) {
     const live = this.mode === 'play' || this.mode === 'dead'; if (live) { for (let i = 0; i < sub; i++) { this.step(dt); updateFx(dt); } } else { this.time += dt; if (this.mode === 'title' || this.mode === 'cls') this.player.actor.update(dt); }
-    if (this.mode !== 'pause') for (const n of this.npcs) if (dist2(n, this.player.pos) < 35) n.actor.update(dt); const cd = this.camera(dt * sub); this.world.update(this.time, dt * sub, this.player.pos, cd); this.dun.draw(dt * sub, this.time, this.player.pos); for (const t of this.things) if (t.field !== undefined) t.mesh.userData.open(!t.ok());
-    const ds = (e) => dist2(e.pos, this.player.pos) < 75; for (const e of this.enemies) if (!e.dead) e.actor.root.visible = ds(e); for (const n of this.npcs) n.actor.root.visible = Math.abs(n.x - this.player.pos.x) < 150; for (const s of this.seals) { s.m.visible = !(this.st.seals || []).includes(s.i); s.m.rotation.y = this.time * 0.6; }
-    skillIcons(this.player); music.want = this.mode === 'story' ? 'crypt' : this.boss.active ? 'boss' : this.under ? 'crypt' : this.cold ? 'snow' : this.mode === 'title' || this.mode === 'cls' || Math.hypot(this.player.pos.x, this.player.pos.z - 50) < 24 ? 'village' : 'field';
+    if (this.mode !== 'pause') for (const n of this.npcs) if (dist2(n, this.player.pos) < 35) n.actor.update(dt); const cd = this.camera(dt * sub); this.world.update(this.time, dt * sub, this.player.pos, cd); this.dun.draw(dt * sub, this.time, this.player.pos); this.trial.draw(this.time, inTrial(this.player.pos)); for (const t of this.things) if (t.field !== undefined) t.mesh.userData.open(!t.ok());
+    const ds = (e) => dist2(e.pos, this.player.pos) < 75; for (const e of this.enemies) if (!e.dead) e.actor.root.visible = ds(e); for (const n of this.npcs) n.actor.root.visible = dist2(n, this.player.pos) < 150; for (const s of this.seals) { s.m.visible = !(this.st.seals || []).includes(s.i); s.m.rotation.y = this.time * 0.6; }
+    skillIcons(this.player); music.want = this.mode === 'story' ? 'crypt' : this.boss.active || (this.trial.on && this.trial.wave % 5 === 0 && this.trial.wave) ? 'boss' : this.under || this.trial.on ? 'crypt' : this.cold ? 'snow' : this.mode === 'title' || this.mode === 'cls' || Math.hypot(this.player.pos.x, this.player.pos.z - 50) < 24 ? 'village' : 'field';
     this.fadeBoss(dt * sub);
-    if (live) { hud(this.player, this.st, this.player.cds, this.boss.active ? this.boss : null, this.sideText()); minimap(this.player.pos, input.yaw, this.enemies, this.npcs, this.goal(), this.dun, this.marks()); } if (this.hurtFx > 0) { this.hurtFx = Math.max(0, this.hurtFx - dt * 2.4); $('#hurt').style.opacity = this.hurtFx * 0.45; }
+    if (live) { hud(this.player, this.st, this.player.cds, this.boss.active ? this.boss : null, this.trial.on ? '' : this.sideText(), this.trial.on ? this.trial : null); minimap(this.player.pos, input.yaw, this.enemies, this.npcs, this.goal(), this.dun, this.marks()); } if (this.hurtFx > 0) { this.hurtFx = Math.max(0, this.hurtFx - dt * 2.4); $('#hurt').style.opacity = this.hurtFx * 0.45; }
     this.cam.updateMatrixWorld(); if (this.mode === 'title' || this.mode === 'cls') overlay(this.cam, dt, [], [], this.player.pos, this.player); else overlay(this.cam, dt, this.enemies, this.npcs, this.player.pos, this.player); this.r.render(this.scene, this.cam);
   },
   // 보스가 카메라와 주인공 사이를 막으면 반투명하게 만든다
@@ -179,7 +184,7 @@ const G = {
   loop(t) {
     requestAnimationFrame((n) => this.loop(n)); if (this.manual) return; const real = Math.min(0.1, (t - this.prev) / 1000); this.prev = t; if (real <= 0) return; const n = Math.max(1, Math.ceil(real / 0.034)); this.frame(real / n, n);
     // 느린 기기에서는 해상도를 자동으로 낮춘다
-    this.acc = (this.acc || 0) + real; this.cnt = (this.cnt || 0) + 1; if (this.acc > 3) { const f = this.cnt / this.acc; if (f < 38 && this.pr > 0.8) { this.pr = Math.max(0.8, this.pr * 0.8); this.resize(); } this.acc = this.cnt = 0; }
+    this.acc = (this.acc || 0) + real; this.cnt = (this.cnt || 0) + 1; if (this.acc > 3) { const f = this.cnt / this.acc; if (opt.q === 'auto' && f < 38) { if (this.pr > 0.8) { this.pr = Math.max(0.8, this.pr * 0.8); this.resize(); } else if (f < 30) this.world.low(true); } this.acc = this.cnt = 0; }
   },
 };
 function push(a, b, r, ka, kb) { const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= r || d < 1e-4) return; const m = (r - d) / d; a.x -= dx * m * ka; a.z -= dz * m * ka; b.x += dx * m * kb; b.z += dz * m * kb; }

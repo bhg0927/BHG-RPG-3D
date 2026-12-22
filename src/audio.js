@@ -1,5 +1,5 @@
 // 효과음은 파일 없이 WebAudio로 합성한다
-let ctx, out, noise; export const audio = { on: true };
+let ctx, out, noise; export const audio = { vol: 1 };
 export const audioContext = () => ctx;
 export function unlock() {
   try {
@@ -18,4 +18,4 @@ const S = {
   squish: () => { tone('sine', 320, 70, 0.22, 0.35); hiss('lowpass', 900, 200, 0.18, 0.4); }, step: () => hiss('lowpass', 420, 160, 0.07, 0.16), fire: () => { tone('sawtooth', 420, 140, 0.18, 0.18); hiss('bandpass', 900, 300, 0.2, 0.4); }, ice: () => [1400, 1900, 2500].forEach((f, i) => tone('triangle', f, f * 0.7, 0.12, 0.2, i * 0.03)),
   level: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.4, 0.4, i * 0.09)), quest: () => [587, 880].forEach((f, i) => tone('triangle', f, f, 0.35, 0.35, i * 0.12)), ui: () => tone('sine', 600, 800, 0.06, 0.25),
 };
-export function sfx(n) { if (ctx && audio.on && !document.hidden) try { S[n](); } catch { /* 소리는 게임 진행에 영향 없음 */ } }
+export function sfx(n) { if (ctx && audio.vol && !document.hidden) try { out.gain.value = 0.35 * audio.vol; S[n](); } catch { /* 소리는 게임 진행에 영향 없음 */ } }
