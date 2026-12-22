@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { makeSkeleton, makeArrow } from './characters.js';
+import { WildActor, WILD, BUSY, dropMark } from './wilds.js';
 import { ENEMIES, BOSS, GUARDIAN, QUEEN, DRAKE, FIRE, SNOW, ARENA, VILLAGE } from './data.js';
 import { collide, heightAt } from './world.js';
 import { dist2, turnTo, rand, clamp } from './util.js';
@@ -14,31 +15,36 @@ export const safeZone = (p) => Math.hypot(p.x - VILLAGE.x, p.z - VILLAGE.z) < 18
 export class Enemy {
   // skin: true = 서리, 'fire' = 잿불
   constructor(g, kind, lv, home, skin = false) {
-    const frost = skin === true, hot = (this.hot = skin === 'fire'); this.frost = frost; this.g = g; this.kind = kind; this.lv = lv; this.home = home; this.def = frost && kind !== 'spirit' ? { ...ENEMIES[kind], name: '서리 ' + ENEMIES[kind].name.split(' ').pop() } : hot ? { ...ENEMIES[kind], name: kind === 'spirit' ? '불꽃 정령' : '잿불 ' + ENEMIES[kind].name.split(' ').pop() } : ENEMIES[kind]; this.r = this.def.r || 0.55 * this.def.scale;
+    const frost = skin === true, hot = (this.hot = skin === 'fire'); this.frost = frost; this.g = g; this.kind = kind; this.lv = lv; this.home = home; this.W = WILD[kind]; this.def = this.W ? ENEMIES[kind] : frost && kind !== 'spirit' ? { ...ENEMIES[kind], name: '서리 ' + ENEMIES[kind].name.split(' ').pop() } : hot ? { ...ENEMIES[kind], name: kind === 'spirit' ? '불꽃 정령' : '잿불 ' + ENEMIES[kind].name.split(' ').pop() } : ENEMIES[kind]; this.r = this.def.r || 0.55 * this.def.scale;
     this.maxHp = Math.round(this.def.hp * (1 + 0.24 * (lv - 1))); this.atk = this.def.atk * (1 + 0.15 * (lv - 1)); this.exp = Math.round(this.def.exp * (1 + 0.18 * (lv - 1)));
-    this.actor = makeSkeleton(kind, frost ? 0xffffff : hot ? 0xffa030 : 0x66ccff, frost ? 0x9fd0ff : hot ? 0xff9468 : 0); this.actor.root.scale.setScalar(this.def.scale); this.pos = this.actor.root.position; g.scene.add(this.actor.root); this.spawn(false);
+    this.actor = this.W ? new WildActor(kind) : makeSkeleton(kind, frost ? 0xffffff : hot ? 0xffa030 : 0x66ccff, frost ? 0x9fd0ff : hot ? 0xff9468 : 0); this.actor.root.scale.setScalar(this.def.scale); this.pos = this.actor.root.position; g.scene.add(this.actor.root); this.spawn(false);
   }
-  spawn(rise) { const a = rand(6.28), d = rand(0.6, 2.6); this.pos.set(this.home.x + Math.sin(a) * d, 0, this.home.z + Math.cos(a) * d); this.pos.y = heightAt(this.pos.x, this.pos.z); this.yaw = rand(6.28); this.hp = this.maxHp; this.dead = false; this.cool = 0.8; this.kx = this.kz = 0; this.actor.root.visible = true; this.set(rise ? 'rise' : 'idle'); if (rise) this.actor.play('Skeletons_Awaken_Floor', { once: true, restart: true, fade: 0 }); }
+  spawn(rise) { this.blown = false; if (this.W) dropMark(this); const a = rand(6.28), d = rand(0.6, 2.6); this.pos.set(this.home.x + Math.sin(a) * d, 0, this.home.z + Math.cos(a) * d); this.pos.y = heightAt(this.pos.x, this.pos.z); this.yaw = rand(6.28); this.hp = this.maxHp; this.dead = false; this.cool = 0.8; this.kx = this.kz = 0; this.actor.root.visible = true; this.set(rise ? 'rise' : 'idle'); if (rise) this.actor.play('Skeletons_Awaken_Floor', { once: true, restart: true, fade: 0 }); }
   set(s) { this.state = s; this.t = 0; }
+  // 얼음 갑옷처럼 방향·상태에 따라 달라지는 피해 배율
+  guard(from) { return this.W?.guard?.(this, from) ?? 1; }
+  die() { this.dead = true; this.set('dead'); this.actor.play('Death_C_Skeletons', { once: true, speed: 1.5 }); if (this.W) { dropMark(this); this.W.death?.(this); } this.g.killed(this); }
   hurt(dmg, from, heavy) {
     if (this.dead) return; this.hp -= dmg; this.punch = heavy ? 1 : 0.6; this.actor.hitFlash(); const a = Math.atan2(this.pos.x - from.x, this.pos.z - from.z), k = (heavy ? 8 : 4) / this.def.scale; this.kx = Math.sin(a) * k; this.kz = Math.cos(a) * k;
-    if (this.hp <= 0) { this.dead = true; this.set('dead'); this.actor.play('Death_C_Skeletons', { once: true, speed: 1.5 }); sfx(this.def.blood ? 'squish' : 'bone'); burst(this.pos.x, this.pos.y + 1, this.pos.z, this.def.blood || 0xe8e0cc, 16, { size: 0.13 }); this.g.killed(this); return; }
-    if (this.state === 'rise') return; if (!this.def.poise || heavy) { this.set('hit'); this.actor.play('Hit_A', { once: true, restart: true, speed: 1.6, fade: 0.06 }); } else if (this.state === 'idle' || this.state === 'return') this.set('chase');
+    if (this.hp <= 0) { sfx(this.def.blood ? 'squish' : 'bone'); burst(this.pos.x, this.pos.y + 1, this.pos.z, this.def.blood || 0xe8e0cc, 16, { size: 0.13 }); this.die(); return; }
+    if (this.state === 'rise') return; if (this.W && (this.def.poise || this.state === 'leap') && BUSY.includes(this.state)) return this.g.alert(this); if (!this.def.poise || (heavy && this.kind !== 'golem')) { if (this.W) dropMark(this); this.set('hit'); this.actor.play('Hit_A', { once: true, restart: true, speed: 1.6, fade: 0.06 }); } else if (this.state === 'idle' || this.state === 'return') this.set('chase');
     this.g.alert(this);
   }
   walk(yaw, sp, dt) { this.yaw = turnTo(this.yaw, yaw, 7 * dt); this.pos.x += Math.sin(this.yaw) * sp * dt; this.pos.z += Math.cos(this.yaw) * sp * dt; }
   update(dt) {
     const p = this.g.player, d = dist2(this.pos, p.pos), A = this.actor, to = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z); this.t += dt; this.cool -= dt; const alive = !p.dead && !safeZone(p.pos);
     const hd = Math.hypot(this.home.x - this.pos.x, this.home.z - this.pos.z);
-    switch (this.state) {
+    if (this.W && BUSY.includes(this.state)) { if (this.state === 'spent') { A.play('Idle'); if (this.t > this.rest) { A.act = ''; this.set('chase'); } } else { A.play('Idle'); this.W.tick(this, dt, p, to); if (this.dead) return; } }
+    else switch (this.state) {
       case 'idle': A.play('Idle'); if (alive && d < this.def.sight) { this.set('chase'); this.g.alert(this); } else if (this.t > 3.5 + (this.home.x % 3)) this.set('wander'); break;
       case 'wander': if (this.t < 0.05) this.wy = hd > 3 ? Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z) : rand(6.28); A.play('Walking_D_Skeletons'); this.walk(this.wy, 1, dt); if (alive && d < this.def.sight) this.set('chase'); else if (this.t > 2) this.set('idle'); break;
       case 'rise': if (this.t > 2.3) this.set('idle'); break;
       case 'chase':
         if (!alive || hd > 30) { this.set('return'); break; }
+        if (this.kind === 'wolf' && d < 4) { A.play('Walking_A'); this.yaw = turnTo(this.yaw, to, 8 * dt); this.pos.x -= Math.sin(to) * 3 * dt; this.pos.z -= Math.cos(to) * 3 * dt; if (this.cool > 0) break; }
         if (this.def.ranged && this.kind !== 'dragon' && d < 5 && this.cool > 0.3) { A.play('Walking_A', { speed: 1.4 }); this.yaw = turnTo(this.yaw, to, 8 * dt); this.pos.x -= Math.sin(to) * 2.6 * dt; this.pos.z -= Math.cos(to) * 2.6 * dt; }
         else if (d > this.def.range * (this.def.ranged ? 0.85 : 0.9)) { A.play('Running_A', { speed: this.def.speed / 4 }); this.walk(to, this.def.speed, dt); }
-        else { A.play('Idle_Combat'); this.yaw = turnTo(this.yaw, to, 6 * dt); if (this.kind === 'bat') { const k = (this.home.x + this.home.z) % 2 < 1 ? 1 : -1; this.pos.x += Math.cos(to) * 2.4 * k * dt; this.pos.z -= Math.sin(to) * 2.4 * k * dt; } /* 주위를 맴돈다 */ if (this.cool <= 0) { this.set('windup'); this.fired = false; A.hitFlash(0xff2a10, 0.22); if (this.kind === 'dragon') { // 가까우면 앞발 후려치기(예고 원), 멀면 화염 숨결
+        else { A.play('Idle_Combat'); this.yaw = turnTo(this.yaw, to, 6 * dt); if (this.kind === 'bat' || this.kind === 'wolf') { if (this.W) A.play('Walking_A'); const k = (this.home.x + this.home.z) % 2 < 1 ? 1 : -1; this.pos.x += Math.cos(to) * 2.4 * k * dt; this.pos.z -= Math.sin(to) * 2.4 * k * dt; } /* 주위를 맴돈다 */ if (this.cool <= 0 && this.W) { A.hitFlash(0xff2a10, 0.22); this.W.start(this, to, d); } else if (this.cool <= 0) { this.set('windup'); this.fired = false; A.hitFlash(0xff2a10, 0.22); if (this.kind === 'dragon') { // 가까우면 앞발 후려치기(예고 원), 멀면 화염 숨결
             this.yaw = to; this.bite = d < 5; A.play(this.bite ? 'Attack' : 'Attack2', { once: true, restart: true, speed: (this.bite ? 0.5 : 0.9) / this.def.windup }); sfx('cast'); if (this.bite) { const c = (this.spot = { x: this.pos.x + Math.sin(to) * 2.4, z: this.pos.z + Math.cos(to) * 2.4 }); telegraph(c.x, c.z, 3.3, this.def.windup, () => {}); } }
           else if (this.kind === 'mage' || this.kind === 'spirit') { A.play('Spellcasting', { fade: 0.2 }); sfx('cast'); } else if (this.def.ranged) A.play('2H_Ranged_Aiming', { fade: 0.2 }); else A.play(this.def.anim, { once: true, restart: true, speed: (this.def.hit || (this.kind === 'warrior' ? 0.75 : 0.45)) / this.def.windup }); } }
         break;
@@ -57,13 +63,13 @@ export class Enemy {
       case 'recover': if (this.t > (this.kind === 'warrior' || this.kind === 'dragon' ? 0.85 : 0.5)) this.set('chase'); break;
       case 'hit': if (this.t > 0.38) { this.set('chase'); this.cool = Math.max(this.cool, 0.35); } break;
       case 'return': A.play('Running_A'); this.walk(Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z), 5, dt); if (hd < 2 || this.t > 12) { this.hp = this.maxHp; this.set('idle'); } break;
-      case 'dead': if (this.t > 2.2) this.pos.y -= dt * 0.7; if (this.t > 4) this.actor.root.visible = false; A.update(dt); return;
+      case 'dead': if (this.t > 2.2) this.pos.y -= dt * 0.7; if (this.t > 4 || this.blown) this.actor.root.visible = false; A.update(dt); return;
     }
     this.pos.x += this.kx * dt; this.pos.z += this.kz * dt; const f = Math.exp(-9 * dt); this.kx *= f; this.kz *= f;
     if (this.state !== 'idle' || Math.abs(this.kx) > 0.05) collide(this.pos, this.r);
     this.pos.y = heightAt(this.pos.x, this.pos.z); A.root.rotation.y = this.yaw; if (this.punch > 0) { this.punch = Math.max(0, this.punch - dt * 6); const k = this.punch * 0.22, s = this.def.scale; A.root.scale.set(s * (1 + k), s * (1 - k), s * (1 + k)); } if (d < 45) A.update(dt);
   }
-  dispose() { this.actor.dispose(); }
+  dispose() { if (this.W) dropMark(this); this.actor.dispose(); }
 }
 
 // 두 보스는 이동·장판 등 공통 동작을 공유하고, 사용하는 기술 목록만 다르다

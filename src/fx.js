@@ -35,13 +35,14 @@ export function area(x, z, r, color, time) { const m = new THREE.Mesh(new THREE.
 // 직선 돌진 예고
 export function telegraphLine(x, z, yaw, len, w, time, onEnd) {
   const g = new THREE.Group(); g.position.set(x, heightAt(x, z) + 0.17, z); g.rotation.y = yaw; const q = (o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len).rotateX(-Math.PI / 2).translate(0, 0, len / 2), new THREE.MeshBasicMaterial({ color: 0xff3a22, transparent: true, opacity: o, depthWrite: false })); g.add(m); return m; };
-  q(0.3); const b = q(0.45); b.position.y = 0.02; scene.add(g); live.push({ mesh: g, life: time, t: 0, tick: (k) => { b.scale.z = Math.max(0.01, k); }, onEnd });
+  q(0.3); const b = q(0.45); b.position.y = 0.02; scene.add(g); live.push({ mesh: g, life: time, t: 0, tick: (k) => { b.scale.z = Math.max(0.01, k); }, onEnd }); return live[live.length - 1];
 }
 // 고리 모양 예고: 가운데와 바깥은 안전하다
 export function telegraphRing(x, z, r1, r2, time, onEnd) {
   const m = new THREE.Mesh(new THREE.RingGeometry(r1, r2, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3a22, transparent: true, opacity: 0.1, depthWrite: false })); m.position.set(x, heightAt(x, z) + 0.17, z); scene.add(m); live.push({ mesh: m, life: time, t: 0, tick: (k) => { m.material.opacity = 0.12 + k * 0.42; }, onEnd });
 }
 const kill = (e) => { e.mesh.removeFromParent(); e.mesh.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); };
+export function cancelFx(e) { const i = live.indexOf(e); if (i >= 0) { live.splice(i, 1); kill(e); } }
 export function clearFx() { live.forEach(kill); live.length = 0; }
 export function updateFx(dt) {
   for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; e.t += dt; if (e.t >= e.life) { live.splice(i, 1); kill(e); e.onEnd?.(); } else e.tick(e.t / e.life); }

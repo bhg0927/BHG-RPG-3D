@@ -45,6 +45,7 @@ npm run build
 | `src/player.js` / `src/enemy.js` | 주인공 / 몬스터·보스 동작 |
 | `src/world.js` / `src/dungeon.js` / `src/snow.js` / `src/fire.js` | 마을·들판 / 납골당 / 서리 고개 / 잿불 협곡 |
 | `src/save.js` | 저장 백업(코드·파일), 불러온 내용 검사 |
+| `src/wilds.js` | 지역 전용 몬스터(늑대·골렘·전갈·딱정벌레)의 모양과 공격 |
 | `src/guide.js` | 조작 안내와 도움말 |
 | `src/trial.js` | 시련의 제단 (단계별 적 구성, 보상) |
 | `src/panel.js` / `src/options.js` | 가방·대장간·특성·의뢰 화면 / 설정 |

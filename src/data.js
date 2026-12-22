@@ -43,6 +43,11 @@ export const ENEMIES = {
   slime: { name: '초원 슬라임', hp: 46, atk: 8, exp: 12, speed: 2.7, range: 2.3, sight: 11, windup: 0.55, cool: [1.2, 2.2], scale: 1, anim: 'Attack', hit: 0.38, h: 1.5, blood: 0x8dff6a },
   bat: { name: '동굴 박쥐', hp: 38, atk: 8, exp: 14, speed: 5, range: 2.1, sight: 14, windup: 0.42, cool: [1.3, 2.3], scale: 1, anim: 'Attack', hit: 0.44, h: 2.5, blood: 0x5a4680 },
   dragon: { name: '붉은 비룡', hp: 1000, atk: 16, exp: 120, speed: 3.4, range: 11, sight: 13, windup: 0.95, cool: [1.3, 2.2], scale: 1, r: 1.3, h: 4.2, ranged: true, poise: true, respawn: 120, blood: 0xff7a3a },
+  // 지역 전용(wild): 공격 방식은 src/wilds.js
+  wolf: { wild: true, name: '서리 늑대', hp: 60, atk: 11, exp: 24, speed: 5.4, range: 6.2, sight: 16, windup: 0.7, cool: [1.4, 2.8], scale: 1.2, h: 1.9, blood: 0xdfe9f5 },
+  golem: { wild: true, name: '얼음 골렘', hp: 290, atk: 21, exp: 72, speed: 2.1, range: 9, sight: 14, windup: 1.15, cool: [0.9, 1.6], scale: 1, r: 1.1, h: 3.9, poise: true, blood: 0x9fd6f5 },
+  scorpion: { wild: true, name: '용암 전갈', hp: 125, atk: 14, exp: 42, speed: 3.6, range: 8, sight: 15, windup: 0.65, cool: [1.2, 2.2], scale: 1.15, r: 0.8, h: 2.2, poise: true, blood: 0xff8a2c },
+  beetle: { wild: true, name: '폭탄 딱정벌레', hp: 48, atk: 12, exp: 20, speed: 4.8, range: 2, sight: 15, windup: 1, cool: [0, 0], scale: 1, r: 0.6, h: 1.8, poise: true, blast: 3.2, blood: 0xff8a2c },
   spirit: { name: '얼음 정령', hp: 88, atk: 12, exp: 40, speed: 3.6, range: 7.5, sight: 15, windup: 0.95, cool: [2.0, 3.0], scale: 1, ranged: true },
 };
 export const BOSS = { name: '재의 군주 모르벤', hp: 2900, atk: 27, exp: 300, speed: 2.7, scale: 2.1 };
@@ -51,8 +56,8 @@ export const QUEEN = { name: '서리 여왕 이스라', hp: 12500, atk: 38, exp:
 export const SNOW = { x: -400, camp: { x: -400, z: 46 }, arena: { x: -400, z: -56, r: 17 }, start: { x: -400, z: 40 }, cart: { x: -392.5, z: 42 } };
 export const SEALS = [{ x: -430, z: 14 }, { x: -368, z: -8 }, { x: -432, z: -30 }];
 export const SNOW_CAMPS = [
-  { x: -418, z: 25, lv: 9, mobs: ['minion', 'bat', 'rogue', 'bat'] }, { x: -430, z: 9, lv: 9, mobs: ['spirit', 'minion', 'spirit'] }, { x: -380, z: 2, lv: 10, mobs: ['rogue', 'minion', 'bat'] },
-  { x: -368, z: -13, lv: 10, mobs: ['warrior', 'spirit', 'rogue'] }, { x: -432, z: -35, lv: 11, mobs: ['warrior', 'mage', 'spirit'] }, { x: -388, z: -30, lv: 11, mobs: ['warrior', 'spirit', 'minion'] },
+  { x: -418, z: 25, lv: 9, mobs: ['wolf', 'wolf', 'rogue'] }, { x: -430, z: 9, lv: 9, mobs: ['spirit', 'minion', 'spirit'] }, { x: -380, z: 2, lv: 10, mobs: ['golem', 'bat', 'rogue'] },
+  { x: -368, z: -13, lv: 10, mobs: ['wolf', 'spirit', 'wolf', 'rogue'] }, { x: -432, z: -35, lv: 11, mobs: ['golem', 'mage', 'spirit'] }, { x: -388, z: -30, lv: 11, mobs: ['wolf', 'wolf', 'spirit', 'warrior'] },
 ];
 export const DRAKE = { name: '화염룡 이그니스', hp: 24000, atk: 44, exp: 1600, speed: 3.4, scale: 1.75 };
 // 잿불 협곡 (z -400 부근에 따로 떨어진 지역)
@@ -60,9 +65,9 @@ export const FIRE = { x: 0, z: -400, camp: { x: 0, z: -354 }, arena: { x: 0, z: 
 export const inFire = (p) => p.z < -250;
 export const VENTS = [{ x: -31, z: -389 }, { x: 33, z: -404 }, { x: -30, z: -436 }];
 export const FIRE_CAMPS = [
-  { x: 17, z: -371, lv: 12, mobs: ['slime', 'slime', 'minion'] }, { x: -20, z: -374, lv: 12, mobs: ['minion', 'rogue', 'bat', 'bat'] }, { x: -31, z: -394, lv: 13, mobs: ['spirit', 'warrior', 'slime'] },
-  { x: 14, z: -398, lv: 13, mobs: ['warrior', 'mage', 'minion'] }, { x: 33, z: -409, lv: 14, mobs: ['spirit', 'bat', 'spirit'] }, { x: -14, z: -412, lv: 14, mobs: ['warrior', 'rogue', 'rogue'] },
-  { x: 26, z: -435, lv: 15, mobs: ['dragon'] }, { x: -30, z: -441, lv: 15, mobs: ['warrior', 'mage', 'spirit'] },
+  { x: 17, z: -371, lv: 12, mobs: ['slime', 'beetle', 'minion'] }, { x: -20, z: -374, lv: 12, mobs: ['minion', 'beetle', 'rogue', 'beetle'] }, { x: -31, z: -394, lv: 13, mobs: ['spirit', 'scorpion', 'slime'] },
+  { x: 14, z: -398, lv: 13, mobs: ['scorpion', 'mage', 'warrior'] }, { x: 33, z: -409, lv: 14, mobs: ['spirit', 'beetle', 'spirit'] }, { x: -14, z: -412, lv: 14, mobs: ['scorpion', 'rogue', 'scorpion'] },
+  { x: 26, z: -435, lv: 15, mobs: ['dragon'] }, { x: -30, z: -441, lv: 15, mobs: ['scorpion', 'warrior', 'beetle', 'spirit'] },
 ];
 // 촌장에게 말을 걸어야 넘어가는 단계
 export const REPORT = [0, 4, 7, 12, 13, 18];
@@ -152,6 +157,8 @@ export const SIDE = [
   { id: 'dragon', npc: 'guard', title: '붉은 비룡', text: '북동쪽 둥지의 비룡 처치', need: 1, kill: 'dragon', after: 5, gold: 300, exp: 320, rarity: 2, slot: 'weapon', start: ['북동쪽 언덕에 붉은 비룡이 둥지를 틀었소. 레벨 7은 되어야 상대할 만할 거요.', '멀리서는 불을 뿜고, 가까이서는 앞을 크게 후려치니 옆이나 뒤로 도시오.'], mid: '비룡의 둥지는 폐허 동쪽, 지도 북동쪽 끝이오.', done: ['비룡을 잡았다니 믿기지 않는군! 이 무기는 당신에게 어울리오.'] },
   { id: 'spirits', npc: 'scout', title: '떠도는 냉기', text: '얼음 정령 처치', need: 5, kill: 'spirit', after: 10, gold: 220, exp: 380, rarity: 2, slot: 'armor', start: ['얼음 정령들 때문에 불씨가 자꾸 꺼져요. 다섯만 흩어 놓아 주세요.'], mid: '정령은 봉인 근처에 많아요. 얼음 파편이 퍼질 때 구르세요.', done: ['덕분에 따뜻해졌어요. 이 갑옷은 이제 당신 거예요.'] },
   { id: 'flames', npc: 'miner', title: '갱도를 막은 불꽃', text: '불꽃 정령 처치', need: 5, kill: 'flame', after: 16, gold: 420, exp: 700, rarity: 2, slot: 'ring', start: ['불꽃 정령들이 갱도 입구를 막고 있어요. 다섯만 꺼 주시면 광맥에서 캔 반지를 드릴게요.'], mid: '불꽃 정령은 용암 심장 근처에 모여 있어요.', done: ['이제 갱도로 들어갈 수 있겠어요! 약속한 반지예요.'] },
+  { id: 'golems', npc: 'scout', title: '길을 막은 얼음', text: '얼음 골렘 처치', need: 2, kill: 'golem', after: 10, gold: 260, exp: 460, rarity: 2, slot: 'ring', start: ['얼음 골렘 둘이 길목을 막고 있어요. 앞에서 때리면 얼음 갑옷에 막히니 조심하세요.'], mid: '골렘이 땅을 내려친 직후가 기회예요. 가슴의 핵이 드러나요.', done: ['길이 열렸네요! 골렘의 핵으로 만든 반지예요.'] },
+  { id: 'stings', npc: 'miner', title: '땅속의 독침', text: '용암 전갈 처치', need: 4, kill: 'scorpion', after: 16, gold: 480, exp: 800, rarity: 2, slot: 'armor', start: ['용암 전갈들이 갱도 밑을 파고 다녀요. 넷만 잡아 주세요.'], mid: '흙먼지가 멈추면 바로 피하세요. 그 자리에서 솟아올라요.', done: ['이제 바닥이 조용하네요. 전갈 껍질로 덧댄 갑옷이에요.'] },
   { id: 'mages', npc: 'healer', title: '지하의 저주', text: '납골당의 해골 주술사 처치', need: 4, kill: 'mage', after: 5, gold: 160, exp: 260, rarity: 2, slot: 'ring', start: ['납골당에서 저주가 새어 나와요. 주술사 넷을 쓰러뜨리면 멈출 거예요.'], mid: '주술사는 납골당 안쪽 방에 있어요.', done: ['저주가 걷혔어요! 오래 간직해 온 반지를 드릴게요.'] },
 ];
 export const STORY = {
