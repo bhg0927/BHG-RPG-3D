@@ -11,13 +11,14 @@ export function burst(x, y, z, color, n = 10, o = {}) {
   for (let i = 0; i < n; i++) { const a = rand(6.28), s = rand(0.3, 1) * speed; idx = (idx + 1) % N; Object.assign(P[idx], { x: x + rand(-spread, spread), y: y + rand(-spread, spread), z: z + rand(-spread, spread), vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: rand(0, 1) * speed * 0.6 + up, t: life * rand(0.6, 1), life, size: size * rand(0.6, 1.3), grav }); parts.setColorAt(idx, c); }
   parts.instanceColor.needsUpdate = true;
 }
-const add = (mesh, life, tick) => { scene.add(mesh); live.push({ mesh, life, t: 0, tick }); return mesh; };
+// 장식 효과는 동시에 60개까지만 그린다(예고·낙하 공격은 제한 없음)
+const add = (mesh, life, tick) => { if (live.length > 60) { mesh.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); return mesh; } scene.add(mesh); live.push({ mesh, life, t: 0, tick }); return mesh; };
 const basic = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
 // 타격 섬광: 카메라를 보는 별 모양
 export const view = new THREE.Quaternion(); const starS = new THREE.Shape(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, r = i % 2 ? 0.13 : i % 4 ? 0.55 : 1; starS[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
 export function spark(x, y, z, color, size) { const h = new THREE.Group(), m = new THREE.Mesh(new THREE.ShapeGeometry(starS), basic(color, 1)); m.rotation.z = rand(3); m.material.depthTest = false; h.add(m); h.position.set(x, y, z); h.quaternion.copy(view); add(h, 0.14, (k) => { m.scale.setScalar(size * (0.5 + k * 0.8)); m.material.opacity = 1 - k * k; }); }
-export function slash(root, i) {
-  const g = new THREE.RingGeometry(1.3, 2.75, 28, 1, 0, 2.7), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xc4e8ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })), h = new THREE.Group(); h.position.copy(root.position); h.position.y += 1.1; h.rotation.y = root.rotation.y; h.add(m);
+export function slash(root, i, size = 1) {
+  const g = new THREE.RingGeometry(1.3, 2.75, 28, 1, 0, 2.7), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xc4e8ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })), h = new THREE.Group(); h.position.copy(root.position); h.position.y += 1.1; h.rotation.y = root.rotation.y; h.scale.setScalar(size); h.add(m);
   const dir = i === 1 ? 1 : -1; m.rotation.set(i === 2 ? -0.35 : -Math.PI / 2 + (i ? 0.25 : -0.4), i === 2 ? Math.PI / 2 : 0, 0); const base = i === 2 ? 0.1 : -Math.PI / 2 - 1.35;
   add(h, 0.2, (k) => { m.rotation.z = base + dir * (k - 0.5) * 1.6; m.material.opacity = 0.5 * (1 - k); });
 }
@@ -32,6 +33,12 @@ export function telegraph(x, z, r, time, onEnd) {
 // 하늘에서 떨어지는 투사체(화살비·유성)
 export function falling(x, z, color, size, time, onEnd) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(size), new THREE.MeshBasicMaterial({ color })); m.scale.y = 2.4; const y = heightAt(x, z); m.position.set(x + 4, y + 13, z); scene.add(m); live.push({ mesh: m, life: time, t: 0, tick: (k) => m.position.set(x + 4 * (1 - k), y + 13 * (1 - k), z), onEnd }); }
 export function area(x, z, r, color, time) { const m = new THREE.Mesh(new THREE.RingGeometry(r * 0.93, r, 40).rotateX(-Math.PI / 2), basic(color, 0.8)); m.position.set(x, heightAt(x, z) + 0.2, z); add(m, time, (k) => { m.material.opacity = 0.8 * (1 - k * 0.6); }); }
+// a 에서 b 까지 뻗는 빛줄기(폭의 절반 w)
+export function beam(a, b, w, color, life) { const l = Math.hypot(b.x - a.x, b.z - a.z) || 0.1, g = new THREE.Group(), q = (k, o, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 2 * k, l).rotateX(-Math.PI / 2).translate(0, y, l / 2), basic(color, o)); m.userData.o = o; g.add(m); }; q(1, 0.1, 0); q(0.6, 0.14, 0.03); q(0.2, 0.6, 0.06); g.position.set(a.x, heightAt(a.x, a.z) + 0.95, a.z); g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); add(g, life, (k) => { for (const m of g.children) m.material.opacity = m.userData.o * (1 - k); }); }
+// 지그재그 번개 줄기
+export function zap(a, b, color) { const n = 6, p = []; for (let i = 0; i <= n; i++) { const k = i / n, j = i && i < n ? 0.35 : 0; p.push(new THREE.Vector3(a.x + (b.x - a.x) * k + rand(-j, j), a.y + 1.2 + (b.y - a.y) * k + rand(-j, j), a.z + (b.z - a.z) * k + rand(-j, j))); } const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, false, 'catmullrom', 0), 12, 0.07, 4), basic(color, 1)); add(m, 0.18, (k) => { m.material.opacity = 1 - k; }); }
+// 땅에 놓인 덫: 깜박이다가 터진다
+export function mine(x, z, time, onEnd) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 0.22, 8), new THREE.MeshBasicMaterial({ color: 0x5a4632 })), c = new THREE.Color(0xffc05a), d = new THREE.Color(0x5a4632); m.position.set(x, heightAt(x, z) + 0.12, z); scene.add(m); live.push({ mesh: m, life: time, t: 0, tick: (k) => m.material.color.copy(Math.sin(k * k * 40) > 0 ? c : d), onEnd }); }
 // 순식간에 지나가는 빛줄기
 export function ray(x, y, z, yaw, len, color) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, len).translate(0, 0, len / 2), basic(color, 0.95)); m.position.set(x, y, z); m.rotation.y = yaw; add(m, 0.3, (k) => { m.scale.x = m.scale.y = 1 - k; m.material.opacity = 0.95 * (1 - k); }); }
 // 직선 돌진 예고
@@ -47,7 +54,8 @@ const kill = (e) => { e.mesh.removeFromParent(); e.mesh.traverse((o) => { o.geom
 export function cancelFx(e) { const i = live.indexOf(e); if (i >= 0) { live.splice(i, 1); kill(e); } }
 export function clearFx() { live.forEach(kill); live.length = 0; }
 export function updateFx(dt) {
-  for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (!e) continue; /* 효과가 보스를 쓰러뜨리면 목록이 도중에 비워진다 */ e.t += dt; if (e.t >= e.life) { live.splice(i, 1); kill(e); e.onEnd?.(); } else e.tick(e.t / e.life); }
+  // onEnd 가 보스를 쓰러뜨리면 목록이 통째로 비워지므로 복사본으로 돈다
+  for (const e of live.slice().reverse()) { const i = live.indexOf(e); if (i < 0) continue; if (!e) continue; /* 효과가 보스를 쓰러뜨리면 목록이 도중에 비워진다 */ e.t += dt; if (e.t >= e.life) { live.splice(i, 1); kill(e); e.onEnd?.(); } else e.tick(e.t / e.life); }
   for (let i = 0; i < N; i++) { const p = P[i]; if (p.t > 0) { p.t -= dt; p.vy -= p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; tmp.position.set(p.x, p.y, p.z); tmp.scale.setScalar(Math.max(0, p.t / p.life) * p.size); tmp.rotation.set(p.t * 9, p.t * 7, 0); } else tmp.scale.setScalar(0); tmp.updateMatrix(); parts.setMatrixAt(i, tmp.matrix); }
   parts.instanceMatrix.needsUpdate = true;
 }
