@@ -117,4 +117,4 @@ export const WILD = {
 };
 export const HIDDEN = (e) => e.state === 'under' || e.state === 'erupt'; // 땅속에서는 맞지 않는다
 export const BUSY = ['leap', 'dig', 'under', 'erupt', 'fuse', 'raise', 'sting', 'crouch', 'spent'];
-export function dropMark(e) { cancelFx(e.mark); e.mark = null; if (e.actor.act !== undefined) e.actor.act = ''; }
+export function dropMark(e) { cancelFx(e.mark); e.mark = null; if (e.actor?.act !== undefined) e.actor.act = ''; }

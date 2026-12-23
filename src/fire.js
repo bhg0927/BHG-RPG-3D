@@ -5,33 +5,32 @@ import { box, cyl, tinted, at, vmat, std, seeThrough, flame } from './geo.js';
 import { prop, cart } from './props.js';
 import { rng, smooth, lerp, clamp } from './util.js';
 import { FIRE as F, VENTS, FIRE_CAMPS } from './data.js';
-const camp = F.camp, ar = F.arena, POOL = { x: 30, z: F.z + 27, r: 9 };
+import { buildTerrain } from './terrain.js';
+const camp = F.camp, ar = F.arena, POOL = { x: F.x + 30, z: F.z + 27, r: 9 };
 export const firePath = (z) => F.x + 14 * Math.sin((z - F.z - 46) * 0.07) * Math.sin(Math.PI * clamp((z - F.z + 55) / 100, 0, 1));
 const edge = (x, z) => Math.max(Math.abs(x - F.x) - 48, z - F.z - 62, F.z - z - 80);
 // 협곡을 가로지르는 용암 줄기 두 개. 길과 만나는 곳은 돌다리로 남긴다
-const RIVERS = [[14, 0.09, 0.4], [-22, 0.08, 2.2]], riverZ = ([o, k, p], x) => F.z + o + 5 * Math.sin(x * k + p);
+const RIVERS = [[14, 0.09, 0.4], [-22, 0.08, 2.2]], riverZ = ([o, k, p], x) => F.z + o + 5 * Math.sin((x - F.x) * k + p);
 function lavaDepth(x, z) {
   let d = smooth(POOL.r, POOL.r - 2, Math.hypot(x - POOL.x, z - POOL.z)); const b = smooth(2.8, 4.6, Math.abs(x - firePath(z)));
   for (const r of RIVERS) d = Math.max(d, smooth(4, 2.2, Math.abs(z - riverZ(r, x))) * b); return d;
 }
 export const lavaAt = (p) => lavaDepth(p.x, p.z) > 0.62;
 export function fireHeight(x, z) {
-  let h = 1.7 * Math.sin(x * 0.08 + 2) * Math.cos((z - F.z) * 0.07) + 0.9 * Math.sin(x * 0.17 + z * 0.11) + 0.9; h *= smooth(11, 22, Math.hypot(x - camp.x, z - camp.z)) * smooth(20, 30, Math.hypot(x - ar.x, z - ar.z)) * smooth(POOL.r, POOL.r + 7, Math.hypot(x - POOL.x, z - POOL.z));
+  const u = x - F.x, v = z - F.z - 400; // 언덕 모양은 지역을 옮겨도 그대로다
+  let h = 1.7 * Math.sin(u * 0.08 + 2) * Math.cos((z - F.z) * 0.07) + 0.9 * Math.sin(u * 0.17 + v * 0.11) + 0.9; h *= smooth(11, 22, Math.hypot(x - camp.x, z - camp.z)) * smooth(20, 30, Math.hypot(x - ar.x, z - ar.z)) * smooth(POOL.r, POOL.r + 7, Math.hypot(x - POOL.x, z - POOL.z));
   if (z < F.z + 50 && z > F.z - 58) h *= lerp(0.2, 1, smooth(3, 12, Math.abs(x - firePath(z)))); for (const s of VENTS) h *= smooth(4, 10, Math.hypot(x - s.x, z - s.z)); for (const r of RIVERS) h *= smooth(3, 10, Math.abs(z - riverZ(r, x)));
-  h -= 1.2 * lavaDepth(x, z); const e = edge(x, z); if (e > -4) h += smooth(-4, 20, e) * 30 * (0.75 + 0.25 * Math.sin(x * 0.19) * Math.cos(z * 0.23)); return h;
+  h -= 1.2 * lavaDepth(x, z); const e = edge(x, z); if (e > -4) h += smooth(-4, 20, e) * 30 * (0.75 + 0.25 * Math.sin(u * 0.19) * Math.cos(v * 0.23)); return h;
 }
 export function buildFire(root, circles, boxes, instances) {
   const g = new THREE.Group(), R = rng(666), anim = []; g.visible = false; root.add(g);
-  const geo = new THREE.PlaneGeometry(200, 220, 130, 140).rotateX(-Math.PI / 2).toNonIndexed(); geo.translate(F.x, 0, F.z - 9); const p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color(), t = new THREE.Color();
-  for (let i = 0; i < p.count; i++) p.setY(i, fireHeight(p.getX(i), p.getZ(i)));
-  for (let i = 0; i < p.count; i += 3) {
-    const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3; c.set(0x5d4a48).lerp(t.set(0x463a40), 0.5 + 0.5 * Math.sin(x * 0.13) * Math.cos(z * 0.1));
+  const c = new THREE.Color(), t = new THREE.Color(); buildTerrain(g, { x: F.x, z: F.z - 9, w: 200, d: 220, nx: 130, nz: 140 }, fireHeight, (c, x, z) => {
+    c.set(0x5d4a48).lerp(t.set(0x463a40), 0.5 + 0.5 * Math.sin((x - F.x) * 0.13) * Math.cos((z - F.z - 400) * 0.1));
     if (z < F.z + 46 && z > F.z - 48) c.lerp(t.set(0x9a8272), 1 - smooth(1.6, 3, Math.abs(x - firePath(z)))); c.lerp(t.set(0x8f7868), (1 - smooth(6, 9, Math.hypot(x - camp.x, z - camp.z))) * 0.8); c.lerp(t.set(0x3a2f38), 1 - smooth(15, 18, Math.hypot(x - ar.x, z - ar.z))); c.lerp(t.set(0xc2481c), smooth(0.05, 0.7, lavaDepth(x, z)) * 0.85); c.lerp(t.set(0x59443f), smooth(4, 16, edge(x, z)) * 0.8);
-    c.multiplyScalar(0.93 + R() * 0.12); for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3);
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.deleteAttribute('uv'); geo.computeVertexNormals(); const gm = new THREE.Mesh(geo, vmat()); gm.receiveShadow = true; g.add(gm);
+    c.multiplyScalar(0.93 + R() * 0.12);
+  });
   // 용암: 조각마다 밝기를 달리하고 천천히 일렁인다
-  const L = []; for (const r of RIVERS) { const q = new THREE.PlaneGeometry(104, 8, 80, 5).rotateX(-Math.PI / 2), a = q.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i); a.setZ(i, a.getZ(i) + riverZ(r, x)); } L.push(q.toNonIndexed()); } L.push(new THREE.RingGeometry(0.01, POOL.r, 26, 6).rotateX(-Math.PI / 2).translate(POOL.x, 0, POOL.z).toNonIndexed());
+  const L = []; for (const r of RIVERS) { const q = new THREE.PlaneGeometry(104, 8, 80, 5).rotateX(-Math.PI / 2), a = q.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i) + F.x; a.setXYZ(i, x, 0, a.getZ(i) + riverZ(r, x)); } L.push(q.toNonIndexed()); } L.push(new THREE.RingGeometry(0.01, POOL.r, 26, 6).rotateX(-Math.PI / 2).translate(POOL.x, 0, POOL.z).toNonIndexed());
   const lg = mergeGeometries(L), n = lg.attributes.position.count, lc = new Float32Array(n * 3); for (let i = 0; i < n; i += 3) { c.set(0xff6a1a).lerp(t.set(R() < 0.2 ? 0xffd060 : 0xd93a08), R() * 0.8); for (let k = 0; k < 3; k++) c.toArray(lc, (i + k) * 3); } lg.setAttribute('color', new THREE.BufferAttribute(lc, 3));
   const lm = new THREE.MeshBasicMaterial({ vertexColors: true }), lava = new THREE.Mesh(lg, lm); lava.position.y = -0.52; g.add(lava); anim.push((s) => { lm.color.setScalar(1 + Math.sin(s * 1.3) * 0.12); lava.position.y = -0.52 + Math.sin(s * 0.8) * 0.05; });
   const P = [], cx = camp.x, cz = camp.z;

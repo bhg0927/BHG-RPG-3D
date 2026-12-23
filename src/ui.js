@@ -1,9 +1,8 @@
 import * as THREE from 'three';
-import { VILLAGE, ARENA, POND, CRYPT, SNOW, SEALS, STAGES, PLAYER, TRIAL, inTrial, FIRE, VENTS, inFire } from './data.js';
+import { VILLAGE, ARENA, POND, CRYPT, SNOW, SEALS, STAGES, PLAYER, TRIAL, inTrial, FIRE, VENTS, inFire, inSnow, inDungeon, CRYPT_AT } from './data.js';
 import { pathX } from './world.js';
-import { inDungeon } from './dungeon.js';
 import { firePath, lavaAt } from './fire.js';
-import { inSnow, snowPath } from './snow.js';
+import { snowPath } from './snow.js';
 export const $ = (s) => document.querySelector(s); export const show = (s, v) => $(s).classList.toggle('hide', !v);
 const over = $('#over'), o2 = over.getContext('2d'), map = $('#map').getContext('2d'), v = new THREE.Vector3(), nums = []; let bt, tt, W, H;
 export function resizeUi() { const r = Math.min(devicePixelRatio, 2); W = innerWidth; H = innerHeight; over.width = W * r; over.height = H * r; o2.setTransform(r, 0, 0, r, 0, 0); }
@@ -54,7 +53,7 @@ function paintMap(c, S, ctr, k, lim, p, yaw, enemies, npcs, goal, dun, marks, wp
 }
 export const minimap = (p, yaw, enemies, npcs, goal, dun, marks, wps) => paintMap(map, 300, p, 3.1, 128, p, yaw, enemies, npcs, goal, dun, marks, wps);
 export function bigMap(cv, p, yaw, enemies, npcs, goal, dun, marks, wps) {
-  const area = inTrial(p) ? [TRIAL, 60, '시련의 제단'] : inFire(p) ? [{ x: FIRE.x, z: FIRE.z - 9 }, 164, '잿불 협곡'] : inDungeon(p.x) ? [{ x: 406, z: -58 }, 160, '잊힌 납골당'] : inSnow(p.x) ? [{ x: SNOW.x, z: -9 }, 164, '서리 고개'] : [{ x: 0, z: -9 }, 172, '새벽 들판'];
+  const area = inTrial(p) ? [TRIAL, 60, '시련의 제단'] : inFire(p) ? [{ x: FIRE.x, z: FIRE.z - 9 }, 164, '잿불 협곡'] : inDungeon(p.x) ? [{ x: CRYPT_AT.x + 6, z: -58 }, 160, '잊힌 납골당'] : inSnow(p.x) ? [{ x: SNOW.x, z: -9 }, 164, '서리 고개'] : [{ x: 0, z: -9 }, 172, '새벽 들판'];
   const S = cv.width, c = cv.getContext('2d'), k = S / area[1], [q] = area; paintMap(c, S, q, k, S * 0.47, p, yaw, enemies, npcs, goal, dun, marks, wps); c.setTransform(1, 0, 0, 1, 0, 0); c.font = `700 ${S / 28}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = 'rgba(20,14,24,.9)';
   for (const w of wps) { const x = (w.x - q.x) * k + S / 2, y = (w.z - q.z) * k + S / 2; if (x < 0 || y < 0 || x > S || y > S) continue; c.strokeText(w.name, x, y - 14); c.fillStyle = '#d7ecff'; c.fillText(w.name, x, y - 14); } return area[2];
 }

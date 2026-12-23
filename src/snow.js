@@ -4,25 +4,23 @@ import { box, cyl, tinted, at, vmat, std, seeThrough, flame } from './geo.js';
 import { cart } from './props.js';
 import { rng, smooth, lerp, clamp } from './util.js';
 import { SNOW as S, SEALS, SNOW_CAMPS } from './data.js';
-export const inSnow = (x) => x < -200;
+import { buildTerrain } from './terrain.js';
 const camp = S.camp, ar = S.arena;
 export const snowPath = (z) => S.x + 13 * Math.sin((z - 46) * 0.075) * Math.sin(Math.PI * clamp((z + 55) / 100, 0, 1));
 const edge = (x, z) => Math.max(Math.abs(x - S.x) - 48, z - 62, -z - 80);
 const LAKE = { x: S.x + 27, z: 24, r: 11 };
 export function snowHeight(x, z) {
-  let h = 1.9 * Math.sin(x * 0.07) * Math.cos(z * 0.06 + 1) + 0.8 * Math.sin(x * 0.15 + z * 0.1) + 0.9; h *= smooth(11, 22, Math.hypot(x - camp.x, z - camp.z)) * smooth(20, 30, Math.hypot(x - ar.x, z - ar.z)) * smooth(LAKE.r, LAKE.r + 8, Math.hypot(x - LAKE.x, z - LAKE.z));
+  const u = x - S.x - 400; // 언덕 모양은 지역을 옮겨도 그대로다
+  let h = 1.9 * Math.sin(u * 0.07) * Math.cos(z * 0.06 + 1) + 0.8 * Math.sin(u * 0.15 + z * 0.1) + 0.9; h *= smooth(11, 22, Math.hypot(x - camp.x, z - camp.z)) * smooth(20, 30, Math.hypot(x - ar.x, z - ar.z)) * smooth(LAKE.r, LAKE.r + 8, Math.hypot(x - LAKE.x, z - LAKE.z));
   if (z < 50 && z > -58) h *= lerp(0.2, 1, smooth(3, 12, Math.abs(x - snowPath(z)))); for (const s of SEALS) h *= smooth(4, 10, Math.hypot(x - s.x, z - s.z));
-  const e = edge(x, z); if (e > -4) h += smooth(-4, 24, e) * 26 * (0.75 + 0.25 * Math.sin(x * 0.17) * Math.cos(z * 0.21)); return h;
+  const e = edge(x, z); if (e > -4) h += smooth(-4, 24, e) * 26 * (0.75 + 0.25 * Math.sin(u * 0.17) * Math.cos(z * 0.21)); return h;
 }
 export function buildSnow(root, circles, boxes, instances) {
   const g = new THREE.Group(), R = rng(404), anim = []; g.visible = false; root.add(g);
-  const geo = new THREE.PlaneGeometry(210, 230, 118, 128).rotateX(-Math.PI / 2).toNonIndexed(); geo.translate(S.x, 0, -9); const p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color(), t = new THREE.Color();
-  for (let i = 0; i < p.count; i++) p.setY(i, snowHeight(p.getX(i), p.getZ(i)));
-  for (let i = 0; i < p.count; i += 3) {
-    const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3; c.set(0xdfe8f0).lerp(t.set(0xb9cde0), 0.5 + 0.5 * Math.sin(x * 0.11) * Math.cos(z * 0.09)); if (z < 46 && z > -48) c.lerp(t.set(0xa89f98), (1 - smooth(1.5, 2.9, Math.abs(x - snowPath(z)))) * 0.75);
-    c.lerp(t.set(0x9b8f86), (1 - smooth(6, 8.5, Math.hypot(x - camp.x, z - camp.z))) * 0.8); c.lerp(t.set(0x7f97b8), 1 - smooth(15, 18, Math.hypot(x - ar.x, z - ar.z))); c.lerp(t.set(0x8a94a8), smooth(8, 18, edge(x, z)) * 0.7); c.multiplyScalar(0.95 + R() * 0.08); for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3);
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.deleteAttribute('uv'); geo.computeVertexNormals(); const gm = new THREE.Mesh(geo, vmat()); gm.receiveShadow = true; g.add(gm);
+  const t = new THREE.Color(); buildTerrain(g, { x: S.x, z: -9, w: 210, d: 230, nx: 118, nz: 128 }, snowHeight, (c, x, z) => {
+    c.set(0xdfe8f0).lerp(t.set(0xb9cde0), 0.5 + 0.5 * Math.sin((x - S.x - 400) * 0.11) * Math.cos(z * 0.09)); if (z < 46 && z > -48) c.lerp(t.set(0xa89f98), (1 - smooth(1.5, 2.9, Math.abs(x - snowPath(z)))) * 0.75);
+    c.lerp(t.set(0x9b8f86), (1 - smooth(6, 8.5, Math.hypot(x - camp.x, z - camp.z))) * 0.8); c.lerp(t.set(0x7f97b8), 1 - smooth(15, 18, Math.hypot(x - ar.x, z - ar.z))); c.lerp(t.set(0x8a94a8), smooth(8, 18, edge(x, z)) * 0.7); c.multiplyScalar(0.95 + R() * 0.08);
+  });
   const ice = new THREE.Mesh(new THREE.CircleGeometry(LAKE.r, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9fd4ee, roughness: 0.12, metalness: 0.15 })); ice.position.set(LAKE.x, 0.06, LAKE.z); ice.receiveShadow = true; g.add(ice);
   const P = [], cx = camp.x, cz = camp.z;
   // 야영지: 천막 · 마차 · 모닥불

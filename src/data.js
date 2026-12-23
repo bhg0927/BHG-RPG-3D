@@ -1,4 +1,9 @@
 // ── 밸런스 수치는 모두 이 파일에서 조정 ──
+// ── 지역 배치 ── 서쪽 서리 고개 · 가운데 들판 · 동쪽 잿불 협곡. 납골당과 시련의 제단은 멀리 떨어진 별도 공간이다
+export const SNOW_AT = { x: -400, z: 0 }, FIRE_AT = { x: 400, z: 0 }, CRYPT_AT = { x: 1000, z: 0 }, TRIAL_AT = { x: 0, z: 1000 };
+export const WEST = -200, EAST = 200, AWAY = 700; // 지역 경계
+export const inTrial = (p) => p.z > AWAY, inDungeon = (x) => x > AWAY, inFire = (p) => p.x > EAST && p.x <= AWAY, inSnow = (x) => x < WEST;
+const put = (o, list) => list.map((q) => ({ ...q, x: q.x + o.x, z: q.z + o.z })), spot = (o, x, z) => ({ x: o.x + x, z: o.z + z });
 export const PLAYER = {
   hp: 100, hpUp: 20, mp: 50, mpUp: 6, atk: 12, atkUp: 3.2, speed: 6.4, mpRegen: 3.2, maxLevel: 30, ultLevel: 5, potions: 3, maxPotions: 5, potionHeal: 0.5,
 };
@@ -27,11 +32,10 @@ export const TALENTS = {
   ult: { name: '비전', icon: '🌟', text: '궁극기 위력', v: 0.12 },
 };
 // 시련의 제단: 마을 북문 밖 제단에서 입장. lvUp = 단계마다 오르는 적 레벨, lvUp2 = 뒤로 갈수록 붙는 추가분
-export const TRIAL = { x: 0, z: 400, r: 17, start: { x: 0, z: 409 }, exit: { x: 0, z: 415.5 }, unlock: 5, lvUp: 0.8, lvUp2: 0.07, exp: 0.15 };
+export const TRIAL = { ...TRIAL_AT, r: 17, start: spot(TRIAL_AT, 0, 9), exit: spot(TRIAL_AT, 0, 15.5), unlock: 5, lvUp: 0.8, lvUp2: 0.07, exp: 0.15 };
 // 기억의 결투: 쓰러뜨린 보스와 다시 겨룬다. 주인공 레벨(lv)과 단계(1~max)에 맞춰 강해진다
 export const DUEL = { max: 10, hp: (lv, r) => 210 * lv ** 1.6 * (1 + 0.22 * (r - 1)), atk: (lv, r) => (20 + 1.35 * lv) * (1 + 0.12 * (r - 1)), gold: (r) => 150 + 80 * r, legend: (r) => 0.06 + 0.06 * r,
   list: [{ id: 'morben', name: '재의 군주 모르벤', icon: '💀', after: 5 }, { id: 'guardian', name: '파수꾼 그라크', icon: '🛡️', after: 7 }, { id: 'queen', name: '서리 여왕 이스라', icon: '❄️', after: 12, skin: true }, { id: 'ignis', name: '화염룡 이그니스', icon: '🐉', after: 18, skin: 'fire' }] };
-export const inTrial = (p) => p.z > 250;
 export const ALTAR = { x: -5, z: 25 };
 export const COMBO = [
   { anim: '1H_Melee_Attack_Slice_Diagonal', dur: 0.5, hit: 0.2, speed: 1.75, mult: 1.0, range: 3.1, arc: 1.25 },
@@ -56,22 +60,21 @@ export const ENEMIES = {
 export const BOSS = { name: '재의 군주 모르벤', hp: 2900, atk: 27, exp: 300, speed: 2.7, scale: 2.1 };
 export const GUARDIAN = { name: '납골당 파수꾼 그라크', hp: 5000, atk: 32, exp: 420, speed: 3.1, scale: 2.2 };
 export const QUEEN = { name: '서리 여왕 이스라', hp: 12500, atk: 38, exp: 900, speed: 2.8, scale: 2.25 };
-export const SNOW = { x: -400, camp: { x: -400, z: 46 }, arena: { x: -400, z: -56, r: 17 }, start: { x: -400, z: 40 }, cart: { x: -392.5, z: 42 } };
-export const SEALS = [{ x: -430, z: 14 }, { x: -368, z: -8 }, { x: -432, z: -30 }];
-export const SNOW_CAMPS = [
-  { x: -418, z: 25, lv: 9, mobs: ['wolf', 'wolf', 'rogue'] }, { x: -430, z: 9, lv: 9, mobs: ['spirit', 'minion', 'spirit'] }, { x: -380, z: 2, lv: 10, mobs: ['golem', 'bat', 'rogue'] },
-  { x: -368, z: -13, lv: 10, mobs: ['wolf', 'spirit', 'wolf', 'rogue'] }, { x: -432, z: -35, lv: 11, mobs: ['golem', 'mage', 'spirit'] }, { x: -388, z: -30, lv: 11, mobs: ['wolf', 'wolf', 'spirit', 'warrior'] },
-];
+export const SNOW = { ...SNOW_AT, camp: spot(SNOW_AT, 0, 46), arena: { ...spot(SNOW_AT, 0, -56), r: 17 }, start: spot(SNOW_AT, 0, 40), cart: spot(SNOW_AT, 7.5, 42) };
+export const SEALS = put(SNOW_AT, [{ x: -30, z: 14 }, { x: 32, z: -8 }, { x: -32, z: -30 }]);
+export const SNOW_CAMPS = put(SNOW_AT, [
+  { x: -18, z: 25, lv: 9, mobs: ['wolf', 'wolf', 'rogue'] }, { x: -30, z: 9, lv: 9, mobs: ['spirit', 'minion', 'spirit'] }, { x: 20, z: 2, lv: 10, mobs: ['golem', 'bat', 'rogue'] },
+  { x: 32, z: -13, lv: 10, mobs: ['wolf', 'spirit', 'wolf', 'rogue'] }, { x: -32, z: -35, lv: 11, mobs: ['golem', 'mage', 'spirit'] }, { x: 12, z: -30, lv: 11, mobs: ['wolf', 'wolf', 'spirit', 'warrior'] },
+]);
 export const DRAKE = { name: '화염룡 이그니스', hp: 24000, atk: 44, exp: 1600, speed: 3.4, scale: 1.75 };
-// 잿불 협곡 (z -400 부근에 따로 떨어진 지역)
-export const FIRE = { x: 0, z: -400, camp: { x: 0, z: -354 }, arena: { x: 0, z: -456, r: 17 }, start: { x: 0, z: -360 }, cart: { x: 7.5, z: -358 }, wagon: { x: 8.6, z: 35.4 } };
-export const inFire = (p) => p.z < -250;
-export const VENTS = [{ x: -31, z: -389 }, { x: 33, z: -404 }, { x: -30, z: -436 }];
-export const FIRE_CAMPS = [
-  { x: 17, z: -371, lv: 12, mobs: ['slime', 'beetle', 'minion'] }, { x: -20, z: -374, lv: 12, mobs: ['minion', 'beetle', 'rogue', 'beetle'] }, { x: -31, z: -394, lv: 13, mobs: ['spirit', 'scorpion', 'slime'] },
-  { x: 14, z: -398, lv: 13, mobs: ['scorpion', 'mage', 'warrior'] }, { x: 33, z: -409, lv: 14, mobs: ['spirit', 'beetle', 'spirit'] }, { x: -14, z: -412, lv: 14, mobs: ['scorpion', 'rogue', 'scorpion'] },
-  { x: 26, z: -435, lv: 15, mobs: ['dragon'] }, { x: -30, z: -441, lv: 15, mobs: ['scorpion', 'warrior', 'beetle', 'spirit'] },
-];
+// 잿불 협곡
+export const FIRE = { ...FIRE_AT, camp: spot(FIRE_AT, 0, 46), arena: { ...spot(FIRE_AT, 0, -56), r: 17 }, start: spot(FIRE_AT, 0, 40), cart: spot(FIRE_AT, 7.5, 42), wagon: { x: 8.6, z: 35.4 } };
+export const VENTS = put(FIRE_AT, [{ x: -31, z: 11 }, { x: 33, z: -4 }, { x: -30, z: -36 }]);
+export const FIRE_CAMPS = put(FIRE_AT, [
+  { x: 17, z: 29, lv: 12, mobs: ['slime', 'beetle', 'minion'] }, { x: -20, z: 26, lv: 12, mobs: ['minion', 'beetle', 'rogue', 'beetle'] }, { x: -31, z: 6, lv: 13, mobs: ['spirit', 'scorpion', 'slime'] },
+  { x: 14, z: 2, lv: 13, mobs: ['scorpion', 'mage', 'warrior'] }, { x: 33, z: -9, lv: 14, mobs: ['spirit', 'beetle', 'spirit'] }, { x: -14, z: -12, lv: 14, mobs: ['scorpion', 'rogue', 'scorpion'] },
+  { x: 26, z: -35, lv: 15, mobs: ['dragon'] }, { x: -30, z: -41, lv: 15, mobs: ['scorpion', 'warrior', 'beetle', 'spirit'] },
+]);
 // 촌장에게 말을 걸어야 넘어가는 단계
 export const REPORT = [0, 4, 7, 12, 13, 18];
 export const NEST = { x: 42, z: -60 };

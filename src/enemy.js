@@ -12,14 +12,26 @@ import { banner } from './ui.js';
 // 모닥불이 있는 마을과 야영지에는 적이 들어오지 않는다
 export const safeZone = (p) => Math.hypot(p.x - VILLAGE.x, p.z - VILLAGE.z) < 18 || [SNOW, FIRE].some((s) => Math.hypot(p.x - s.camp.x, p.z - s.camp.z) < 11);
 
+// 멀어진 몬스터의 모델은 여기 모아 두었다가 같은 종류가 나타날 때 다시 쓴다
+const pool = new Map(), KEEP = 6;
+
 export class Enemy {
-  // skin: true = 서리, 'fire' = 잿불
-  constructor(g, kind, lv, home, skin = false) {
+  // skin: true = 서리, 'fire' = 잿불. lazy: 모델 없이 자리만 잡아 두고 주인공이 다가오면 wake() 로 만든다
+  constructor(g, kind, lv, home, skin = false, lazy = false) {
     const frost = skin === true, hot = (this.hot = skin === 'fire'); this.frost = frost; this.g = g; this.kind = kind; this.lv = lv; this.home = home; this.W = WILD[kind]; this.def = this.W ? ENEMIES[kind] : frost && kind !== 'spirit' ? { ...ENEMIES[kind], name: '서리 ' + ENEMIES[kind].name.split(' ').pop() } : hot ? { ...ENEMIES[kind], name: kind === 'spirit' ? '불꽃 정령' : '잿불 ' + ENEMIES[kind].name.split(' ').pop() } : ENEMIES[kind]; this.r = this.def.r || 0.55 * this.def.scale;
     this.maxHp = Math.round(this.def.hp * (1 + 0.24 * (lv - 1))); this.atk = this.def.atk * (1 + 0.15 * (lv - 1)); this.exp = Math.round(this.def.exp * (1 + 0.18 * (lv - 1)));
-    this.actor = this.W ? new WildActor(kind) : makeSkeleton(kind, frost ? 0xffffff : hot ? 0xffa030 : 0x66ccff, frost ? 0x9fd0ff : hot ? 0xff9468 : 0); this.actor.root.scale.setScalar(this.def.scale); this.pos = this.actor.root.position; g.scene.add(this.actor.root); this.spawn(false);
+    this.look = kind + skin; this.actor = null; this.pos = new THREE.Vector3(); if (!lazy) this.wake(); this.spawn(false);
   }
-  spawn(rise) { this.blown = false; if (this.W) dropMark(this); const a = rand(6.28), d = rand(0.6, 2.6); this.pos.set(this.home.x + Math.sin(a) * d, 0, this.home.z + Math.cos(a) * d); this.pos.y = heightAt(this.pos.x, this.pos.z); this.yaw = rand(6.28); this.hp = this.maxHp; this.dead = false; this.cool = 0.8; this.kx = this.kz = 0; this.actor.root.visible = true; this.set(rise ? 'rise' : 'idle'); if (rise) this.actor.play('Skeletons_Awaken_Floor', { once: true, restart: true, fade: 0 }); }
+  wake() {
+    const { frost, hot, kind } = this, A = (this.actor = pool.get(this.look)?.pop() || (this.W ? new WildActor(kind) : makeSkeleton(kind, frost ? 0xffffff : hot ? 0xffa030 : 0x66ccff, frost ? 0x9fd0ff : hot ? 0xff9468 : 0)));
+    A.root.scale.setScalar(this.def.scale); A.root.position.copy(this.pos); this.pos = A.root.position; A.root.rotation.y = this.yaw || 0; A.root.visible = true; if (A.k !== undefined) A.k = 1; if (A.sink !== undefined) A.sink = 0; A.play('Idle', { fade: 0 }); this.g.scene.add(A.root);
+  }
+  // 모델을 거둬들인다. 살아 있으면 제자리로 돌아가 쉬는 것으로 친다
+  sleep() {
+    const A = this.actor, L = pool.get(this.look) || []; dropMark(this); this.pos = this.pos.clone(); this.actor = null; A.root.removeFromParent(); pool.set(this.look, L); if (L.length < KEEP) L.push(A); else A.dispose();
+    if (!this.dead) { this.pos.set(this.home.x, heightAt(this.home.x, this.home.z), this.home.z); this.hp = this.maxHp; this.kx = this.kz = this.punch = 0; this.set('idle'); }
+  }
+  spawn(rise) { this.blown = false; if (this.W) dropMark(this); const a = rand(6.28), d = rand(0.6, 2.6); this.pos.set(this.home.x + Math.sin(a) * d, 0, this.home.z + Math.cos(a) * d); this.pos.y = heightAt(this.pos.x, this.pos.z); this.yaw = rand(6.28); this.hp = this.maxHp; this.dead = false; this.cool = 0.8; this.kx = this.kz = 0; if (rise && !this.actor && dist2(this.pos, this.g.player.pos) < 80) this.wake(); this.set(rise && this.actor ? 'rise' : 'idle'); if (!this.actor) return; this.actor.root.visible = true; if (rise) this.actor.play('Skeletons_Awaken_Floor', { once: true, restart: true, fade: 0 }); }
   set(s) { this.state = s; this.t = 0; }
   // 얼음 갑옷처럼 방향·상태에 따라 달라지는 피해 배율
   guard(from) { return this.W?.guard?.(this, from) ?? 1; }
@@ -32,6 +44,7 @@ export class Enemy {
   }
   walk(yaw, sp, dt) { this.yaw = turnTo(this.yaw, yaw, 7 * dt); this.pos.x += Math.sin(this.yaw) * sp * dt; this.pos.z += Math.cos(this.yaw) * sp * dt; }
   update(dt) {
+    if (!this.actor) { this.t += dt; return; } // 모델이 없을 때는 다시 나타날 시간만 센다
     const p = this.g.player, d = dist2(this.pos, p.pos), A = this.actor, to = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z); this.t += dt; this.cool -= dt; const alive = !p.dead && !safeZone(p.pos);
     const hd = Math.hypot(this.home.x - this.pos.x, this.home.z - this.pos.z);
     if (this.W && BUSY.includes(this.state)) { if (this.state === 'spent') { A.play('Idle'); if (this.t > this.rest) { A.act = ''; this.set('chase'); } } else { A.play('Idle'); this.W.tick(this, dt, p, to); if (this.dead) return; } }
@@ -63,13 +76,13 @@ export class Enemy {
       case 'recover': if (this.t > (this.kind === 'warrior' || this.kind === 'dragon' ? 0.85 : 0.5)) this.set('chase'); break;
       case 'hit': if (this.t > 0.38) { this.set('chase'); this.cool = Math.max(this.cool, 0.35); } break;
       case 'return': A.play('Running_A'); this.walk(Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z), 5, dt); if (hd < 2 || this.t > 12) { this.hp = this.maxHp; this.set('idle'); } break;
-      case 'dead': if (this.t > 2.2) this.pos.y -= dt * 0.7; if (this.t > 4 || this.blown) this.actor.root.visible = false; A.update(dt); return;
+      case 'dead': if (this.t > 2.2) this.pos.y -= dt * 0.7; if (this.t > 4 || this.blown) A.root.visible = false; if (this.t > 4.2 && !this.temp) this.sleep(); else A.update(dt); return;
     }
     this.pos.x += this.kx * dt; this.pos.z += this.kz * dt; const f = Math.exp(-9 * dt); this.kx *= f; this.kz *= f;
     if (this.state !== 'idle' || Math.abs(this.kx) > 0.05) collide(this.pos, this.r);
     this.pos.y = heightAt(this.pos.x, this.pos.z); A.root.rotation.y = this.yaw; if (this.punch > 0) { this.punch = Math.max(0, this.punch - dt * 6); const k = this.punch * 0.22, s = this.def.scale; A.root.scale.set(s * (1 + k), s * (1 - k), s * (1 + k)); } if (d < 45) A.update(dt);
   }
-  dispose() { if (this.W) dropMark(this); this.actor.dispose(); }
+  dispose() { if (this.W) dropMark(this); this.actor?.dispose(); }
 }
 
 // 두 보스는 이동·장판 등 공통 동작을 공유하고, 사용하는 기술 목록만 다르다

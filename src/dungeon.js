@@ -3,9 +3,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, tinted, at, vmat, seeThrough } from './geo.js';
 import { prop, raw } from './props.js';
 import { rng, clamp } from './util.js';
+import { CRYPT_AT, inDungeon } from './data.js';
 
 // ── 납골당 구조: 한 칸이 4m인 격자. y가 작아질수록 북쪽(안쪽)이다 ──
-const DX = 400, T = 4;
+const DX = CRYPT_AT.x, T = 4;
 const ROOMS = [
   { id: 'start', x: -1, y: 0, w: 3, h: 3 },
   { id: 'hall', name: '뼈의 회랑', x: -3, y: -9, w: 7, h: 6, gates: [[0, -3], [-4, -7], [4, -7]], waves: [['minion', 'minion', 'bat', 'bat'], ['minion', 'rogue', 'rogue']] },
@@ -20,7 +21,6 @@ const SPIKES = [[-5, -7], [10, -13], [10, -12], [5, -18], [4, -18]];
 const key = (i, j) => i + ',' + j, floor = new Map(), closed = new Set(), pillars = [];
 for (const r of ROOMS) for (let i = 0; i < r.w; i++) for (let j = 0; j < r.h; j++) floor.set(key(r.x + i, r.y + j), r.id);
 for (const [x, y, w, h] of HALLS) for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) floor.set(key(x + i, y + j), 'path');
-export const inDungeon = (x) => x > 200;
 const wx = (i) => DX + i * T, wz = (j) => j * T, ti = (x) => Math.round((x - DX) / T), tj = (z) => Math.round(z / T);
 const blocked = (i, j) => !floor.has(key(i, j)) || closed.has(key(i, j));
 export const dungeonWall = (x, z) => blocked(ti(x), tj(z));

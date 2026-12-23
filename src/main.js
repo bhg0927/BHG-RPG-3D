@@ -4,8 +4,8 @@ import { loadCharacters, makeHuman } from './characters.js';
 import { buildWorld, collide, heightAt, insideBuilding } from './world.js';
 import { Player } from './player.js';
 import { Enemy, Boss, projectile } from './enemy.js';
-import { CAMPS, RESPAWN, ARENA, STAGES, TALK, PLAYER, SIDE, CLASSES, STORY, SNOW, SEALS, SNOW_CAMPS, CART, CRYPT, CHESTS, HERBS, TRIAL, ALTAR, inTrial, FIRE, FIRE_CAMPS, VENTS, REPORT, DIFF, DUEL, PERFECT, WAYPOINTS, inFire } from './data.js';
-import { Dungeon, makeChest, inDungeon, D_START, D_EXIT, D_SPRING, D_PORTAL, CRYPT_ARENA } from './dungeon.js';
+import { CAMPS, RESPAWN, ARENA, STAGES, TALK, PLAYER, SIDE, CLASSES, STORY, SNOW, SEALS, SNOW_CAMPS, CART, CRYPT, CHESTS, HERBS, TRIAL, ALTAR, inTrial, FIRE, FIRE_CAMPS, VENTS, REPORT, DIFF, DUEL, PERFECT, WAYPOINTS, inFire, inSnow, inDungeon } from './data.js';
+import { Dungeon, makeChest, D_START, D_EXIT, D_SPRING, D_PORTAL, CRYPT_ARENA } from './dungeon.js';
 import { roll, score, RARITY, BAG_SIZE, price } from './items.js';
 import { panel } from './panel.js';
 import { HIDDEN, BUSY } from './wilds.js';
@@ -15,7 +15,6 @@ import { guide } from './guide.js';
 import { Trial } from './trial.js';
 import { initOptions, opt } from './options.js';
 import { music } from './music.js';
-import { inSnow } from './snow.js';
 import { lavaAt } from './fire.js';
 import { input, clearInput, lock, unlock as unlockPointer, isTouch } from './input.js';
 import { initFx, updateFx, view, burst, pillar, ring, clearFx } from './fx.js';
@@ -45,7 +44,7 @@ const G = {
     this.spawnAll(); this.bind(); this.title(); $('#load').remove(); requestAnimationFrame((t) => { this.prev = t; this.loop(t); });
   },
   resize() { this.r.setPixelRatio(this.pr); this.r.setSize(innerWidth, innerHeight, false); this.cam.aspect = innerWidth / innerHeight; this.cam.fov = innerWidth < innerHeight ? 70 : 55; this.cam.updateProjectionMatrix(); resizeUi(); },
-  spawnAll() { this.enemies.forEach((e) => e.dispose()); this.enemies = []; for (const c of CAMPS) c.mobs.forEach((k, i) => this.enemies.push(new Enemy(this, k, c.lv, { x: c.x + Math.sin(i * 2.1) * 2.6, z: c.z + Math.cos(i * 2.1) * 2.6 }))); this.morben = new Boss(this); this.guardian = new Boss(this, 'guardian'); this.queen = new Boss(this, 'queen'); this.ignis = new Boss(this, 'ignis'); this.bosses = [this.morben, this.guardian, this.queen, this.ignis]; this.enemies.push(...this.bosses); for (const [L, skin] of [[SNOW_CAMPS, true], [FIRE_CAMPS, 'fire']]) for (const c of L) c.mobs.forEach((k, i) => this.enemies.push(new Enemy(this, k, c.lv, { x: c.x + Math.sin(i * 2.1) * 2.6, z: c.z + Math.cos(i * 2.1) * 2.6 }, skin))); },
+  spawnAll() { this.enemies.forEach((e) => e.dispose()); this.enemies = []; for (const c of CAMPS) c.mobs.forEach((k, i) => this.enemies.push(new Enemy(this, k, c.lv, { x: c.x + Math.sin(i * 2.1) * 2.6, z: c.z + Math.cos(i * 2.1) * 2.6 }, false, true))); this.morben = new Boss(this); this.guardian = new Boss(this, 'guardian'); this.queen = new Boss(this, 'queen'); this.ignis = new Boss(this, 'ignis'); this.bosses = [this.morben, this.guardian, this.queen, this.ignis]; this.enemies.push(...this.bosses); for (const [L, skin] of [[SNOW_CAMPS, true], [FIRE_CAMPS, 'fire']]) for (const c of L) c.mobs.forEach((k, i) => this.enemies.push(new Enemy(this, k, c.lv, { x: c.x + Math.sin(i * 2.1) * 2.6, z: c.z + Math.cos(i * 2.1) * 2.6 }, skin, true))); },
   get boss() { if (this.trial.duel) return this.trial.duel; const x = this.player.pos.x; return this.hot ? this.ignis : inDungeon(x) ? this.guardian : inSnow(x) ? this.queen : this.morben; },
   // 시련의 제단은 기록을 비교할 수 있게 항상 보통 난이도로 진행한다
   get diff() { return DIFF[this.trial.on ? 1 : this.st.diff ?? 1]; },
@@ -125,7 +124,7 @@ const G = {
   read() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } },
   save() { if (this.mode === 'title') return; const p = this.player; try { localStorage.setItem(KEY, JSON.stringify({ v: 2, cls: p.cls, lv: p.lv, exp: p.exp, potions: p.potions, gold: p.gold, bag: p.bag, eq: p.eq, tal: p.tal, ...this.st })); } catch { if (!this.warned) { this.warned = true; toast('이 환경에서는 저장되지 않습니다'); } } },
   enter(m) { this.mode = m; input.enabled = m === 'play'; clearInput(); show('#hud', m === 'play' || m === 'dead'); show('#pause', m === 'pause'); show('#title', m === 'title'); show('#dialog', m === 'talk'); show('#bag', m === 'bag'); show('#cls', m === 'cls'); show('#story', m === 'story'); show('#save', m === 'save'); show('#altar', m === 'altar'); if (m !== 'dead') show('#dead', false); if (m !== 'play') unlockPointer(); },
-  title() { this.trial.stop(); if (inTrial(this.player.pos) || this.hot || this.player.pos.x < -200 || this.player.pos.x > 200) this.player.home(); this.enter('title'); this.sure = false; const s = this.read(); show('#menu', true); show('#cont', !!s); $('#new').textContent = '새로 시작'; if (s) $('#cont').textContent = `이어하기 (레벨 ${s.lv})`; },
+  title() { this.trial.stop(); if (inTrial(this.player.pos) || this.hot || this.cold || this.under) this.player.home(); this.enter('title'); this.sure = false; const s = this.read(); show('#menu', true); show('#cont', !!s); $('#new').textContent = '새로 시작'; if (s) $('#cont').textContent = `이어하기 (레벨 ${s.lv})`; },
   begin() { this.drops.forEach((d) => d.mesh.removeFromParent()); this.drops = []; /* 이전 게임의 물건이 섞이지 않게 */ guide.load(); this.cleanup(); this.spawnAll(); this.enter('play'); lock(); this.camPos.set(0, 6, 56); },
   pause() { if (this.mode === 'play') { this.showDiff(); this.enter('pause'); } },
   // 두고 떠나는 영웅·전설 장비는 챙겨 준다
@@ -170,7 +169,7 @@ const G = {
     if (!this.under) for (const w of WAYPOINTS) if (dist2(w, p.pos) < 6 && !(this.st.wp ||= []).includes(w.id)) { this.st.wp.push(w.id); if (w.id !== 'village') { toast(`빠른 이동 지점 발견: ${w.name}`); sfx('quest'); } this.save(); }
     guide.update(dt); if (this.slowT > 0) { this.slowT -= dt; dt *= PERFECT.rate; } // 완벽 회피: 주인공만 제 속도로 움직인다
     if (this.under) this.dun.update(dt, this.time, this); this.trial.update(dt, this); if (this.hot) { if (p.state !== 'dodge' && !p.dead && lavaAt(p.pos)) { p.slow = 0.15; if (p.inv <= 0) { p.hurt(p.maxHp * 0.08, p.pos); burst(p.pos.x, p.pos.y + 0.3, p.pos.z, 0xff8a2b, 10); } } if (this.mode === 'play' && this.vent && !this.enemies.some((e) => e.temp && !e.dead)) this.breakVent(); }
-    for (const e of [...this.enemies]) { if (dist2(e.pos, p.pos) > 150) continue; if (!this.enemies.includes(e)) continue; /* 보스 초기화로 이미 제거된 졸개 */ e.update(dt); if (e.dead && !e.boss) { if (e.temp) { if (e.t > 4) { e.dispose(); this.enemies.splice(this.enemies.indexOf(e), 1); } } else if (e.t > (e.def.respawn || RESPAWN) && dist2(e.home, p.pos) > 18) e.spawn(true); } }
+    let fresh = 2; for (const e of [...this.enemies]) { const d = dist2(e.pos, p.pos); if (!e.boss) { if (!e.actor) { if (!e.dead && (d < NEAR.now || (d < NEAR.wake && fresh-- > 0))) e.wake(); } else if (d > NEAR.sleep && !e.temp) e.sleep(); } if (d > 150) continue; if (!this.enemies.includes(e)) continue; /* 보스 초기화로 이미 제거된 졸개 */ e.update(dt); if (e.dead && !e.boss) { if (e.temp) { if (e.t > 4) { e.dispose(); this.enemies.splice(this.enemies.indexOf(e), 1); } } else if (e.t > (e.def.respawn || RESPAWN) && dist2(e.home, p.pos) > 18) e.spawn(true); } }
     // 서로 겹치지 않게 밀어내기
     const L = this.enemies; for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.dead || dist2(a.pos, p.pos) > 30) continue; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (!b.dead) push(a.pos, b.pos, a.r + b.r, a.boss ? 0 : 0.5, b.boss ? 1 : 0.5); } if (!p.dead && p.state !== 'dodge') push(p.pos, a.pos, 0.4 + a.r, a.boss ? 1 : 0.35, a.boss ? 0 : 0.65); }
     for (const s of [...this.shots]) { // 보스 처치 시 목록이 바뀔 수 있어 복사본으로 돈다
@@ -204,12 +203,12 @@ const G = {
   },
   frame(dt, sub = 1) {
     const live = this.mode === 'play' || this.mode === 'dead'; if (live) { for (let i = 0; i < sub; i++) { this.step(dt); this.follow(dt); updateFx(this.slowT > 0 ? dt * PERFECT.rate : dt); } } else { this.time += dt; this.follow(dt); if (this.mode === 'title' || this.mode === 'cls') this.player.actor.update(dt); }
-    if (this.mode !== 'pause') for (const n of this.npcs) if (dist2(n, this.player.pos) < 35) n.actor.update(dt); const cd = this.camera(dt * sub); this.world.update(this.time, dt * sub, this.player.pos, cd); this.dun.draw(dt * sub, this.time, this.player.pos); this.trial.draw(this.time, inTrial(this.player.pos)); for (const t of this.things) if (t.field !== undefined) t.mesh.userData.open(!t.ok());
+    if (this.mode !== 'pause') for (const n of this.npcs) if (dist2(n, this.player.pos) < 35) n.actor.update(dt); const cd = this.camera(dt * sub); this.world.update(this.time, dt * sub, this.player.pos, cd, this.cam); this.dun.draw(dt * sub, this.time, this.player.pos); this.trial.draw(this.time, inTrial(this.player.pos)); for (const t of this.things) if (t.field !== undefined) t.mesh.userData.open(!t.ok());
     // 화면 밖 캐릭터는 그리지 않고, 먼 캐릭터는 그림자를 생략한다(가까운 것은 그림자가 화면에 걸칠 수 있어 남긴다)
     const far = this.under ? 62 : this.cold ? 102 : this.hot ? 105 : 320; if (this.cam.far !== far) { this.cam.far = far; this.cam.updateProjectionMatrix(); } // 안개에 완전히 가려지는 거리부터는 그리지 않는다
     this.cam.updateMatrixWorld(); this.fr ||= new THREE.Frustum(); this.fr.setFromProjectionMatrix(this.m4 = (this.m4 || new THREE.Matrix4()).multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse));
     const eye = this.mode === 'title' || this.mode === 'cls' ? { x: 0, z: 45 } : this.player.pos, sp = (this.sph ||= new THREE.Sphere()), see = (a, far, k) => { const q = a.root.position, d = dist2(q, eye); a.shadow(d < 24); if (d > far) return false; if (d < 9) return true; sp.center.set(q.x, q.y + 1.5 * k, q.z); sp.radius = 3.2 * k; return this.fr.intersectsSphere(sp); };
-    for (const e of this.enemies) if (!e.dead) e.actor.root.visible = see(e.actor, 75, e.def.scale); for (const n of this.npcs) n.actor.root.visible = see(n.actor, 90, 1);
+    for (const e of this.enemies) if (!e.dead && e.actor) e.actor.root.visible = see(e.actor, 75, e.def.scale); for (const n of this.npcs) n.actor.root.visible = see(n.actor, 90, 1);
     if (isTouch) this.tick = (this.tick || 0) + 1;
     for (const s of this.seals) { s.m.visible = !(this.st.seals || []).includes(s.i); s.m.rotation.y = this.time * 0.6; } for (const s of this.hearts) { s.m.visible = !(this.st.vents || []).includes(s.i); s.m.scale.setScalar(1 + Math.sin(this.time * 4) * 0.06); s.m.rotation.y = this.time * 0.5; }
     skillIcons(this.player); music.want = this.mode === 'story' ? 'crypt' : this.boss.active || (this.trial.on && this.trial.wave % 5 === 0 && this.trial.wave) ? 'boss' : this.under || this.trial.on ? 'crypt' : this.hot ? 'fire' : this.cold ? 'snow' : this.mode === 'title' || this.mode === 'cls' || Math.hypot(this.player.pos.x, this.player.pos.z - 50) < 24 ? 'village' : 'field';
@@ -238,6 +237,8 @@ const G = {
 };
 // 느릴 때 차례로 적용하는 단계: 눈에 덜 띄는 것부터 줄인다
 const STEPS = [{ pr: 1.25 }, { detail: 1 }, { pr: 1 }, { detail: 2 }, { pr: 0.8 }];
+// 몬스터 모델은 가까이 갔을 때만 만든다(거리 m). now 안쪽은 바로, wake 안쪽은 한 번에 둘씩, sleep 밖은 거둬들인다
+const NEAR = { now: 45, wake: 82, sleep: 100 };
 function push(a, b, r, ka, kb) { const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= r || d < 1e-4) return; const m = (r - d) / d; a.x -= dx * m * ka; a.z -= dz * m * ka; b.x += dx * m * kb; b.z += dz * m * kb; }
 G.input = input; G.music = music; G.frameless = (dt) => { if (G.mode === 'play' || G.mode === 'dead') { G.step(dt); updateFx(G.slowT > 0 ? dt * PERFECT.rate : dt); } };
 window.__rpg = G; // 자동 테스트용(tools/smoke-test.mjs)
