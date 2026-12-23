@@ -5,7 +5,7 @@ export const WEST = -200, EAST = 200, AWAY = 700; // 지역 경계
 export const inTrial = (p) => p.z > AWAY, inDungeon = (x) => x > AWAY, inFire = (p) => p.x > EAST && p.x <= AWAY, inSnow = (x) => x < WEST;
 const put = (o, list) => list.map((q) => ({ ...q, x: q.x + o.x, z: q.z + o.z })), spot = (o, x, z) => ({ x: o.x + x, z: o.z + z });
 export const PLAYER = {
-  hp: 100, hpUp: 20, mp: 50, mpUp: 6, atk: 12, atkUp: 3.2, speed: 6.4, mpRegen: 3.2, maxLevel: 30, ultLevel: 5, potions: 3, maxPotions: 5, potionHeal: 0.5,
+  hp: 100, hpUp: 20, mp: 50, mpUp: 6, atk: 12, atkUp: 3.2, speed: 6.4, sprint: 1.6, mpRegen: 3.2, maxLevel: 30, ultLevel: 5, potions: 3, maxPotions: 5, potionHeal: 0.5,
 };
 // 난이도: hurt=받는 피해, boss=보스 체력, gain=경험치·골드. 시련의 제단은 기록을 위해 항상 보통
 export const DIFF = [{ name: '쉬움', text: '이야기를 편하게', hurt: 0.6, boss: 0.75, gain: 1 }, { name: '보통', text: '기본 난이도', hurt: 1, boss: 1, gain: 1 }, { name: '어려움', text: '큰 피해, 더 많은 보상', hurt: 1.5, boss: 1.3, gain: 1.25 }];
@@ -77,33 +77,37 @@ export const FIRE_CAMPS = put(FIRE_AT, [
 ]);
 // 촌장에게 말을 걸어야 넘어가는 단계
 export const REPORT = [0, 4, 7, 12, 13, 18];
-export const NEST = { x: 42, z: -60 };
+// ── 새벽 들판 배치 ── x: 동서로 걸을 수 있는 한계(±), north/south: 남북 한계
+export const FIELD = { x: 110, north: -235, south: 95 };
+export const NEST = { x: 86, z: -200 }, FARM = { x: -64, z: 38 }, HILL = { x: 74, z: 0 }, LAKE = { x: -72, z: -69, r: 17 }, FOREST = { x: -62, z: -120 }, OLDTOWN = { x: 60, z: -150 }, STONES = { x: -74, z: -182 };
 // 빠른 이동 지점. at = 도착 위치
 export const WAYPOINTS = [
-  { id: 'village', name: '새벽 마을', x: 0, z: 50, at: { x: 0, z: 45 } }, { id: 'crypt', name: '납골당 언덕', x: 46, z: -15, at: { x: 47.5, z: -17 }, field: 1 }, { id: 'ruins', name: '북쪽 폐허 앞', x: 3.5, z: -41, at: { x: 1, z: -39 }, field: 1 },
+  { id: 'village', name: '새벽 마을', x: 0, z: 50, at: { x: 0, z: 45 } }, { id: 'bridge', name: '강가 다리', x: -14, z: -46, at: { x: -17, z: -42 }, field: 1 }, { id: 'crypt', name: '납골당 언덕', x: 85, z: -91, at: { x: 86.5, z: -93 }, field: 1 },
+  { id: 'forest', name: '숲 어귀', x: -40, z: -92, at: { x: -37, z: -91 }, field: 1 }, { id: 'oldtown', name: '불탄 마을', x: 44, z: -132, at: { x: 47, z: -130 }, field: 1 }, { id: 'ruins', name: '북쪽 폐허 앞', x: 5.5, z: -180, at: { x: 1, z: -178 }, field: 1 },
   { id: 'snow', name: '서리 야영지', ...SNOW.camp, at: SNOW.start, stage: 9 }, { id: 'fire', name: '협곡 야영지', ...FIRE.camp, at: FIRE.start, stage: 15 },
 ];
 export const CART = { x: -8, z: 35 };
-export const CRYPT = { x: 41, z: -22 };
-export const CHESTS = [{ x: -45, z: 24 }, { x: 46, z: 15 }, { x: -45, z: -50 }, { x: 45, z: -64 }];
-export const HERBS = [{ x: -27, z: 12 }, { x: -23, z: -5 }, { x: -45, z: -10 }, { x: 23, z: 23 }, { x: 37, z: 7 }, { x: -9, z: 1 }, { x: 13, z: 1 }, { x: -35, z: 17 }];
+export const CRYPT = { x: 80, z: -98 };
+// 상자는 순서로 저장되므로 새 상자는 끝에 덧붙인다. lv = 나오는 장비 수준
+export const CHESTS = [{ x: -78, z: 45, lv: 3 }, { x: 80, z: -2, lv: 4 }, { x: -70, z: -128, lv: 5 }, { x: 67, z: -160.5, lv: 6 }, { x: -74, z: -187, lv: 6 }, { x: 98, z: 74, lv: 4 }, { x: -98, z: -28, lv: 5 }, { x: 98, z: -52, lv: 5 }, { x: 34, z: -224, lv: 7 }];
+export const HERBS = [{ x: -30, z: -4 }, { x: -44, z: -46 }, { x: -92, z: -46 }, { x: 28, z: 10 }, { x: 50, z: -34 }, { x: -6, z: -42 }, { x: 22, z: -24 }, { x: -36, z: 34 }];
 export const CAMPS = [
-  { x: 15, z: 14, lv: 1, mobs: ['slime', 'slime', 'slime'] },
-  { x: -18, z: 13, lv: 1, mobs: ['minion', 'slime', 'minion'] },
-  { x: 27, z: -5, lv: 2, mobs: ['minion', 'minion', 'rogue'] },
-  { x: -15, z: -13, lv: 2, mobs: ['minion', 'rogue', 'bat'] },
-  { x: 38, z: 23, lv: 2, mobs: ['slime', 'slime', 'bat'] },
-  { x: -43, z: -19, lv: 3, mobs: ['bat', 'bat', 'bat'] },
-  { x: 18, z: -27, lv: 3, mobs: ['warrior', 'minion', 'minion'] },
-  { x: -27, z: -33, lv: 4, mobs: ['warrior', 'rogue', 'minion'] },
-  { x: 32, z: -46, lv: 4, mobs: ['warrior', 'rogue', 'rogue'] },
+  // 마을 둘레
+  { x: 15, z: 14, lv: 1, mobs: ['slime', 'slime', 'slime'] }, { x: -18, z: 8, lv: 1, mobs: ['minion', 'slime', 'minion'] }, { x: 36, z: 24, lv: 1, mobs: ['slime', 'slime', 'bat'] }, { x: 28, z: -12, lv: 2, mobs: ['minion', 'minion', 'rogue'] }, { x: -10, z: -20, lv: 2, mobs: ['minion', 'rogue', 'bat'] },
+  // 밀밭 · 호숫가 · 바람 언덕
+  { x: -42, z: 14, lv: 2, mobs: ['slime', 'minion', 'slime'] }, { x: -64, z: 66, lv: 2, mobs: ['slime', 'slime', 'slime'] }, { x: 84, z: 48, lv: 2, mobs: ['slime', 'bat', 'slime'] }, { x: -84, z: -18, lv: 3, mobs: ['bat', 'bat', 'bat'] }, { x: -40, z: -36, lv: 3, mobs: ['minion', 'rogue', 'rogue'] }, { x: 24, z: -42, lv: 3, mobs: ['warrior', 'minion', 'minion'] }, { x: 68, z: -14, lv: 3, mobs: ['rogue', 'warrior', 'rogue'] }, { x: 94, z: -36, lv: 3, mobs: ['bat', 'slime', 'bat'] },
+  // 강 북쪽
+  { x: 4, z: -92, lv: 3, mobs: ['warrior', 'rogue', 'minion'] }, { x: 36, z: -84, lv: 4, mobs: ['warrior', 'rogue', 'minion'] }, { x: -48, z: -112, lv: 4, mobs: ['bat', 'warrior', 'bat'] }, { x: -72, z: -136, lv: 4, mobs: ['rogue', 'warrior', 'rogue'] }, { x: 94, z: -118, lv: 4, mobs: ['slime', 'slime', 'warrior', 'slime'] }, { x: -8, z: -128, lv: 4, mobs: ['minion', 'warrior', 'rogue'] },
+  // 폐허 둘레
+  { x: 56, z: -144, lv: 5, mobs: ['warrior', 'rogue', 'minion', 'minion'] }, { x: 66, z: -170, lv: 5, mobs: ['warrior', 'warrior', 'rogue'] }, { x: 26, z: -170, lv: 5, mobs: ['warrior', 'rogue', 'rogue'] }, { x: -30, z: -178, lv: 5, mobs: ['warrior', 'bat', 'rogue'] }, { x: -68, z: -176, lv: 6, mobs: ['warrior', 'rogue', 'warrior', 'rogue'] },
   { ...NEST, lv: 7, mobs: ['dragon'] },
 ];
 export const RESPAWN = 25;
 export const START = { x: 0, z: 45 };
 export const VILLAGE = { x: 0, z: 50, r: 21 };
-export const ARENA = { x: 0, z: -66, r: 17 };
-export const POND = { x: -36, z: 0, r: 9 };
+export const ARENA = { x: 0, z: -205, r: 17 };
+// 이름 있는 장소: 들어서면 이름이 뜨고 지도에 적힌다
+export const PLACES = [{ name: '새벽 마을', ...VILLAGE }, { name: '황금 밀밭', ...FARM, r: 20 }, { name: '바람 언덕', ...HILL, r: 18 }, { name: '거울 호수', ...LAKE, r: 25 }, { name: '속삭이는 숲', ...FOREST, r: 28 }, { name: '납골당 언덕', ...CRYPT, r: 15 }, { name: '불탄 마을', ...OLDTOWN, r: 20 }, { name: '고대 돌무리', ...STONES, r: 15 }, { name: '비룡의 둥지', ...NEST, r: 16 }, { name: '북쪽 폐허', ...ARENA, r: 24 }];
 export const STAGES = [
   { title: '재의 전조', text: '촌장 에단과 대화하기' },
   { title: '길을 막는 것들', text: '들판의 몬스터 처치', kills: 5 },

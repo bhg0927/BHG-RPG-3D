@@ -4,7 +4,7 @@ import { loadCharacters, makeHuman } from './characters.js';
 import { buildWorld, collide, heightAt, insideBuilding } from './world.js';
 import { Player } from './player.js';
 import { Enemy, Boss, projectile } from './enemy.js';
-import { CAMPS, RESPAWN, ARENA, STAGES, TALK, PLAYER, SIDE, CLASSES, STORY, SNOW, SEALS, SNOW_CAMPS, CART, CRYPT, CHESTS, HERBS, TRIAL, ALTAR, inTrial, FIRE, FIRE_CAMPS, VENTS, REPORT, DIFF, DUEL, PERFECT, WAYPOINTS, inFire, inSnow, inDungeon } from './data.js';
+import { CAMPS, RESPAWN, ARENA, STAGES, TALK, PLAYER, SIDE, CLASSES, STORY, SNOW, SEALS, SNOW_CAMPS, CART, CRYPT, CHESTS, HERBS, TRIAL, ALTAR, inTrial, FIRE, FIRE_CAMPS, VENTS, REPORT, DIFF, DUEL, PERFECT, WAYPOINTS, PLACES, inFire, inSnow, inDungeon } from './data.js';
 import { Dungeon, makeChest, D_START, D_EXIT, D_SPRING, D_PORTAL, CRYPT_ARENA } from './dungeon.js';
 import { roll, score, RARITY, BAG_SIZE, price } from './items.js';
 import { panel } from './panel.js';
@@ -55,6 +55,7 @@ const G = {
   fighting() { const p = this.player.pos; return this.boss.active || !!this.vent || this.enemies.some((e) => !e.dead && !e.boss && ['chase', 'windup', 'recover', 'hit', ...BUSY].includes(e.state) && dist2(e.pos, p) < 22); },
   waypoints() { const p = this.player.pos, L = this.found(), here = L.find((w) => dist2(w, p) < 7), no = this.under ? '납골당 안에서는 출구로 나가야 합니다' : this.trial.on ? '시련 중에는 쓸 수 없습니다' : this.fighting() ? '전투 중에는 쓸 수 없습니다' : ''; return WAYPOINTS.map((w) => ({ ...w, why: !L.includes(w) ? '아직 가 보지 않은 곳' : no || (here === w ? '지금 있는 곳' : !here && w.id !== 'village' ? '모닥불 옆에서만 출발할 수 있습니다' : '') })); },
   fastTravel(id) { const w = this.waypoints().find((q) => q.id === id); if (!w || w.why) return toast(w?.why || '갈 수 없는 곳입니다'); this.travel(() => { this.cleanup(); this.player.place(w.at, id === 'village' ? 0 : Math.PI); banner(w.name); this.save(); }); },
+  get inField() { const p = this.player.pos; return !this.hot && !this.cold && !this.under && !inTrial(p); },
   get hot() { return inFire(this.player.pos); },
   get cold() { return inSnow(this.player.pos.x); },
   get under() { return inDungeon(this.player.pos.x); },
@@ -62,7 +63,7 @@ const G = {
   makeThings() {
     const S = this.scene, T = this.things;
     this.herbs = HERBS.map((h) => { const g = new THREE.Group(), y = heightAt(h.x, h.z); for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.17), new THREE.MeshBasicMaterial({ color: i ? 0x8fd8ff : 0xffffff })); m.position.set(i ? Math.cos(i * 1.57) * 0.2 : 0, 0.75, i ? Math.sin(i * 1.57) * 0.2 : 0); g.add(m); } const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.7, 5), new THREE.MeshStandardMaterial({ color: 0x4f8a4a })); st.position.y = 0.35; g.add(st); g.position.set(h.x, y, h.z); S.add(g); return { ...h, mesh: g, got: false }; });
-    CHESTS.forEach((c, i) => { const m = makeChest(); m.position.set(c.x, heightAt(c.x, c.z), c.z); m.rotation.y = c.x > 0 ? -1.57 : 1.57; S.add(m); T.push({ ...c, r: 2.2, field: i, mesh: m, label: '상자 열기', ok: () => !this.st.chests.includes(i), on: () => { this.st.chests.push(i); this.openChest(m, 1, 3 + i); } }); });
+    CHESTS.forEach((c, i) => { const m = makeChest(); m.position.set(c.x, heightAt(c.x, c.z), c.z); m.rotation.y = c.x > 0 ? -1.57 : 1.57; S.add(m); T.push({ ...c, r: 2.2, field: i, mesh: m, label: '상자 열기', ok: () => !this.st.chests.includes(i), on: () => { this.st.chests.push(i); this.openChest(m, 1, c.lv); } }); });
     for (const c of this.dun.chests) T.push({ x: c.x, z: c.z, r: 2.4, label: '상자 열기', ok: () => !c.open && c.mesh.visible, on: () => { c.open = true; this.openChest(c.mesh, c.minR, this.dunLv + (c.id === 'boss' ? 2 : 0), c.id === 'boss' ? 2 : 1); } });
     T.push({ x: CRYPT.x - 3, z: CRYPT.z, r: 3.2, label: '납골당으로 들어가기', ok: () => true, on: () => (this.st.stage < 5 ? toast('봉인된 문이다. 재의 군주를 쓰러뜨리면 열릴 것 같다') : this.enterDungeon()) }, { ...D_EXIT, r: 2.6, label: '밖으로 나가기', ok: () => true, on: () => this.leaveDungeon() }, { ...D_PORTAL, r: 2.6, label: '마을로 돌아가기', ok: () => this.dun.cleared('boss'), on: () => this.leaveDungeon(true) });
     this.seals = SEALS.map((s, i) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.OctahedronGeometry(1.1), new THREE.MeshStandardMaterial({ color: 0x7fd8ff, emissive: 0x2a8fd0, emissiveIntensity: 1, roughness: 0.15, flatShading: true })), b = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.6, 0.6, 7), new THREE.MeshStandardMaterial({ color: 0x5f7a9f, flatShading: true })); m.scale.y = 1.8; m.position.y = 2.6; b.position.y = 0.3; m.castShadow = b.castShadow = true; g.add(m, b); g.position.set(s.x, heightAt(s.x, s.z), s.z); S.add(g); T.push({ ...s, r: 3, label: '서리 봉인 부수기', ok: () => this.st.stage === 10 && !(this.st.seals || []).includes(i), on: () => this.breakSeal(i) }); return { g, m, i }; });
@@ -167,9 +168,10 @@ const G = {
   step(dt) {
     const p = this.player; this.time += dt; if (this.stop > 0) { this.stop -= dt; dt *= 0.08; } p.update(dt); this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; if (this.mode !== 'play' && this.mode !== 'dead') return;
     if (!this.under) for (const w of WAYPOINTS) if (dist2(w, p.pos) < 6 && !(this.st.wp ||= []).includes(w.id)) { this.st.wp.push(w.id); if (w.id !== 'village') { toast(`빠른 이동 지점 발견: ${w.name}`); sfx('quest'); } this.save(); }
+    if (this.inField && !this.fighting()) { const q = PLACES.find((q) => dist2(q, p.pos) < q.r); if (q && q !== this.place) { this.place = q; banner(q.name, '', 1700); } }
     guide.update(dt); if (this.slowT > 0) { this.slowT -= dt; dt *= PERFECT.rate; } // 완벽 회피: 주인공만 제 속도로 움직인다
     if (this.under) this.dun.update(dt, this.time, this); this.trial.update(dt, this); if (this.hot) { if (p.state !== 'dodge' && !p.dead && lavaAt(p.pos)) { p.slow = 0.15; if (p.inv <= 0) { p.hurt(p.maxHp * 0.08, p.pos); burst(p.pos.x, p.pos.y + 0.3, p.pos.z, 0xff8a2b, 10); } } if (this.mode === 'play' && this.vent && !this.enemies.some((e) => e.temp && !e.dead)) this.breakVent(); }
-    let fresh = 2; for (const e of [...this.enemies]) { const d = dist2(e.pos, p.pos); if (!e.boss) { if (!e.actor) { if (!e.dead && (d < NEAR.now || (d < NEAR.wake && fresh-- > 0))) e.wake(); } else if (d > NEAR.sleep && !e.temp) e.sleep(); } if (d > 150) continue; if (!this.enemies.includes(e)) continue; /* 보스 초기화로 이미 제거된 졸개 */ e.update(dt); if (e.dead && !e.boss) { if (e.temp) { if (e.t > 4) { e.dispose(); this.enemies.splice(this.enemies.indexOf(e), 1); } } else if (e.t > (e.def.respawn || RESPAWN) && dist2(e.home, p.pos) > 18) e.spawn(true); } }
+    let fresh = 2; for (const e of [...this.enemies]) { const d = dist2(e.pos, p.pos); if (!e.boss) { if (!e.actor) { if (!e.dead && (d < NEAR.now || (d < NEAR.wake && fresh-- > 0))) e.wake(); } else if (d > NEAR.sleep && !e.temp) e.sleep(); } if (d > 150 && !e.active && !e.temp && !(e.dead && !e.actor)) continue; /* 아주 멀면 쉰다. 싸우던 보스의 초기화와 다시 나타날 시간은 멀어도 챙긴다 */ if (!this.enemies.includes(e)) continue; /* 보스 초기화로 이미 제거된 졸개 */ e.update(dt); if (e.dead && !e.boss) { if (e.temp) { if (e.t > 4) { e.dispose(); this.enemies.splice(this.enemies.indexOf(e), 1); } } else if (e.t > (e.def.respawn || RESPAWN) && dist2(e.home, p.pos) > 18) e.spawn(true); } }
     // 서로 겹치지 않게 밀어내기
     const L = this.enemies; for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.dead || dist2(a.pos, p.pos) > 30) continue; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (!b.dead) push(a.pos, b.pos, a.r + b.r, a.boss ? 0 : 0.5, b.boss ? 1 : 0.5); } if (!p.dead && p.state !== 'dodge') push(p.pos, a.pos, 0.4 + a.r, a.boss ? 1 : 0.35, a.boss ? 0 : 0.65); }
     for (const s of [...this.shots]) { // 보스 처치 시 목록이 바뀔 수 있어 복사본으로 돈다
@@ -194,7 +196,7 @@ const G = {
   },
   follow(dt) { const p = this.player.pos, t = this.tgt, o = (this.lastP ||= new THREE.Vector3().copy(p)); if (!t || t.distanceTo(p) > 15) (this.tgt ||= new THREE.Vector3()).copy(p); else if (o.distanceTo(p) > 3) { t.x = damp(t.x, p.x, 16, dt); t.y = damp(t.y, p.y, 10, dt); t.z = damp(t.z, p.z, 16, dt); } else { t.x = chase(t.x, o.x, p.x, 16, dt); t.y = chase(t.y, o.y, p.y, 10, dt); t.z = chase(t.z, o.z, p.z, 16, dt); } o.copy(p); },
   camera(dt) {
-    const c = this.cam, p = this.player.pos;
+    const c = this.cam, p = this.player.pos, fov = (innerWidth < innerHeight ? 70 : 55) + 6 * (this.player.rush || 0); if (Math.abs(c.fov - fov) > 0.02) { c.fov = fov; c.updateProjectionMatrix(); } // 질주할 때 시야가 살짝 넓어진다
     if (this.mode === 'title' || this.mode === 'cls') { const a = Math.sin(this.time * 0.06) * 0.45; c.position.set(Math.sin(a) * 9 - 2, 3.1, 45 - Math.cos(a) * 9.5); c.lookAt(1, 2.7, 50); if (this.mode === 'cls') { c.position.set(0.8, 2.4, 38.6); c.lookAt(0.2, 0.55, 45); } return 14; }
     const s = Math.sin(input.yaw), k = Math.cos(input.yaw), pt = this.under ? Math.max(input.pitch, 0.54) : input.pitch, cp = Math.cos(pt), sp = Math.sin(pt), want = this.boss.active ? input.dist + 2 : input.dist; this.dist = damp(this.dist || want, want, 4, dt);
     const ty = p.y + 1.75; let d = this.dist; if (!this.under) for (let i = 1; i <= 12; i++) { const q = (this.dist * i) / 12; if (insideBuilding(p.x - s * cp * q, ty + sp * q, p.z - k * cp * q)) { let a = q - this.dist / 12, b = q; for (let n = 0; n < 5; n++) { const m = (a + b) / 2; if (insideBuilding(p.x - s * cp * m, ty + sp * m, p.z - k * cp * m)) b = m; else a = m; } d = Math.max(1.6, a - 0.4); break; } } this.cd = damp(this.cd || d, d, d < this.cd ? 20 : 6, dt); // 벽을 스칠 때 시점이 뚝뚝 끊기지 않게 한다
@@ -241,5 +243,5 @@ const STEPS = [{ pr: 1.25 }, { detail: 1 }, { pr: 1 }, { detail: 2 }, { pr: 0.8 
 const NEAR = { now: 45, wake: 82, sleep: 100 };
 function push(a, b, r, ka, kb) { const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= r || d < 1e-4) return; const m = (r - d) / d; a.x -= dx * m * ka; a.z -= dz * m * ka; b.x += dx * m * kb; b.z += dz * m * kb; }
 G.input = input; G.music = music; G.frameless = (dt) => { if (G.mode === 'play' || G.mode === 'dead') { G.step(dt); updateFx(G.slowT > 0 ? dt * PERFECT.rate : dt); } };
-window.__rpg = G; // 자동 테스트용(tools/smoke-test.mjs)
+G.collide = collide; window.__rpg = G; // 자동 테스트용(tools/smoke-test.mjs)
 G.init();

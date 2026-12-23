@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { VILLAGE, ARENA, POND, CRYPT, SNOW, SEALS, STAGES, PLAYER, TRIAL, inTrial, FIRE, VENTS, inFire, inSnow, inDungeon, CRYPT_AT } from './data.js';
-import { pathX } from './world.js';
+import { PLACES, SNOW, SEALS, STAGES, PLAYER, TRIAL, inTrial, FIRE, VENTS, inFire, inSnow, inDungeon, CRYPT_AT } from './data.js';
+import { MAP } from './field.js';
 import { firePath, lavaAt } from './fire.js';
 import { snowPath } from './snow.js';
 export const $ = (s) => document.querySelector(s); export const show = (s, v) => $(s).classList.toggle('hide', !v);
@@ -44,7 +44,7 @@ function paintMap(c, S, ctr, k, lim, p, yaw, enemies, npcs, goal, dun, marks, wp
   else if (inFire(p)) { back('#4a393b'); c.fillStyle = '#ff7a2a'; const u = Math.round(ctr.x / 3) * 3, w = Math.round(ctr.z / 3) * 3, n = Math.ceil(R / 3) * 3; for (let x = u - n; x <= u + n; x += 3) if (Math.abs(x - FIRE.x) < 52) for (let z = w - n; z <= w + n; z += 3) if (lavaAt({ x, z })) c.fillRect(x - 1.5, z - 1.5, 3.1, 3.1); c.strokeStyle = '#a08a7a'; road(firePath, FIRE.z + 44, FIRE.z - 48); dot(FIRE.camp.x, FIRE.camp.z, 9, '#a98d62'); dot(FIRE.arena.x, FIRE.arena.z, 17, '#2e2430'); }
   else if (inDungeon(p.x)) { back('#17131f'); dun.drawMap(c); }
   else if (inSnow(p.x)) { back('#c3d3e2'); c.strokeStyle = '#988f8a'; road(snowPath, 44, -48); dot(SNOW.x + 27, 24, 11, '#8cc8e6'); dot(SNOW.camp.x, SNOW.camp.z, 9, '#a98d62'); dot(SNOW.arena.x, SNOW.arena.z, 17, '#6f8fb8'); }
-  else { c.fillStyle = '#5c5850'; c.fillRect(-90, -140, 180, 92); dot(POND.x, POND.z, 9, '#4d96ad'); c.strokeStyle = '#c0a171'; road(pathX, 46, -60); dot(VILLAGE.x, VILLAGE.z, 20, '#a98d62'); dot(ARENA.x, ARENA.z, 17, '#463f52'); dot(CRYPT.x, CRYPT.z, 4, '#463f52'); }
+  else { back('#77746c'); c.drawImage(MAP.img, MAP.x, MAP.z, MAP.w, MAP.d); }
   for (const w of wps) dot(w.x, w.z, 2, '#7cc4ff'); for (const m of marks) dot(m.x, m.z, 1.7, m.c);
   for (const e of enemies) if (!e.dead) dot(e.pos.x, e.pos.z, e.boss ? 3 : 1.5, e.boss ? '#b56bff' : '#e8503f'); for (const n of npcs) dot(n.x, n.z, 1.6, '#ffe2a0');
   c.setTransform(1, 0, 0, 1, H, H);
@@ -53,7 +53,8 @@ function paintMap(c, S, ctr, k, lim, p, yaw, enemies, npcs, goal, dun, marks, wp
 }
 export const minimap = (p, yaw, enemies, npcs, goal, dun, marks, wps) => paintMap(map, 300, p, 3.1, 128, p, yaw, enemies, npcs, goal, dun, marks, wps);
 export function bigMap(cv, p, yaw, enemies, npcs, goal, dun, marks, wps) {
-  const area = inTrial(p) ? [TRIAL, 60, '시련의 제단'] : inFire(p) ? [{ x: FIRE.x, z: FIRE.z - 9 }, 164, '잿불 협곡'] : inDungeon(p.x) ? [{ x: CRYPT_AT.x + 6, z: -58 }, 160, '잊힌 납골당'] : inSnow(p.x) ? [{ x: SNOW.x, z: -9 }, 164, '서리 고개'] : [{ x: 0, z: -9 }, 172, '새벽 들판'];
+  const area = inTrial(p) ? [TRIAL, 60, '시련의 제단'] : inFire(p) ? [{ x: FIRE.x, z: FIRE.z - 9 }, 164, '잿불 협곡'] : inDungeon(p.x) ? [{ x: CRYPT_AT.x + 6, z: -58 }, 160, '잊힌 납골당'] : inSnow(p.x) ? [{ x: SNOW.x, z: -9 }, 164, '서리 고개'] : [{ x: 0, z: MAP.z + MAP.d / 2 }, MAP.d, '새벽 들판'];
   const S = cv.width, c = cv.getContext('2d'), k = S / area[1], [q] = area; paintMap(c, S, q, k, S * 0.47, p, yaw, enemies, npcs, goal, dun, marks, wps); c.setTransform(1, 0, 0, 1, 0, 0); c.font = `700 ${S / 28}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = 'rgba(20,14,24,.9)';
+  if (area[2] === '새벽 들판') for (const o of PLACES) if (!wps.some((w) => Math.hypot(w.x - o.x, w.z - o.z) < 22)) { const x = (o.x - q.x) * k + S / 2, y = (o.z - q.z) * k + S / 2; c.strokeText(o.name, x, y); c.fillStyle = '#f3e6c8'; c.fillText(o.name, x, y); }
   for (const w of wps) { const x = (w.x - q.x) * k + S / 2, y = (w.z - q.z) * k + S / 2; if (x < 0 || y < 0 || x > S || y > S) continue; c.strokeText(w.name, x, y - 14); c.fillStyle = '#d7ecff'; c.fillText(w.name, x, y - 14); } return area[2];
 }

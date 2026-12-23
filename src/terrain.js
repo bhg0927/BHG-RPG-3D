@@ -32,8 +32,9 @@ export function buildTerrain(root, o, height, paint) {
 }
 
 // ── 충돌 목록 ── 칸마다 근처 장애물만 담아 둔다. 맵이 넓어져도 한 번에 검사하는 수가 늘지 않는다
-const SIZE = 8, REACH = 4, NONE = []; // REACH: 검사하는 대상의 반지름보다 커야 한다
+const SIZE = 8, NONE = [];
 export class Grid {
-  constructor(items) { this.map = new Map(); for (const o of items) { const r = (o.r ?? Math.hypot(o.hx, o.hz)) + REACH; for (let i = Math.floor((o.x - r) / SIZE); i <= Math.floor((o.x + r) / SIZE); i++) for (let j = Math.floor((o.z - r) / SIZE); j <= Math.floor((o.z + r) / SIZE); j++) { const k = i * 65536 + j; if (!this.map.has(k)) this.map.set(k, []); this.map.get(k).push(o); } } }
+  // reach: 이 거리 안에 있는 것까지 찾는다. 충돌에서는 움직이는 쪽의 반지름보다 커야 한다
+  constructor(items, reach = 4) { this.map = new Map(); for (const o of items) { const r = (o.r ?? Math.hypot(o.hx, o.hz)) + reach; for (let i = Math.floor((o.x - r) / SIZE); i <= Math.floor((o.x + r) / SIZE); i++) for (let j = Math.floor((o.z - r) / SIZE); j <= Math.floor((o.z + r) / SIZE); j++) { const k = i * 65536 + j; if (!this.map.has(k)) this.map.set(k, []); this.map.get(k).push(o); } } }
   near(x, z) { return this.map.get(Math.floor(x / SIZE) * 65536 + Math.floor(z / SIZE)) || NONE; }
 }

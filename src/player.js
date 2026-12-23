@@ -1,8 +1,9 @@
 import { makeHuman } from './characters.js';
 import { PLAYER, CLASSES, COMBO, TALENTS, TALENT_MAX, START, VILLAGE, SNOW, FIRE, DIFF, PERFECT, expNeed } from './data.js';
 import { collide, heightAt } from './world.js';
+import { wet } from './field.js';
 import { input, moveVec } from './input.js';
-import { turnTo, dist2, rand, angDiff, damp } from './util.js';
+import { turnTo, dist2, rand, angDiff, damp, lerp } from './util.js';
 import { stats, starter, valid, BAG_SIZE } from './items.js';
 import { slash, spark, ring, burst, pillar, falling, area } from './fx.js';
 import { sfx } from './audio.js';
@@ -82,11 +83,14 @@ export class Player {
     else if ((free || cancel) && ['spin', 'wave', 'ult'].includes(this.buffer) && this.cds[this.buffer].left <= 0) { const b = this.buffer; this.buffer = null; this.skill(b); }
     else if (free && (this.buffer === 'attack' || input.held.has('attack'))) { this.buffer = null; if (this.t > 0.45) this.combo = 0; this.attack(); }
     const mv = moveVec(); let sp = 0;
+    // 질주: 전투 밖에서 1초 넘게 계속 달리면 저절로 빨라진다
+    this.wet = this.g.inField && wet(this.pos); this.jog = mv && mv.m > 0.9 && this.state === 'move' && !this.wet && this.slow <= 0 && !this.g.under && !this.g.trial.on && !this.g.fighting() ? (this.jog || 0) + dt : 0; this.rush = damp(this.rush || 0, this.jog > 1 ? 1 : 0, this.jog > 1 ? 2.5 : 10, dt);
+    if (this.wet && mv && Math.random() < dt * 14) burst(this.pos.x, this.pos.y + 0.75, this.pos.z, 0xbfe6f2, 2, { speed: 2, life: 0.4, size: 0.09 });
     if (this.state === 'move' || this.state === 'hit') {
       if (this.state === 'hit' && (mv || this.t > 0.35)) this.set('move');
-      if (mv) { sp = PLAYER.speed * this.spd * mv.m * (this.slow > 0 ? 0.62 : 1); this.yaw = turnTo(this.yaw, Math.atan2(mv.x, mv.z), 13 * dt); } this.speed = damp(this.speed, sp, 14, dt); if (this.speed > 0.15) { const y = mv ? Math.atan2(mv.x, mv.z) : this.yaw; this.pos.x += Math.sin(y) * this.speed * dt; this.pos.z += Math.cos(y) * this.speed * dt; }
+      if (mv) { sp = PLAYER.speed * this.spd * mv.m * (this.slow > 0 || this.wet ? 0.62 : 1) * lerp(1, PLAYER.sprint, this.rush); this.yaw = turnTo(this.yaw, Math.atan2(mv.x, mv.z), 13 * dt); } this.speed = damp(this.speed, sp, 14, dt); if (this.speed > 0.15) { const y = mv ? Math.atan2(mv.x, mv.z) : this.yaw; this.pos.x += Math.sin(y) * this.speed * dt; this.pos.z += Math.cos(y) * this.speed * dt; }
       if (this.state === 'move') { /* 경계에서 걷기와 달리기가 번갈아 바뀌지 않게 여유를 둔다 */ const go = A.cur === 'Running_A' || A.cur === 'Walking_A', at = (len) => (go ? A.phase() * len : 0); if (this.speed > (A.cur === 'Running_A' ? 2.9 : 3.8)) A.play('Running_A', { speed: this.speed / 5.6, at: at(0.8) }); else if (this.speed > 0.4) A.play('Walking_A', { speed: this.speed / 1.8, at: at(1.0667) }); else A.play('Idle'); }
-      if (this.speed > 3.4 && (this.foot = (this.foot || 0) + this.speed * dt) > 2.5) { this.foot = 0; sfx('step'); }
+      if (this.speed > 3.4 && (this.foot = (this.foot || 0) + this.speed * dt) > 2.5) { this.foot = 0; sfx('step'); if (this.rush > 0.5) burst(this.pos.x, this.pos.y + 0.15, this.pos.z, 0xcbbd98, 3, { size: 0.1, speed: 1.5, life: 0.4 }); }
     } else if (this.state === 'shoot' || this.state === 'cast') {
       const r = this.cls === 'ranger', dur = this.state === 'cast' ? 0.5 : r ? 0.4 : 0.48; if (mv) { this.pos.x += mv.x * PLAYER.speed * 0.45 * dt; this.pos.z += mv.z * PLAYER.speed * 0.45 * dt; }
       if (this.state === 'shoot' && !this.fired && this.t > 0.13) {
