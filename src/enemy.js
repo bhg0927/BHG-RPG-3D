@@ -28,7 +28,7 @@ export class Enemy {
   hurt(dmg, from, heavy, soft) {
     if (this.dead) return; this.hp -= dmg; if (soft !== 3) this.punch = heavy ? 1 : soft === 2 ? 0.25 : 0.6; if (!soft || (soft !== 3 && this.state !== 'windup' && !BUSY.includes(this.state))) this.actor.hitFlash(0xffffff, soft === 2 ? 0.05 : 0.12); /* 붉은 공격 예고를 가리지 않게 */ const a = Math.atan2(this.pos.x - from.x, this.pos.z - from.z), k = (heavy ? 8 : soft === 3 ? 0 : soft === 2 ? 1 : 4) / this.def.scale; if (k) { this.kx = Math.sin(a) * k; this.kz = Math.cos(a) * k; }
     if (this.hp <= 0) { sfx(this.def.blood ? 'squish' : 'bone'); burst(this.pos.x, this.pos.y + 1, this.pos.z, this.def.blood || 0xe8e0cc, 16, { size: 0.13 }); this.die(); return; }
-    if (this.state === 'rise') return; if (this.W && (this.def.poise || this.state === 'leap') && BUSY.includes(this.state)) return this.g.alert(this); const now = this.g.time, firm = soft && (soft >= 2 || this.state === 'windup' || now - (this.stagT ?? -9) < 0.8); if (!firm && (!this.def.poise || (heavy && this.kind !== 'golem'))) { this.stagT = now; if (this.W) dropMark(this); this.set('hit'); this.actor.play('Hit_A', { once: true, restart: true, speed: 1.6, fade: 0.06 }); } else if (this.state === 'idle' || this.state === 'return') this.set('chase');
+    if (this.state === 'rise') return; if (this.W && (this.def.poise || this.state === 'leap') && BUSY.includes(this.state)) return this.g.alert(this); const now = this.g.time, firm = soft && (soft >= 2 || this.state === 'windup' || now - (this.stagT ?? -9) < (heavy ? 1.6 : 0.8)); if (!firm && (!this.def.poise || (heavy && this.kind !== 'golem'))) { this.stagT = now; if (this.W) dropMark(this); this.set('hit'); this.actor.play('Hit_A', { once: true, restart: true, speed: 1.6, fade: 0.06 }); } else if (this.state === 'idle' || this.state === 'return') this.set('chase');
     this.g.alert(this);
   }
   walk(yaw, sp, dt) { if (this.chill > 0) sp *= 1 - this.chillV; this.yaw = turnTo(this.yaw, yaw, 7 * dt); this.pos.x += Math.sin(this.yaw) * sp * dt; this.pos.z += Math.cos(this.yaw) * sp * dt; }
@@ -50,7 +50,7 @@ export class Enemy {
           else if (this.kind === 'mage' || this.kind === 'spirit') { A.play('Spellcasting', { fade: 0.2 }); sfx('cast'); } else if (this.def.ranged) A.play('2H_Ranged_Aiming', { fade: 0.2 }); else A.play(this.def.anim, { once: true, restart: true, speed: (this.def.hit || (this.kind === 'warrior' ? 0.75 : 0.45)) / this.def.windup }); } }
         break;
       case 'windup':
-        if (this.t < this.def.windup * 0.75 && !(this.kind === 'dragon' && this.bite)) this.yaw = turnTo(this.yaw, to, 4 * dt);
+        if (this.t < this.def.windup * 0.75 && !(this.kind === 'dragon' && this.bite)) this.yaw = turnTo(this.yaw, to, (p.state === 'main' && p.main === 'dash' ? 16 : 4) * dt); /* 돌진 베기로 등 뒤만 오가면 한 대도 맞지 않던 문제 */
         if (this.t >= this.def.windup) {
           this.set('recover'); this.cool = rand(...this.def.cool);
           if (this.kind === 'dragon') {
@@ -155,7 +155,9 @@ const orbG = new THREE.IcosahedronGeometry(0.34, 1), orbM = new THREE.MeshBasicM
 export function projectile(o) {
   let mesh; if (o.kind === 'arrow' || o.kind === 'bolt') { mesh = new THREE.Group(); const a = makeArrow(); a.rotation.x = Math.PI / 2; if (o.big) a.scale.setScalar(2); mesh.add(a); }
   else if (o.kind === 'orb') mesh = new THREE.Mesh(orbG, o.ice ? iceM : orbM); else if (o.kind === 'fire') { mesh = new THREE.Mesh(orbG, fireM); mesh.scale.setScalar(o.big ? 1.5 : 0.95); }
+  else if (o.kind === 'blade') { mesh = new THREE.Group(); mesh.add(new THREE.Mesh(bladeG, bladeM), new THREE.Mesh(hiltG, hiltM)); mesh.scale.setScalar(o.size / 0.53); } else if (o.kind === 'lance') { mesh = new THREE.Mesh(lanceG, iceM); mesh.scale.setScalar(o.size / 0.55); }
   else { mesh = new THREE.Group(); const m = new THREE.Mesh(waveG, waveM); mesh.add(m); mesh.scale.setScalar(o.size / 1.7); }
   mesh.position.set(o.x, o.y, o.z); mesh.rotation.y = o.yaw; return mesh;
 }
+const bladeG = new THREE.BoxGeometry(0.2, 0.05, 1.3).translate(0, 0, 0.35), hiltG = new THREE.BoxGeometry(0.5, 0.08, 0.12).translate(0, 0, -0.35), bladeM = new THREE.MeshBasicMaterial({ color: 0xe4f2ff }), hiltM = new THREE.MeshBasicMaterial({ color: 0xc99a4a }), lanceG = new THREE.ConeGeometry(0.16, 1.5, 6).rotateX(Math.PI / 2);
 const waveG = new THREE.RingGeometry(1.25, 2, 24, 1, Math.PI * 0.15, Math.PI * 0.7).rotateX(Math.PI / 2).translate(0, 0, -1.2), waveM = new THREE.MeshBasicMaterial({ color: 0x8fdcff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });

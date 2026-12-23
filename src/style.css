@@ -85,3 +85,4 @@ body:not(.t) .touch,body.t .desk,body.t #skills kbd{display:none}
 #tabQuest .runes{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;border:0;padding:6px 0 0}.rn small{display:block;margin-top:2px;font-size:12.5px;color:var(--ink);opacity:.75}#bag .rn button{width:auto;min-width:66px;padding:0 8px;font-size:14px;background:#312a3c;color:inherit}#bag .rn button.on{background:var(--gold);color:#241a10}.rn.none i,.rn.none p{opacity:.5}
 @media(max-width:700px) and (orientation:portrait){#tabQuest .runes{grid-template-columns:1fr}}
 .mp.dry i{background:#6d7686}#skills .dry{border-color:#6d7686;filter:saturate(.35)}
+.rh small{display:block;font-weight:400;font-size:13px;color:var(--dim);margin-top:3px}.sk.none i,.sk.none p{opacity:.5}
