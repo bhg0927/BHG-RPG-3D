@@ -60,7 +60,7 @@ npm run build
 | `assets/fonts/` | 글꼴 원본. 빌드할 때 게임에 나오는 글자만 골라 넣습니다 |
 | `src/guide.js` | 조작 안내와 도움말 |
 | `src/trial.js` | 시련의 제단 (단계별 적 구성, 보상) |
-| `src/panel.js` / `src/options.js` | 가방·대장간·특성·의뢰 화면 / 설정 |
+| `src/panel.js` / `src/smith.js` / `src/options.js` | 가방·특성·의뢰 화면 / 대장간(강화·합성·사고팔기) / 설정 |
 | `src/music.js` / `src/audio.js` | 배경음악 / 효과음 |
 | `src/characters.js` / `src/props.js` | 캐릭터 / 건물·소품 모델 |
 | `src/main.js` | 게임 진행, 카메라, 저장 |
