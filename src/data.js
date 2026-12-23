@@ -9,34 +9,34 @@ export const PERFECT = { window: 0.26, slow: 1.6, rate: 0.3, mp: 12, crit: 2 };
 export const expNeed = (lv) => 50 + lv * 45;
 // 직업별 능력치 배율과 궁극기. 나머지 기술은 아래 SKILLS
 export const CLASSES = {
-  warrior: { name: '검사', weapon: '장검', icon: '⚔️', desc: '튼튼한 근접 전투. 3연속 베기로 적을 몰아붙입니다.', hp: 1, atk: 1, mp: 1, spd: 1,
-    skills: { ult: { name: '심판의 검', icon: '🗡️', mp: 38, cd: 38, mult: 5.6, radius: 6.2 } } },
-  ranger: { name: '궁수', weapon: '석궁', icon: '🏹', desc: '빠른 발과 긴 사거리. 거리를 벌리며 싸웁니다.', hp: 0.86, atk: 0.95, mp: 1, spd: 1.07,
-    skills: { ult: { name: '폭풍 사격', icon: '🌪️', mp: 38, cd: 38, mult: 0.55, shots: 16 } } },
-  mage: { name: '마법사', weapon: '지팡이', icon: '🪄', desc: '약한 몸과 강한 화력. 무리를 한꺼번에 태웁니다.', hp: 0.78, atk: 1.02, mp: 1.6, spd: 1,
-    skills: { ult: { name: '운석우', icon: '🌠', mp: 55, cd: 40, mult: 1.35, radius: 7 } } },
+  warrior: { name: '검사', weapon: '장검', icon: 'sword', desc: '튼튼한 근접 전투. 3연속 베기로 적을 몰아붙입니다.', hp: 1, atk: 1, mp: 1, spd: 1,
+    skills: { ult: { name: '심판의 검', icon: 'judge', mp: 38, cd: 38, mult: 5.6, radius: 6.2 } } },
+  ranger: { name: '궁수', weapon: '석궁', icon: 'bow', desc: '빠른 발과 긴 사거리. 거리를 벌리며 싸웁니다.', hp: 0.86, atk: 0.95, mp: 1, spd: 1.07,
+    skills: { ult: { name: '폭풍 사격', icon: 'storm', mp: 38, cd: 38, mult: 0.55, shots: 16 } } },
+  mage: { name: '마법사', weapon: '지팡이', icon: 'staff', desc: '약한 몸과 강한 화력. 무리를 한꺼번에 태웁니다.', hp: 0.78, atk: 1.02, mp: 1.6, spd: 1,
+    skills: { ult: { name: '운석우', icon: 'meteors', mp: 55, cd: 40, mult: 1.35, radius: 7 } } },
 };
 // 스킬: 하나를 주력(공격 버튼)으로, 둘을 보조(1·2번 칸)로 등록한다
 // main = 주력일 때(대기 시간·마나 없음. t=한 번 쓰는 시간, hit=피해가 나가는 시점, move=쓰는 동안 이동 속도 비율), aux = 보조일 때. kind = 맞는 룬 종류(proj 투사체 / area 범위). lv = 열리는 레벨. main 이 없으면 직업 기본 공격, aux 가 없으면 주력 전용
 export const SKILLS = {
-  combo: { kind: 'area', cls: 'warrior', name: '연속 베기', icon: '⚔️', text: '적에게 달려들며 세 번 이어 벱니다. 세 번째가 가장 강합니다' },
-  spin: { kind: 'area', cls: 'warrior', name: '회전 베기', icon: '🌀', text: '걸어 다니며 주변을 계속 벱니다. 무리에 강하고 한 명에게는 약합니다', main: { t: 0.25, hit: 0.12, mult: 0.45, radius: 3.2, move: 0.72 }, aux: { mp: 14, cd: 6, mult: 0.95, radius: 4.2, hits: 4 } },
-  wave: { kind: 'proj', cls: 'warrior', name: '검기 방출', icon: '🌙', text: '줄지어 선 적을 꿰뚫는 검기를 날립니다. 떨어져서 싸울 수 있습니다', main: { t: 0.6, hit: 0.22, mult: 1.15, range: 13, size: 1.1, move: 0.45 }, aux: { mp: 18, cd: 8, mult: 2.4, range: 18, size: 1.7 } },
-  slam: { kind: 'area', cls: 'warrior', lv: 4, name: '대지 강타', icon: '🔨', text: '앞쪽 땅을 내려칩니다. 느리고 묵직해서 빗나가면 손해가 큽니다', main: { t: 0.95, hit: 0.36, mult: 2.3, radius: 3.3, move: 0.2, heavy: true }, aux: { mp: 16, cd: 8, mult: 3.2, radius: 4.6 } },
-  dash: { kind: 'area', cls: 'warrior', lv: 8, name: '돌진 베기', icon: '🥷', text: '적 사이를 뚫고 지나가며 벱니다. 멈춘 자리가 나쁘면 포위됩니다', main: { t: 0.55, hit: 0.2, mult: 1.15, radius: 1.3, move: 0.4 }, aux: { mp: 10, cd: 5, mult: 2.2, radius: 1.7 } },
-  throw: { kind: 'proj', cls: 'warrior', lv: 12, name: '검 던지기', icon: '🪃', text: '갔다가 돌아오며 두 번 벱니다. 거리를 재는 스킬입니다', main: { t: 0.8, hit: 0.24, mult: 0.9, hits: 2, range: 7, size: 0.8, move: 0.45 }, aux: { mp: 16, cd: 7, mult: 1.5, hits: 2, range: 9, size: 1.3 } },
-  shot: { kind: 'proj', cls: 'ranger', name: '연속 사격', icon: '🏹', text: '빠르게 세 번 쏩니다. 세 번째는 세 갈래로 나갑니다' },
-  rain: { kind: 'area', cls: 'ranger', name: '화살비', icon: '🌧️', text: '노린 자리에 화살이 쏟아집니다. 느리거나 뭉친 적에게 강합니다', main: { t: 0.55, hit: 0.15, mult: 1, radius: 2.6, delay: 0.4, move: 0.45 }, aux: { mp: 16, cd: 8, mult: 0.6, radius: 3.8, hits: 6 } },
-  pierce: { kind: 'proj', cls: 'ranger', name: '관통 사격', icon: '🎯', text: '느리지만 멀리까지 모두 꿰뚫습니다. 적을 한 줄로 몰아 보세요', main: { t: 0.75, hit: 0.24, mult: 1.6, range: 20, size: 0.8, move: 0.45 }, aux: { mp: 18, cd: 7, mult: 2.9, range: 24, size: 1.1 } },
-  fan: { kind: 'proj', cls: 'ranger', lv: 4, name: '부채꼴 사격', icon: '🎆', text: '다섯 발을 넓게 쏩니다. 가까이 붙을수록 많이 맞습니다', main: { t: 0.6, hit: 0.18, mult: 0.42, hits: 5, range: 9, size: 0.5, move: 0.45 }, aux: { mp: 14, cd: 7, mult: 0.75, hits: 5, range: 11, size: 0.6 } },
-  trap: { kind: 'area', cls: 'ranger', lv: 8, name: '폭발 덫', icon: '🪤', text: '잠시 뒤 터지는 덫을 던집니다. 적을 끌고 다니며 씁니다', main: { t: 0.7, hit: 0.2, mult: 1.7, radius: 2.8, delay: 0.9, move: 0.6 }, aux: { mp: 16, cd: 9, mult: 3.4, radius: 4, delay: 0.9 } },
-  home: { kind: 'proj', cls: 'ranger', lv: 12, name: '추적 화살', icon: '🧭', text: '알아서 적을 따라갑니다. 피하는 데 집중할 수 있습니다', main: { t: 0.45, hit: 0.13, mult: 1, range: 18, size: 0.55, move: 0.7 }, aux: { mp: 16, cd: 8, mult: 0.45, hits: 8, range: 22, size: 0.55 } },
-  ball: { kind: 'proj', cls: 'mage', name: '화염구', icon: '🔥', text: '맞으면 터져 주변까지 태웁니다. 세 번째가 가장 큽니다' },
-  nova: { kind: 'area', cls: 'mage', name: '화염 폭발', icon: '💥', text: '내 주변을 터뜨립니다. 강하지만 약한 몸으로 붙어야 합니다', main: { t: 0.6, hit: 0.18, mult: 1.35, radius: 3.4, move: 0.6 }, aux: { mp: 20, cd: 7, mult: 2.1, radius: 4.8 } },
-  meteor: { kind: 'area', cls: 'mage', name: '유성 낙하', icon: '☄️', text: '가장 크고 가장 느립니다. 떨어질 자리를 미리 읽어야 합니다', main: { t: 1, hit: 0.2, mult: 2.5, radius: 2.8, delay: 0.75, move: 0.3, heavy: true }, aux: { mp: 28, cd: 9, mult: 3.7, radius: 3.8 } },
-  arc: { kind: 'proj', cls: 'mage', lv: 4, name: '연쇄 번개', icon: '🌩️', text: '맞은 적에게서 옆으로 세 번 튑니다. 적이 많을수록 좋습니다', main: { t: 0.5, hit: 0.15, mult: 0.95, range: 12, jump: 3, move: 0.45 }, aux: { mp: 20, cd: 7, mult: 2.4, range: 14, jump: 5 } },
-  lance: { kind: 'proj', cls: 'mage', lv: 8, name: '얼음 창', icon: '🧊', text: '빠르게 던져 꿰뚫습니다. 룬과 두루 잘 어울립니다', main: { t: 0.42, hit: 0.13, mult: 0.88, range: 14, size: 0.55, move: 0.45 }, aux: { mp: 18, cd: 6, mult: 2.8, range: 18, size: 1 } },
-  ray: { kind: 'area', cls: 'mage', lv: 12, name: '서리 광선', icon: '💠', text: '누르고 있는 동안 계속 쏩니다. 그동안 발이 느려집니다', main: { t: 0.2, hit: 0.05, mult: 0.42, range: 10, radius: 0.9, move: 0.35 }, aux: { mp: 22, cd: 8, mult: 3, range: 14, radius: 1.5 } },
+  combo: { kind: 'area', cls: 'warrior', name: '연속 베기', icon: 'sword', text: '적에게 달려들며 세 번 이어 벱니다. 세 번째가 가장 강합니다' },
+  spin: { kind: 'area', cls: 'warrior', name: '회전 베기', icon: 'spin', text: '걸어 다니며 주변을 계속 벱니다. 무리에 강하고 한 명에게는 약합니다', main: { t: 0.25, hit: 0.12, mult: 0.45, radius: 3.2, move: 0.72 }, aux: { mp: 14, cd: 6, mult: 0.95, radius: 4.2, hits: 4 } },
+  wave: { kind: 'proj', cls: 'warrior', name: '검기 방출', icon: 'wave', text: '줄지어 선 적을 꿰뚫는 검기를 날립니다. 떨어져서 싸울 수 있습니다', main: { t: 0.6, hit: 0.22, mult: 1.15, range: 13, size: 1.1, move: 0.45 }, aux: { mp: 18, cd: 8, mult: 2.4, range: 18, size: 1.7 } },
+  slam: { kind: 'area', cls: 'warrior', lv: 4, name: '대지 강타', icon: 'slam', text: '앞쪽 땅을 내려칩니다. 느리고 묵직해서 빗나가면 손해가 큽니다', main: { t: 0.95, hit: 0.36, mult: 2.3, radius: 3.3, move: 0.2, heavy: true }, aux: { mp: 16, cd: 8, mult: 3.2, radius: 4.6 } },
+  dash: { kind: 'area', cls: 'warrior', lv: 8, name: '돌진 베기', icon: 'dash', text: '적 사이를 뚫고 지나가며 벱니다. 멈춘 자리가 나쁘면 포위됩니다', main: { t: 0.55, hit: 0.2, mult: 1.15, radius: 1.3, move: 0.4 }, aux: { mp: 10, cd: 5, mult: 2.2, radius: 1.7 } },
+  throw: { kind: 'proj', cls: 'warrior', lv: 12, name: '검 던지기', icon: 'throw', text: '갔다가 돌아오며 두 번 벱니다. 거리를 재는 스킬입니다', main: { t: 0.8, hit: 0.24, mult: 0.9, hits: 2, range: 7, size: 0.8, move: 0.45 }, aux: { mp: 16, cd: 7, mult: 1.5, hits: 2, range: 9, size: 1.3 } },
+  shot: { kind: 'proj', cls: 'ranger', name: '연속 사격', icon: 'bow', text: '빠르게 세 번 쏩니다. 세 번째는 세 갈래로 나갑니다' },
+  rain: { kind: 'area', cls: 'ranger', name: '화살비', icon: 'rain', text: '노린 자리에 화살이 쏟아집니다. 느리거나 뭉친 적에게 강합니다', main: { t: 0.55, hit: 0.15, mult: 1, radius: 2.6, delay: 0.4, move: 0.45 }, aux: { mp: 16, cd: 8, mult: 0.6, radius: 3.8, hits: 6 } },
+  pierce: { kind: 'proj', cls: 'ranger', name: '관통 사격', icon: 'pierce', text: '느리지만 멀리까지 모두 꿰뚫습니다. 적을 한 줄로 몰아 보세요', main: { t: 0.75, hit: 0.24, mult: 1.6, range: 20, size: 0.8, move: 0.45 }, aux: { mp: 18, cd: 7, mult: 2.9, range: 24, size: 1.1 } },
+  fan: { kind: 'proj', cls: 'ranger', lv: 4, name: '부채꼴 사격', icon: 'fan', text: '다섯 발을 넓게 쏩니다. 가까이 붙을수록 많이 맞습니다', main: { t: 0.6, hit: 0.18, mult: 0.42, hits: 5, range: 9, size: 0.5, move: 0.45 }, aux: { mp: 14, cd: 7, mult: 0.75, hits: 5, range: 11, size: 0.6 } },
+  trap: { kind: 'area', cls: 'ranger', lv: 8, name: '폭발 덫', icon: 'trap', text: '잠시 뒤 터지는 덫을 던집니다. 적을 끌고 다니며 씁니다', main: { t: 0.7, hit: 0.2, mult: 1.7, radius: 2.8, delay: 0.9, move: 0.6 }, aux: { mp: 16, cd: 9, mult: 3.4, radius: 4, delay: 0.9 } },
+  home: { kind: 'proj', cls: 'ranger', lv: 12, name: '추적 화살', icon: 'home', text: '알아서 적을 따라갑니다. 피하는 데 집중할 수 있습니다', main: { t: 0.45, hit: 0.13, mult: 1, range: 18, size: 0.55, move: 0.7 }, aux: { mp: 16, cd: 8, mult: 0.45, hits: 8, range: 22, size: 0.55 } },
+  ball: { kind: 'proj', cls: 'mage', name: '화염구', icon: 'ball', text: '맞으면 터져 주변까지 태웁니다. 세 번째가 가장 큽니다' },
+  nova: { kind: 'area', cls: 'mage', name: '화염 폭발', icon: 'blast', text: '내 주변을 터뜨립니다. 강하지만 약한 몸으로 붙어야 합니다', main: { t: 0.6, hit: 0.18, mult: 1.35, radius: 3.4, move: 0.6 }, aux: { mp: 20, cd: 7, mult: 2.1, radius: 4.8 } },
+  meteor: { kind: 'area', cls: 'mage', name: '유성 낙하', icon: 'meteor', text: '가장 크고 가장 느립니다. 떨어질 자리를 미리 읽어야 합니다', main: { t: 1, hit: 0.2, mult: 2.5, radius: 2.8, delay: 0.75, move: 0.3, heavy: true }, aux: { mp: 28, cd: 9, mult: 3.7, radius: 3.8 } },
+  arc: { kind: 'proj', cls: 'mage', lv: 4, name: '연쇄 번개', icon: 'arc', text: '맞은 적에게서 옆으로 세 번 튑니다. 적이 많을수록 좋습니다', main: { t: 0.5, hit: 0.15, mult: 0.95, range: 12, jump: 3, move: 0.45 }, aux: { mp: 20, cd: 7, mult: 2.4, range: 14, jump: 5 } },
+  lance: { kind: 'proj', cls: 'mage', lv: 8, name: '얼음 창', icon: 'lance', text: '빠르게 던져 꿰뚫습니다. 룬과 두루 잘 어울립니다', main: { t: 0.42, hit: 0.13, mult: 0.88, range: 14, size: 0.55, move: 0.45 }, aux: { mp: 18, cd: 6, mult: 2.8, range: 18, size: 1 } },
+  ray: { kind: 'area', cls: 'mage', lv: 12, name: '서리 광선', icon: 'ray', text: '누르고 있는 동안 계속 쏩니다. 그동안 발이 느려집니다', main: { t: 0.2, hit: 0.05, mult: 0.42, range: 10, radius: 0.9, move: 0.35 }, aux: { mp: 22, cd: 8, mult: 3, range: 14, radius: 1.5 } },
 };
 export const skillsOf = (cls) => Object.keys(SKILLS).filter((k) => SKILLS[k].cls === cls);
 // 룬: 주력 스킬에 끼운다. v = 단계별(1~3) 효과, dmg = 피해 배율(대가), mp = 공격하는 동안 초당 마나, fit = 끼울 수 있는 스킬(proj 투사체 / area 범위), el = 원소(하나만)
@@ -44,18 +44,18 @@ export const skillsOf = (cls) => Object.keys(SKILLS).filter((k) => SKILLS[k].cls
 export const RUNE_SLOTS = [3, 8, 15], RUNE_NEED = [1, 3, 9];
 const P = (x) => Math.round(x * 100) + '%';
 export const RUNES = {
-  multi: { name: '다중 발사', icon: '🔱', fit: 'proj', mp: 3, v: [0.7, 0.75, 0.8], text: (v) => `투사체 2개 추가. 투사체마다 피해 ${P(1 - v)} 감소, 추가분이 같은 적에게 겹치면 ${P(MULTI.overlap)}만 적용` },
-  chain: { name: '연쇄', icon: '🔗', fit: 'proj', mp: 2.5, v: [2, 3, 4], dmg: 0.9, text: (v) => `맞힌 뒤 가까운 적에게 ${v}번 튐. 피해 10% 감소` },
-  boom: { name: '폭발', icon: '💣', mp: 3, v: [0.35, 0.42, 0.5], text: (v) => `맞은 적 주변에 피해의 ${P(v)}` },
-  wide: { name: '확장', icon: '⭕', fit: 'area', mp: 1.5, v: [1.35, 1.42, 1.5], dmg: 0.9, text: (v) => `범위 ${P(v - 1)} 증가. 피해 10% 감소` },
-  focus: { name: '집중', icon: '🔍', mp: 2.5, v: [1.3, 1.35, 1.4], text: (v) => `피해 ${P(v - 1)} 증가. 범위·사거리 25% 감소` },
-  haste: { name: '가속', icon: '⏩', mp: 2.5, v: [1.2, 1.25, 1.3], text: (v) => `공격 속도 ${P(v - 1)} 증가` },
-  fire: { name: '화염', icon: '🔥', el: 1, mp: 2.5, v: [0.25, 0.32, 0.4], text: (v) => `피해의 ${P(v)}를 3초 동안 추가로 태움` },
-  ice: { name: '냉기', icon: '❄️', el: 1, mp: 1.5, v: [0.35, 0.42, 0.5], text: (v) => `맞은 적이 2초 동안 ${P(v)} 느리게 걸음` },
-  volt: { name: '번개', icon: '⚡', el: 1, mp: 2, v: [0.12, 0.15, 0.18], text: (v) => `맞은 적이 3초 동안 받는 모든 피해 ${P(v)} 증가` },
-  exec: { name: '처형', icon: '🪓', mp: 2, v: [0.5, 0.65, 0.8], text: (v) => `체력 35% 이하인 적에게 피해 ${P(v)} 증가` },
-  leech: { name: '흡혈', icon: '🩸', mp: 2, v: [0.02, 0.025, 0.03], dmg: 0.95, text: (v) => `준 피해의 ${+(v * 100).toFixed(1)}%만큼 회복. 피해 5% 감소` },
-  echo: { name: '메아리', icon: '🔁', mp: 3, v: [0.7, 0.85, 1], text: (v) => `세 번째 공격마다 ${P(v)} 위력으로 한 번 더` },
+  multi: { name: '다중 발사', icon: 'multi', fit: 'proj', mp: 3, v: [0.7, 0.75, 0.8], text: (v) => `투사체 2개 추가. 투사체마다 피해 ${P(1 - v)} 감소, 추가분이 같은 적에게 겹치면 ${P(MULTI.overlap)}만 적용` },
+  chain: { name: '연쇄', icon: 'chain', fit: 'proj', mp: 2.5, v: [2, 3, 4], dmg: 0.9, text: (v) => `맞힌 뒤 가까운 적에게 ${v}번 튐. 피해 10% 감소` },
+  boom: { name: '폭발', icon: 'boom', mp: 3, v: [0.35, 0.42, 0.5], text: (v) => `맞은 적 주변에 피해의 ${P(v)}` },
+  wide: { name: '확장', icon: 'wide', fit: 'area', mp: 1.5, v: [1.35, 1.42, 1.5], dmg: 0.9, text: (v) => `범위 ${P(v - 1)} 증가. 피해 10% 감소` },
+  focus: { name: '집중', icon: 'focus', mp: 2.5, v: [1.3, 1.35, 1.4], text: (v) => `피해 ${P(v - 1)} 증가. 범위·사거리 25% 감소` },
+  haste: { name: '가속', icon: 'haste', mp: 2.5, v: [1.2, 1.25, 1.3], text: (v) => `공격 속도 ${P(v - 1)} 증가` },
+  fire: { name: '화염', icon: 'fire', el: 1, mp: 2.5, v: [0.25, 0.32, 0.4], text: (v) => `피해의 ${P(v)}를 3초 동안 추가로 태움` },
+  ice: { name: '냉기', icon: 'ice', el: 1, mp: 1.5, v: [0.35, 0.42, 0.5], text: (v) => `맞은 적이 2초 동안 ${P(v)} 느리게 걸음` },
+  volt: { name: '번개', icon: 'volt', el: 1, mp: 2, v: [0.12, 0.15, 0.18], text: (v) => `맞은 적이 3초 동안 받는 모든 피해 ${P(v)} 증가` },
+  exec: { name: '처형', icon: 'exec', mp: 2, v: [0.5, 0.65, 0.8], text: (v) => `체력 35% 이하인 적에게 피해 ${P(v)} 증가` },
+  leech: { name: '흡혈', icon: 'leech', mp: 2, v: [0.02, 0.025, 0.03], dmg: 0.95, text: (v) => `준 피해의 ${+(v * 100).toFixed(1)}%만큼 회복. 피해 5% 감소` },
+  echo: { name: '메아리', icon: 'echo', mp: 3, v: [0.7, 0.85, 1], text: (v) => `세 번째 공격마다 ${P(v)} 위력으로 한 번 더` },
 };
 // 변형 룬: 스킬마다 2종. 그 스킬을 주력으로 두고 적을 VAR_NEED 만큼 쓰러뜨리면 얻는다(보스는 VAR_BOSS 로 센다). 룬 칸 하나를 쓰고, 하나만 낄 수 있다
 // dmg·rad·len·size = 피해·범위·사거리·굵기 배율, ramp = [최대, 한 번마다] 쉬지 않고 쓸 때 오르는 피해. 나머지 동작은 player.js
@@ -84,12 +84,12 @@ export const runeOf = (id) => (Object.hasOwn(RUNES, id) ? RUNES[id] : Object.has
 // 핵심 특성: 레벨 KEY_LV 마다 셋 중 하나. 빌드마다 따로 고르고, 전투 중이 아니면 언제든 바꾼다. 실제 동작은 player.js 의 power
 export const KEY_LV = [10, 20], KEY = { solo: 1.25, soloAux: 0.6, link: 1.35, linkT: 4, over: 1.3, overMp: 1.5, glass: 1.2, glassHp: 0.75, hunt: 1.4, huntT: 6, undyingCd: 90 };
 export const KEYS = {
-  solo: { lv: 10, name: '외길', icon: '🎯', text: '주력 피해 25% 증가. 보조와 궁극기 피해 40% 감소' },
-  link: { lv: 10, name: '연계', icon: '🔄', text: '보조 스킬을 쓰면 4초 동안 주력 피해 35% 증가' },
-  over: { lv: 10, name: '과부하', icon: '🔋', text: '룬이 켜져 있으면 주력 피해 30% 증가. 룬이 쓰는 마나 50% 증가' },
-  glass: { lv: 20, name: '유리 대포', icon: '💎', text: '모든 피해 20% 증가. 최대 체력 25% 감소' },
-  undying: { lv: 20, name: '불굴', icon: '🕯️', text: '쓰러질 공격을 버티고 체력 30%를 회복. 90초에 한 번' },
-  hunt: { lv: 20, name: '사냥꾼의 발', icon: '👣', text: '완벽 회피하면 6초 동안 모든 피해 40% 증가. 회피 대기 25% 감소' },
+  solo: { lv: 10, name: '외길', icon: 'target', text: '주력 피해 25% 증가. 보조와 궁극기 피해 40% 감소' },
+  link: { lv: 10, name: '연계', icon: 'link', text: '보조 스킬을 쓰면 4초 동안 주력 피해 35% 증가' },
+  over: { lv: 10, name: '과부하', icon: 'over', text: '룬이 켜져 있으면 주력 피해 30% 증가. 룬이 쓰는 마나 50% 증가' },
+  glass: { lv: 20, name: '유리 대포', icon: 'gem', text: '모든 피해 20% 증가. 최대 체력 25% 감소' },
+  undying: { lv: 20, name: '불굴', icon: 'candle', text: '쓰러질 공격을 버티고 체력 30%를 회복. 90초에 한 번' },
+  hunt: { lv: 20, name: '사냥꾼의 발', icon: 'dodge', text: '완벽 회피하면 6초 동안 모든 피해 40% 증가. 회피 대기 25% 감소' },
 };
 // 전설 무기의 각인: 그 스킬을 주력으로 쓸 때 동작이 바뀐다
 export const ENGRAVE_COST = 800;
@@ -116,12 +116,12 @@ export const cleanRunes = (o) => Object.fromEntries(Object.keys(RUNES).map((k) =
 // 특성: 레벨이 오를 때마다 1점. v = 단계당 증가량
 export const TALENT_MAX = 5;
 export const TALENTS = {
-  atk: { name: '힘', icon: '💪', text: '공격력', v: 0.03 },
-  hp: { name: '강인함', icon: '❤️', text: '최대 체력', v: 0.05 },
-  crit: { name: '급소 찌르기', icon: '🎯', text: '치명타 확률', v: 0.02 },
-  regen: { name: '명상', icon: '💧', text: '마나 회복', v: 0.15 },
-  cdr: { name: '숙련', icon: '⏳', text: '기술 재사용 대기 감소', v: 0.04 },
-  ult: { name: '비전', icon: '🌟', text: '궁극기 위력', v: 0.12 },
+  atk: { name: '힘', icon: 'power', text: '공격력', v: 0.03 },
+  hp: { name: '강인함', icon: 'heart', text: '최대 체력', v: 0.05 },
+  crit: { name: '급소 찌르기', icon: 'target', text: '치명타 확률', v: 0.02 },
+  regen: { name: '명상', icon: 'drop', text: '마나 회복', v: 0.15 },
+  cdr: { name: '숙련', icon: 'glass', text: '기술 재사용 대기 감소', v: 0.04 },
+  ult: { name: '비전', icon: 'star', text: '궁극기 위력', v: 0.12 },
 };
 // 시련의 제단: 마을 북문 밖 제단에서 입장. lvUp = 단계마다 오르는 적 레벨, lvUp2 = 뒤로 갈수록 붙는 추가분
 export const TRIAL = { x: 0, z: 400, r: 17, start: { x: 0, z: 409 }, exit: { x: 0, z: 415.5 }, unlock: 5, lvUp: 0.8, lvUp2: 0.07, exp: 0.15 };
@@ -129,7 +129,7 @@ export const TRIAL = { x: 0, z: 400, r: 17, start: { x: 0, z: 409 }, exit: { x: 
 // 열린 룬 칸 수에 따른 보스 체력 배율(결투는 핵심 특성마다 5% 더). 이야기 보스의 hp 에는 만나는 레벨에 맞춰 이미 곱해 두었다
 export const RUNE_HP = [1, 1.08, 1.18, 1.3];
 export const DUEL = { max: 10, hp: (lv, r) => 210 * lv ** 1.6 * (1 + 0.22 * (r - 1)) * RUNE_HP[RUNE_SLOTS.filter((l) => lv >= l).length] * 1.05 ** KEY_LV.filter((l) => lv >= l).length, atk: (lv, r) => (20 + 1.35 * lv) * (1 + 0.12 * (r - 1)), gold: (r) => 150 + 80 * r, legend: (r) => 0.06 + 0.06 * r,
-  list: [{ id: 'morben', name: '재의 군주 모르벤', icon: '💀', after: 5 }, { id: 'guardian', name: '파수꾼 그라크', icon: '🛡️', after: 7 }, { id: 'queen', name: '서리 여왕 이스라', icon: '❄️', after: 12, skin: true }, { id: 'ignis', name: '화염룡 이그니스', icon: '🐉', after: 18, skin: 'fire' }] };
+  list: [{ id: 'morben', name: '재의 군주 모르벤', icon: 'skull', after: 5 }, { id: 'guardian', name: '파수꾼 그라크', icon: 'shield', after: 7 }, { id: 'queen', name: '서리 여왕 이스라', icon: 'ice', after: 12, skin: true }, { id: 'ignis', name: '화염룡 이그니스', icon: 'dragon', after: 18, skin: 'fire' }, { id: 'belian', name: '잿빛 왕 벨리안', icon: 'crown', after: 24, skin: 'star' }] };
 export const inTrial = (p) => p.z > 250;
 export const ALTAR = { x: -5, z: 25 };
 export const COMBO = [
@@ -150,6 +150,8 @@ export const ENEMIES = {
   golem: { wild: true, name: '얼음 골렘', hp: 290, atk: 21, exp: 72, speed: 2.1, range: 9, sight: 14, windup: 1.15, cool: [0.9, 1.6], scale: 1, r: 1.1, h: 3.9, poise: true, blood: 0x9fd6f5 },
   scorpion: { wild: true, name: '용암 전갈', hp: 125, atk: 14, exp: 42, speed: 3.6, range: 8, sight: 15, windup: 0.65, cool: [1.2, 2.2], scale: 1.15, r: 0.8, h: 2.2, poise: true, blood: 0xff8a2c },
   beetle: { wild: true, name: '폭탄 딱정벌레', hp: 48, atk: 12, exp: 20, speed: 4.8, range: 2, sight: 15, windup: 1, cool: [0, 0], scale: 1, r: 0.6, h: 1.8, poise: true, blast: 3.2, blood: 0xff8a2c },
+  shade: { wild: true, name: '별그림자', hp: 105, atk: 14, exp: 22, speed: 4.6, range: 8, sight: 16, windup: 0.65, cool: [1.4, 2.6], scale: 1.1, h: 2.5, blood: 0xb39cff },
+  sentinel: { wild: true, name: '별 파수기', hp: 130, atk: 17, exp: 26, speed: 3, range: 13, sight: 17, windup: 1, cool: [1.8, 2.8], scale: 1.1, r: 0.8, h: 3, ranged: true, blood: 0xffe08a },
   spirit: { name: '얼음 정령', hp: 88, atk: 12, exp: 40, speed: 3.6, range: 7.5, sight: 15, windup: 0.95, cool: [2.0, 3.0], scale: 1, ranged: true },
 };
 export const BOSS = { name: '재의 군주 모르벤', hp: 3100, atk: 27, exp: 300, speed: 2.7, scale: 2.1 };
@@ -164,20 +166,31 @@ export const SNOW_CAMPS = [
 export const DRAKE = { name: '화염룡 이그니스', hp: 32500, atk: 44, exp: 1600, speed: 3.4, scale: 1.75 };
 // 잿불 협곡 (z -400 부근에 따로 떨어진 지역)
 export const FIRE = { x: 0, z: -400, camp: { x: 0, z: -354 }, arena: { x: 0, z: -456, r: 17 }, start: { x: 0, z: -360 }, cart: { x: 7.5, z: -358 }, wagon: { x: 8.6, z: 35.4 } };
-export const inFire = (p) => p.z < -250;
+export const inFire = (p) => p.z < -250 && p.z > -700;
 export const VENTS = [{ x: -31, z: -389 }, { x: 33, z: -404 }, { x: -30, z: -436 }];
 export const FIRE_CAMPS = [
   { x: 17, z: -371, lv: 12, mobs: ['slime', 'beetle', 'minion'] }, { x: -20, z: -374, lv: 12, mobs: ['minion', 'beetle', 'rogue', 'beetle'] }, { x: -31, z: -394, lv: 13, mobs: ['spirit', 'scorpion', 'slime'] },
   { x: 14, z: -398, lv: 13, mobs: ['scorpion', 'mage', 'warrior'] }, { x: 33, z: -409, lv: 14, mobs: ['spirit', 'beetle', 'spirit'] }, { x: -14, z: -412, lv: 14, mobs: ['scorpion', 'rogue', 'scorpion'] },
   { x: 26, z: -435, lv: 15, mobs: ['dragon'] }, { x: -30, z: -441, lv: 15, mobs: ['scorpion', 'warrior', 'beetle', 'spirit'] },
 ];
+// 별무덤 (z -900 부근). 섬과 다리의 배치는 src/star.js
+export const KING = { name: '잿빛 왕 벨리안', hp: 46000, atk: 58, exp: 1900, speed: 3.2, scale: 2.3 };
+export const STAR = { x: 0, z: -900, camp: { x: 0, z: -854 }, arena: { x: 0, z: -966, r: 17 }, start: { x: 0, z: -860 }, exit: { x: 8, z: -850 }, gate: { x: 6.5, z: 26 } };
+export const inStar = (p) => p.z < -700;
+// 별의 등대: 켜는 동안(time초) 빛(r) 안에 머물러야 한다
+export const LAMP = { time: 18, r: 6.5 };
+export const LAMPS = [{ x: -32, z: -898 }, { x: 32, z: -906 }, { x: -28, z: -938 }];
+export const STAR_CAMPS = [
+  { x: 5, z: -886, lv: 18, mobs: ['shade', 'rogue', 'shade'] }, { x: -7, z: -891, lv: 18, mobs: ['sentinel', 'minion', 'minion'] }, { x: 0, z: -926, lv: 19, mobs: ['warrior', 'sentinel', 'shade'] },
+  { x: 26, z: -939, lv: 20, mobs: ['sentinel', 'mage', 'sentinel', 'shade'] },
+];
 // 촌장에게 말을 걸어야 넘어가는 단계
-export const REPORT = [0, 4, 7, 12, 13, 18];
+export const REPORT = [0, 4, 7, 12, 13, 18, 19, 24];
 export const NEST = { x: 42, z: -60 };
 // 빠른 이동 지점. at = 도착 위치
 export const WAYPOINTS = [
   { id: 'village', name: '새벽 마을', x: 0, z: 50, at: { x: 0, z: 45 } }, { id: 'crypt', name: '납골당 언덕', x: 46, z: -15, at: { x: 47.5, z: -17 }, field: 1 }, { id: 'ruins', name: '북쪽 폐허 앞', x: 3.5, z: -41, at: { x: 1, z: -39 }, field: 1 },
-  { id: 'snow', name: '서리 야영지', ...SNOW.camp, at: SNOW.start, stage: 9 }, { id: 'fire', name: '협곡 야영지', ...FIRE.camp, at: FIRE.start, stage: 15 },
+  { id: 'snow', name: '서리 야영지', ...SNOW.camp, at: SNOW.start, stage: 9 }, { id: 'fire', name: '협곡 야영지', ...FIRE.camp, at: FIRE.start, stage: 15 }, { id: 'star', name: '별무덤 야영지', ...STAR.camp, at: STAR.start, stage: 21 },
 ];
 export const CART = { x: -8, z: 35 };
 export const CRYPT = { x: 41, z: -22 };
@@ -220,6 +233,12 @@ export const STAGES = [
   { title: '용암 심장', text: '용암 심장 부수기', vents: 3 },
   { title: '최초의 불', text: '분화구에서 화염룡 이그니스 처치' },
   { title: '마지막 귀환', text: '촌장 에단에게 돌아가기' },
+  { title: '사라지는 별', text: '촌장 에단과 대화하기' },
+  { title: '별의 문', text: '마을 북문 밖 별의 문으로 들어가기' },
+  { title: '별의 문', text: '별지기 노아와 대화하기' },
+  { title: '꺼진 등대', text: '별의 등대 밝히기', lamps: 3 },
+  { title: '잿빛 왕관', text: '빈 옥좌에서 잿빛 왕 벨리안 처치' },
+  { title: '긴 밤의 끝', text: '촌장 에단에게 돌아가기' },
   { title: '새벽을 지킨 자', text: '시련의 제단에서 보스와 다시 겨룰 수 있습니다' },
 ];
 export const TALK = {
@@ -243,12 +262,19 @@ export const TALK = {
     ['용암 심장 셋이 용에게 힘을 대고 있다더군. 건드리면 수호자들이 깨어날 걸세.'],
     ['이그니스가 하늘로 솟으면 붉은 원에서 벗어나게. 내려앉은 직후가 기회일세.'],
     ['불길이 잦아들었네! 왕관을 빚은 불까지 자네가 꺼뜨렸군.', '이제 정말로 끝일세. 마을 모두가 자네를 기다리고 있네.'],
-    ['새벽 마을은 언제나 자네의 집일세. 납골당이나 서리 고개에 다시 가 보는 것도 좋겠지.'],
+    ['쉬고 있었는데 미안하네. 밤하늘을 보았나? 별이 하나씩 꺼지고 있어.', '왕관은 녹았고 빚은 불도 꺼졌지. 하지만 왕관에는 처음부터 주인이 있었네. 하늘에 갇힌 잿빛 왕… 그자가 별빛을 먹고 깨어나는 중일세.', '북문 밖, 시련의 제단 맞은편에 별의 문이 열렸네. 그 너머에 별지기가 산다고 들었네.'],
+    ['별의 문은 북문 밖, 시련의 제단 맞은편에 있네. 권장 레벨은 19일세.'],
+    ['별지기 노아를 찾아가게. 문을 나서면 바로 보일 걸세.'],
+    ['등대를 밝히려면 그 빛 안에서 버텨야 한다더군. 물러서지 말게.'],
+    ['벨리안이 마지막일세. 그자의 빛줄기는 구르면 넘을 수 있네.'],
+    ['하늘을 보게! 별이 모두 돌아왔어. 자네가 해냈네, 정말로 해냈어.', '왕관도, 빚은 불도, 주인도 이제 없네. 마을 사람들이 모두 나와 있네. 함께 가세.'],
+    ['새벽 마을은 언제나 자네의 집일세. 시련의 제단에서 솜씨를 갈고닦아도 좋겠지.'],
   ],
   healer: [['다친 곳을 보여 주세요. …자, 됐어요. 물약도 채워 뒀답니다.']],
   guard: [['길을 벗어나면 해골 무리가 있소. 사수는 거리를 두니 먼저 처리하는 게 좋소.', '투사는 웬만한 공격에 움찔하지 않소. 크게 휘두를 때 옆으로 구르시오.']],
   scout: [['여기까지 잘 왔어요. 모닥불 곁에 있으면 안전해요.']],
   miner: [['용암은 밟으면 데이지만, 구르면 짧은 줄기는 넘을 수 있어요. 급하면 돌다리로 건너세요.']],
+  keeper: [['섬 밖으로 떨어질 걱정은 마세요. 별빛이 발밑을 붙잡아 준답니다.', '파수기의 가는 선이 보이면 옆으로 비키세요. 때리면 조준이 흐트러져요.']],
   smith: [['장비를 팔거나 강화하고 싶으면 맡겨 주시오.']],
 };
 // 의뢰: kill=처치 대상, drop=해당 적이 떨어뜨리는 물건, herb=들판에서 채집
@@ -261,10 +287,13 @@ export const SIDE = [
   { id: 'flames', npc: 'miner', title: '갱도를 막은 불꽃', text: '불꽃 정령 처치', need: 5, kill: 'flame', after: 16, gold: 420, exp: 700, rarity: 2, slot: 'ring', start: ['불꽃 정령들이 갱도 입구를 막고 있어요. 다섯만 꺼 주시면 광맥에서 캔 반지를 드릴게요.'], mid: '불꽃 정령은 용암 심장 근처에 모여 있어요.', done: ['이제 갱도로 들어갈 수 있겠어요! 약속한 반지예요.'] },
   { id: 'golems', npc: 'scout', title: '길을 막은 얼음', text: '얼음 골렘 처치', need: 2, kill: 'golem', after: 10, gold: 260, exp: 460, rarity: 2, slot: 'ring', start: ['얼음 골렘 둘이 길목을 막고 있어요. 앞에서 때리면 얼음 갑옷에 막히니 조심하세요.'], mid: '골렘이 땅을 내려친 직후가 기회예요. 가슴의 핵이 드러나요.', done: ['길이 열렸네요! 골렘의 핵으로 만든 반지예요.'] },
   { id: 'stings', npc: 'miner', title: '땅속의 독침', text: '용암 전갈 처치', need: 4, kill: 'scorpion', after: 16, gold: 480, exp: 800, rarity: 2, slot: 'armor', start: ['용암 전갈들이 갱도 밑을 파고 다녀요. 넷만 잡아 주세요.'], mid: '흙먼지가 멈추면 바로 피하세요. 그 자리에서 솟아올라요.', done: ['이제 바닥이 조용하네요. 전갈 껍질로 덧댄 갑옷이에요.'] },
+  { id: 'shades', npc: 'keeper', title: '등 뒤의 그림자', text: '별그림자 처치', need: 4, kill: 'shade', after: 22, gold: 600, exp: 700, rarity: 2, slot: 'armor', start: ['별그림자들이 꺼진 별을 주워 먹고 있어요. 넷만 쫓아 주시겠어요?', '사라졌다 싶으면 등 뒤에 있어요. 바로 구르세요.'], mid: '별그림자는 큰 섬마다 숨어 있어요.', done: ['별 몇 개가 다시 깜빡이네요. 별빛으로 짠 갑옷이에요.'] },
+  { id: 'eyes', npc: 'keeper', title: '눈먼 파수기', text: '별 파수기 처치', need: 4, kill: 'sentinel', after: 22, gold: 680, exp: 800, rarity: 3, slot: 'ring', start: ['옛날에는 저를 지켜 주던 파수기들인데, 이제는 아무나 쏘아요. 넷만 편히 쉬게 해 주세요.'], mid: '파수기는 멀리서 쏘니 기둥 뒤로 돌아 다가가세요.', done: ['고마워요. 가장 오래된 파수기의 눈으로 만든 반지예요. 소중히 써 주세요.'] },
   { id: 'mages', npc: 'healer', title: '지하의 저주', text: '납골당의 해골 주술사 처치', need: 4, kill: 'mage', after: 5, gold: 160, exp: 260, rarity: 2, slot: 'ring', start: ['납골당에서 저주가 새어 나와요. 주술사 넷을 쓰러뜨리면 멈출 거예요.'], mid: '주술사는 납골당 안쪽 방에 있어요.', done: ['저주가 걷혔어요! 오래 간직해 온 반지를 드릴게요.'] },
 ];
 export const STORY = {
   intro: ['오래전, 새벽 마을의 사람들은 죽은 자를 부리던 왕관을 땅속 깊이 묻었다.', '백 년이 흐른 어느 밤, 북쪽 폐허에 보랏빛 불이 켜지고 뼈들이 일어섰다.', '길을 잃고 쓰러진 당신을 마을 사람들이 거두었다. 그리고 오늘, 당신이 눈을 떴다.'],
   end: ['왕관은 대장간의 불 속에서 천천히 녹아내렸다. 들판의 뼈들은 비로소 흙으로 돌아갔다.', '서리 고개에는 백 년 만에 봄비가 내렸다. 세라는 천막을 걷고 집으로 돌아왔다.', '사람들은 더 이상 밤을 두려워하지 않았다. 새벽이 오리라는 것을 알았으므로.', '그러나 그날 밤, 왕관을 삼킨 대장간의 불은 꺼지지 않았다.\n불길은 남쪽을 향해 몸을 기울이고 있었다.'],
-  end2: ['이그니스가 쓰러지자 협곡의 용암은 검은 돌로 굳어 갔다.', '광부들은 갱도를 다시 열었고, 대장간의 불은 평범한 불로 돌아왔다.', '왕관을 빚은 불도, 왕관을 쓴 자도 이제 없다. 남은 것은 새벽뿐이었다.', '잿빛 왕관 — 끝.\n플레이해 주셔서 고맙습니다.\n\n해골 KayKit (Kay Lousberg) · 건물·던전·몬스터 Quaternius · 엔진 Three.js'],
+  end2: ['이그니스가 쓰러지자 협곡의 용암은 검은 돌로 굳어 갔다.', '광부들은 갱도를 다시 열었고, 대장간의 불은 평범한 불로 돌아왔다.', '왕관을 빚은 불도, 왕관을 쓴 자도 이제 없다. 사람들은 그렇게 믿었다.', '그날 밤, 촌장은 하늘을 올려다보다 걸음을 멈추었다.\n별 하나가 소리 없이 꺼졌다.'],
+  end3: ['벨리안이 무너지자, 그가 삼킨 별들이 하나씩 하늘로 돌아갔다.', '노아는 등대 셋에 불을 나누어 붙였다. 이제 별지기는 혼자가 아니었다.', '마을 사람들은 밤새 잠들지 않고 하늘을 보았다. 처음으로, 밤이 아름답다고 말하면서.', '그리고 새벽이 왔다. 누구의 왕관도 필요 없는 새벽이.', '잿빛 왕관 — 끝.\n플레이해 주셔서 고맙습니다.\n\n해골 KayKit (Kay Lousberg) · 건물·던전·몬스터 Quaternius · 엔진 Three.js'],
 };

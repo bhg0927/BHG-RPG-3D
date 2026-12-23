@@ -39,6 +39,8 @@ export function beam(a, b, w, color, life) { const l = Math.hypot(b.x - a.x, b.z
 export function zap(a, b, color) { const n = 6, p = []; for (let i = 0; i <= n; i++) { const k = i / n, j = i && i < n ? 0.35 : 0; p.push(new THREE.Vector3(a.x + (b.x - a.x) * k + rand(-j, j), a.y + 1.2 + (b.y - a.y) * k + rand(-j, j), a.z + (b.z - a.z) * k + rand(-j, j))); } const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, false, 'catmullrom', 0), 12, 0.07, 4), basic(color, 1)); add(m, 0.18, (k) => { m.material.opacity = 1 - k; }); }
 // 땅에 놓인 덫: 깜박이다가 터진다
 export function mine(x, z, time, onEnd) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 0.22, 8), new THREE.MeshBasicMaterial({ color: 0x5a4632 })), c = new THREE.Color(0xffc05a), d = new THREE.Color(0x5a4632); m.position.set(x, heightAt(x, z) + 0.12, z); scene.add(m); live.push({ mesh: m, life: time, t: 0, tick: (k) => m.material.color.copy(Math.sin(k * k * 40) > 0 ? c : d), onEnd }); }
+// 순식간에 지나가는 빛줄기
+export function ray(x, y, z, yaw, len, color) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, len).translate(0, 0, len / 2), basic(color, 0.95)); m.position.set(x, y, z); m.rotation.y = yaw; add(m, 0.3, (k) => { m.scale.x = m.scale.y = 1 - k; m.material.opacity = 0.95 * (1 - k); }); }
 // 직선 돌진 예고
 export function telegraphLine(x, z, yaw, len, w, time, onEnd) {
   const g = new THREE.Group(); g.position.set(x, heightAt(x, z) + 0.17, z); g.rotation.y = yaw; const q = (o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len).rotateX(-Math.PI / 2).translate(0, 0, len / 2), new THREE.MeshBasicMaterial({ color: 0xff3a22, transparent: true, opacity: o, depthWrite: false })); g.add(m); return m; };
@@ -53,7 +55,7 @@ export function cancelFx(e) { const i = live.indexOf(e); if (i >= 0) { live.spli
 export function clearFx() { live.forEach(kill); live.length = 0; }
 export function updateFx(dt) {
   // onEnd 가 보스를 쓰러뜨리면 목록이 통째로 비워지므로 복사본으로 돈다
-  for (const e of live.slice().reverse()) { const i = live.indexOf(e); if (i < 0) continue; e.t += dt; if (e.t >= e.life) { live.splice(i, 1); kill(e); e.onEnd?.(); } else e.tick(e.t / e.life); }
+  for (const e of live.slice().reverse()) { const i = live.indexOf(e); if (i < 0) continue; if (!e) continue; /* 효과가 보스를 쓰러뜨리면 목록이 도중에 비워진다 */ e.t += dt; if (e.t >= e.life) { live.splice(i, 1); kill(e); e.onEnd?.(); } else e.tick(e.t / e.life); }
   for (let i = 0; i < N; i++) { const p = P[i]; if (p.t > 0) { p.t -= dt; p.vy -= p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; tmp.position.set(p.x, p.y, p.z); tmp.scale.setScalar(Math.max(0, p.t / p.life) * p.size); tmp.rotation.set(p.t * 9, p.t * 7, 0); } else tmp.scale.setScalar(0); tmp.updateMatrix(); parts.setMatrixAt(i, tmp.matrix); }
   parts.instanceMatrix.needsUpdate = true;
 }

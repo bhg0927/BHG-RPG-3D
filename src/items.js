@@ -1,6 +1,6 @@
 // 장비 생성·강화·가격. 수치 조정은 여기서 한다
 import { skillsOf } from './data.js';
-export const SLOTS = { weapon: { name: '무기', icon: '⚔️' }, armor: { name: '갑옷', icon: '🛡️' }, ring: { name: '반지', icon: '💍' } };
+export const SLOTS = { weapon: { name: '무기' }, armor: { name: '갑옷' }, ring: { name: '반지' } };
 export const RARITY = [{ name: '일반', color: '#d9d4c7', mult: 1 }, { name: '희귀', color: '#62b2ff', mult: 1.35 }, { name: '영웅', color: '#c98bff', mult: 1.8 }, { name: '전설', color: '#ff9a3d', mult: 2.3 }];
 export const STAT = { atk: '공격력', hp: '체력', mp: '마나', crit: '치명타', ls: '흡혈', spd: '이동 속도' };
 export const pct = { crit: 1, ls: 1, spd: 1 };
