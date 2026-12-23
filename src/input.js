@@ -1,12 +1,13 @@
 import { clamp } from './util.js';
 export const isTouch = matchMedia('(pointer: coarse)').matches || /[?&]touch/.test(location.search);
-export const input = { keys: new Set(), pressed: new Set(), held: new Set(), jx: 0, jy: 0, yaw: Math.PI, pitch: 0.36, dist: 10.8, sens: 1, enabled: false, onPause: null, onBag: null };
+export const input = { keys: new Set(), pressed: new Set(), held: new Set(), jx: 0, jy: 0, yaw: Math.PI, pitch: 0.36, dist: 10.8, sens: 1, ui: 1, enabled: false, onPause: null, onBag: null };
 const MAP = { Space: 'dodge', Digit1: 'spin', Digit2: 'wave', Digit3: 'ult', KeyR: 'potion', KeyF: 'talk', KeyJ: 'attack', KeyK: 'spin', KeyL: 'wave' };
 const view = document.getElementById('view'), stick = document.getElementById('stick'), knob = stick.firstElementChild;
 const look = (dx, dy, k) => { k *= input.sens; input.yaw -= dx * k; input.pitch = clamp(input.pitch + dy * k, -0.05, 1.25); };
 export const clearInput = () => { input.keys.clear(); input.held.clear(); input.pressed.clear(); ptr.clear(); moveId = null; setStick(0, 0); };
 const setStick = (x, y) => { input.jx = x; input.jy = y; knob.style.transform = `translate(${x * 42}px,${y * 42}px)`; };
 const ptr = new Map(); let moveId = null, ox = 0, oy = 0;
+export const looking = () => ptr.size > 0;
 
 addEventListener('keydown', (e) => {
   if (!input.enabled) return;
@@ -26,10 +27,10 @@ document.addEventListener('pointerlockchange', () => { if (locked() && !input.en
 view.addEventListener('pointerdown', (e) => {
   if (!input.enabled) return; 
   if (e.pointerType === 'mouse' && !isTouch) { if (!locked()) lock(); if (e.button === 0) { input.pressed.add('attack'); input.held.add('attack'); } else ptr.set(e.pointerId, [e.clientX, e.clientY]); return; }
-  if (e.clientX < innerWidth * 0.42 && moveId === null) { moveId = e.pointerId; const r = stick.getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2; if (Math.hypot(e.clientX - ox, e.clientY - oy) > 80) { ox = e.clientX; oy = e.clientY; } joy(e); }
+  if (e.clientX < innerWidth * 0.42 && moveId === null) { moveId = e.pointerId; const r = stick.getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2; if (Math.hypot(e.clientX - ox, e.clientY - oy) > 80 * input.ui) { ox = e.clientX; oy = e.clientY; } joy(e); }
   else ptr.set(e.pointerId, [e.clientX, e.clientY]);
 });
-const joy = (e) => { let x = (e.clientX - ox) / 48, y = (e.clientY - oy) / 48; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } setStick(l < 0.15 ? 0 : x, l < 0.15 ? 0 : y); };
+const joy = (e) => { let x = (e.clientX - ox) / (48 * input.ui), y = (e.clientY - oy) / (48 * input.ui); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } setStick(l < 0.15 ? 0 : x, l < 0.15 ? 0 : y); };
 addEventListener('pointermove', (e) => {
   if (!input.enabled) return;
   if (locked()) { look(clamp(e.movementX, -150, 150), clamp(e.movementY, -150, 150), 0.0026); return; }

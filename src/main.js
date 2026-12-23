@@ -13,6 +13,7 @@ import { openAltar, duelWon, clock } from './altar.js';
 import { initSave } from './save.js';
 import { guide } from './guide.js';
 import { Trial } from './trial.js';
+import { autoLook, buzz } from './phone.js';
 import { initOptions, opt } from './options.js';
 import { music } from './music.js';
 import { inSnow } from './snow.js';
@@ -140,7 +141,7 @@ const G = {
   killed(e) { this.player.gain(e.exp); if (this.trial.on) return this.save(); if (this.st.stage === 1) { this.st.kills++; if (this.st.kills >= STAGES[1].kills) this.advance(2); } this.checkLevel(); this.sideAdd('kill', e.hot && e.kind === 'spirit' ? 'flame' : e.kind); if (!e.minor) { this.gold(rand(4, 8) * (1 + e.lv * 0.25), e.pos); const r = Math.random(); if (e.kind === 'dragon') { this.gold(60, e.pos); this.dropItem(roll(e.lv + 1, 1), e.pos); } else if (r < 0.16) this.drop(e.pos); else if (r < (e.kind === 'warrior' || e.kind === 'golem' ? 0.75 : 0.36)) this.dropItem(roll(e.lv), e.pos); } this.save(); },
   checkLevel() { if (this.st.stage === 2 && this.player.lv >= STAGES[2].level) this.advance(3); },
   advance(n) { this.st.stage = n; sfx('quest'); setTimeout(() => { if (this.mode === 'play') banner(STAGES[n].title, STAGES[n].text); }, 1400); this.checkLevel(); this.save(); },
-  bossKilled(b) { this.clearTemp(); this.shots = this.shots.filter((s) => { if (!s.friendly) s.mesh.removeFromParent(); return s.friendly; }); clearFx(); this.shake(1); sfx('boom'); this.stop = 0.25; burst(b.pos.x, 2.5, b.pos.z, 0xd09cff, 90, { speed: 11, size: 0.22, life: 1.3 }); ring(b.pos.x, b.pos.z, 16, 0xffd977, 1.2); b.resetPhaseLook(); this.player.gain(b.exp);
+  bossKilled(b) { this.clearTemp(); this.shots = this.shots.filter((s) => { if (!s.friendly) s.mesh.removeFromParent(); return s.friendly; }); clearFx(); this.shake(1); buzz([70, 50, 160]); sfx('boom'); this.stop = 0.25; burst(b.pos.x, 2.5, b.pos.z, 0xd09cff, 90, { speed: 11, size: 0.22, life: 1.3 }); ring(b.pos.x, b.pos.z, 16, 0xffd977, 1.2); b.resetPhaseLook(); this.player.gain(b.exp);
     if (b.duel) { const T = this.trial, r = T.rank, best = duelWon(this.st, b.id, r, T.time), at = { x: b.pos.x, z: b.pos.z + 2.5 }; this.gold(DUEL.gold(r), b.pos); this.dropItem(roll(this.player.lv + 1, Math.random() < DUEL.legend(r) ? 3 : 2), at); banner(`${r}단계 승리`, `${clock(T.time)}${best ? ' · 최고 기록!' : ''} · 뒤쪽 빛의 문으로 돌아가세요`, 5000); this.save(); return; }
     this.gold(b.id === 'morben' ? 150 : 200, b.pos);
     if (b.id === 'morben') { if (this.st.stage < 4) { this.st.stage = 4; this.dropItem(roll(6, 2, 'weapon'), { x: b.pos.x, z: b.pos.z + 3 }); } else this.dropItem(roll(this.player.lv, 1), { x: b.pos.x, z: b.pos.z + 3 }); banner('재의 군주를 쓰러뜨렸다', '마을로 돌아가 촌장에게 알리세요', 5000); } else if (b.id === 'ignis') { const f = this.st.stage < 18, at = { x: b.pos.x, z: b.pos.z + 3 }; if (f) this.st.stage = 18; this.dropItem(roll(17, f || Math.random() < 0.3 ? 3 : 2, f ? 'weapon' : undefined), at); this.dropItem(roll(17, 2), { x: at.x + 2.5, z: at.z }); banner('최초의 불이 꺼졌다', '마차를 타고 마을로 돌아가세요', 5000); } else if (b.id === 'queen') { const f = this.st.stage < 12; if (f) this.st.stage = 12; for (let i = 0; i < 2; i++) this.dropItem(roll(12, f && !i ? 2 : 1), { x: b.pos.x - 1.5 + i * 3, z: b.pos.z + 3 }); banner('눈보라가 그쳤다', '마차를 타고 마을로 돌아가세요', 5000); } else { if (this.st.stage < 7) this.st.stage = 7; banner('파수꾼이 멈췄다', '유물 상자를 열고 빛의 문으로 돌아가세요', 5000); } this.save(); },
@@ -193,7 +194,7 @@ const G = {
     if (input.pressed.has('talk') && this.mode === 'play') { if (near) this.talk(near.n); else if (use) use.on(); }
     input.pressed.clear();
   },
-  follow(dt) { const p = this.player.pos, t = this.tgt, o = (this.lastP ||= new THREE.Vector3().copy(p)); if (!t || t.distanceTo(p) > 15) (this.tgt ||= new THREE.Vector3()).copy(p); else if (o.distanceTo(p) > 3) { t.x = damp(t.x, p.x, 16, dt); t.y = damp(t.y, p.y, 10, dt); t.z = damp(t.z, p.z, 16, dt); } else { t.x = chase(t.x, o.x, p.x, 16, dt); t.y = chase(t.y, o.y, p.y, 10, dt); t.z = chase(t.z, o.z, p.z, 16, dt); } o.copy(p); },
+  follow(dt) { if (this.mode === 'play') autoLook(dt, this.player, this.boss.active && this.boss); const p = this.player.pos, t = this.tgt, o = (this.lastP ||= new THREE.Vector3().copy(p)); if (!t || t.distanceTo(p) > 15) (this.tgt ||= new THREE.Vector3()).copy(p); else if (o.distanceTo(p) > 3) { t.x = damp(t.x, p.x, 16, dt); t.y = damp(t.y, p.y, 10, dt); t.z = damp(t.z, p.z, 16, dt); } else { t.x = chase(t.x, o.x, p.x, 16, dt); t.y = chase(t.y, o.y, p.y, 10, dt); t.z = chase(t.z, o.z, p.z, 16, dt); } o.copy(p); },
   camera(dt) {
     const c = this.cam, p = this.player.pos;
     if (this.mode === 'title' || this.mode === 'cls') { const a = Math.sin(this.time * 0.06) * 0.45; c.position.set(Math.sin(a) * 9 - 2, 3.1, 45 - Math.cos(a) * 9.5); c.lookAt(1, 2.7, 50); if (this.mode === 'cls') { c.position.set(0.8, 2.4, 38.6); c.lookAt(0.2, 0.55, 45); } return 14; }
