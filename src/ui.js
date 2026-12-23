@@ -2,12 +2,22 @@ import * as THREE from 'three';
 import { ISLES, BRIDGES } from './star.js';
 import { PLACES, SNOW, SEALS, STAGES, PLAYER, TRIAL, inTrial, FIRE, VENTS, inFire, inSnow, inDungeon, CRYPT_AT, STAR, inStar } from './data.js';
 import { MAPS } from './terrain.js';
-import { icon } from './icons.js';
+import { icon, itemIcon } from './icons.js';
+import { RARITY } from './items.js';
 export const $ = (s) => document.querySelector(s); export const show = (s, v) => $(s).classList.toggle('hide', !v);
 const over = $('#over'), o2 = over.getContext('2d'), map = $('#map').getContext('2d'), v = new THREE.Vector3(), nums = []; let bt, tt, W, H;
 export function resizeUi() { const r = Math.min(devicePixelRatio, 2); W = innerWidth; H = innerHeight; over.width = W * r; over.height = H * r; o2.setTransform(r, 0, 0, r, 0, 0); }
-export function banner(a, b = '', ms = 2600) { const e = $('#banner'); e.textContent = a; const s = document.createElement('small'); s.textContent = b; e.append(s); e.classList.add('on'); clearTimeout(bt); bt = setTimeout(() => e.classList.remove('on'), ms); }
+// 큰 제목: 앞 제목이 1초도 안 됐으면 기다렸다가 이어서 보여 준다(레벨 업과 의뢰 알림이 겹칠 때)
+let bAt = -9e9, bWait = [], bTimer = 0;
+const bNext = () => { bTimer = 0; bWait = bWait.filter((q) => performance.now() - q[3] < 5000); const q = bWait.shift(); if (q) paintBanner(q[0], q[1], q[2]); if (bWait.length) bTimer = setTimeout(bNext, 1000); };
+export function banner(a, b = '', ms = 2600) { const now = performance.now(), left = bAt + 1000 - now; if (left <= 0 && !bTimer) { paintBanner(a, b, ms); return; } bWait = [...bWait, [a, b, ms, now]].slice(-3); bTimer ||= setTimeout(bNext, Math.max(0, left)); }
+function paintBanner(a, b, ms) { bAt = performance.now(); const e = $('#banner'); e.textContent = a; const s = document.createElement('small'); s.textContent = b; e.append(s); e.classList.add('on'); clearTimeout(bt); bt = setTimeout(() => e.classList.remove('on'), ms); }
 export function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 1800); }
+// 얻은 장비: 그림과 이름을 한 줄씩 쌓아 보여 준다
+export function loot(it, p, note = '') {
+  const box = $('#loot'), e = document.createElement('div'), t = document.createElement('p'), n = document.createElement('small'); e.className = `r${it.r}`; e.innerHTML = itemIcon(it, p.cls); t.textContent = it.n.replace('장검', p.C.weapon); t.style.color = RARITY[it.r].color; n.textContent = note || `${RARITY[it.r].name} 장비 획득`; t.append(n); e.append(t); box.append(e);
+  while (box.childElementCount > 3) box.firstChild.remove(); setTimeout(() => e.classList.add('out'), 3600); setTimeout(() => e.remove(), 4000);
+}
 export const number = (p, y, text, color, big) => { if (nums.length > 60) nums.shift(); nums.push({ x: p.x + (Math.random() - 0.5) * 0.8, y, z: p.z, text, color, big, t: 0 }); };
 export const clearNumbers = () => { nums.length = 0; };
 const last = {}; const set = (k, val, fn) => { if (last[k] !== val) { last[k] = val; fn(val); } };
@@ -15,12 +25,12 @@ export function skillIcons(p) { if (last.cls === p.cls) return; last.cls = p.cls
 export function hud(p, st, cds, boss, side = '', trial = null) {
   set('ult', p.lv >= PLAYER.ultLevel, (x) => show('[data-a=ult]', x));
   set('side', side, (x) => { $('#side').textContent = x; }); 
-  const bar = (s, a, b) => set(s, Math.ceil(a) + '/' + b, (t) => { $(s + ' i').style.transform = `scaleX(${Math.max(0, a / b)})`; const sp = $(s + ' span'); if (sp) sp.textContent = t; });
-  bar('.hp', p.hp, p.maxHp); bar('.mp', p.mp, p.maxMp); set('xp', p.exp / p.need, (x) => { $('.xp i').style.transform = `scaleX(${x})`; }); set('lv', p.lv, (x) => { $('#lv').textContent = x; }); set('pot', p.potions, (x) => { $('#pot').textContent = x; });
+  const bar = (s, a, b) => set(s, Math.ceil(a) + '/' + b, (t) => { for (const x of document.querySelectorAll(`#stat ${s} i,#stat ${s} s`)) x.style.transform = `scaleX(${Math.max(0, a / b)})`; const sp = $(s + ' span'); if (sp) sp.textContent = t; });
+  bar('.hp', p.hp, p.maxHp); bar('.mp', p.mp, p.maxMp); set('weak', !p.dead && p.hp < p.maxHp * 0.3, (x) => $('#stat').classList.toggle('weak', x)); set('xp', p.exp / p.need, (x) => { $('.xp i').style.transform = `scaleX(${x})`; }); set('lv', p.lv, (x) => { $('#lv').textContent = x; }); set('pot', p.potions, (x) => { $('#pot').textContent = x; });
   const q = STAGES[st.stage]; set('q', trial ? `${trial.title()}|${trial.text()}` : q.title + '|' + q.text + (q.kills ? ` (${Math.min(st.kills, q.kills)}/${q.kills})` : q.level ? ` (현재 ${p.lv})` : q.seals ? ` (${(st.seals || []).length}/3)` : q.lamps ? ` (${(st.lamps || []).length}/3)` : q.vents ? ` (${(st.vents || []).length}/3)` : ''), (x) => { const [a, b] = x.split('|'); $('#quest b').textContent = a; $('#quest span').textContent = b; });
-  for (const [k, c] of Object.entries(cds)) set('cd' + k, Math.round((c.left / c.max) * 50) * 2, (x) => { $(`[data-a=${k}] i`).style.setProperty('--p', x + '%'); });
+  for (const [k, c] of Object.entries(cds)) set('cd' + k, Math.round((c.left / c.max) * 50) * 2, (x) => { const i = $(`[data-a=${k}] i`); i.style.setProperty('--p', x + '%'); i.parentNode.classList.toggle('wait', x > 0); }), set('cs' + k, c.max > 1.5 && c.left > 0 ? Math.ceil(c.left) : '', (x) => { $(`[data-a=${k}] i`).dataset.s = x; });
   for (const k of ['spin', 'wave', 'ult']) set('low' + k, p.mp < p.sk[k].mp, (x) => $(`[data-a=${k}]`).classList.toggle('low', x));
-  set('boss', !!boss, (x) => show('#boss', x)); if (boss) { set('bn', boss.def.name, (x) => { $('#boss b').textContent = x; }); set('bh', Math.max(0, boss.hp / boss.maxHp), (x) => { $('#boss i').style.transform = `scaleX(${x})`; }); }
+  set('boss', !!boss, (x) => show('#boss', x)); if (boss) { set('bn', boss.def.name, (x) => { $('#boss b').textContent = x; }); set('bh', Math.max(0, boss.hp / boss.maxHp), (x) => { for (const e of document.querySelectorAll('#boss i,#boss s')) e.style.transform = `scaleX(${x})`; }); }
 }
 const proj = (cam, x, y, z) => { v.set(x, y, z).project(cam); return v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 ? [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H] : null; };
 function text(t, x, y, size, color, w = 700) { o2.font = `${w} ${size}px AshUI,"Malgun Gothic","Apple SD Gothic Neo",sans-serif`; o2.textAlign = 'center'; o2.lineWidth = 4; o2.lineJoin = 'round'; o2.strokeStyle = 'rgba(20,14,24,.85)'; o2.strokeText(t, x, y); o2.fillStyle = color; o2.fillText(t, x, y); }
