@@ -10,11 +10,11 @@
 <body>
 <canvas id="view"></canvas><canvas id="over"></canvas>
 <div id="hud" class="hide">
-  <div id="stat"><b id="lv">1</b><div><div class="bar hp"><i></i><span></span></div><div class="bar mp"><i></i><span></span></div><div class="bar xp"><i></i></div></div></div>
+  <div id="stat"><b id="lv">1</b><div><div class="bar hp"><s></s><i></i><span></span></div><div class="bar mp"><i></i><span></span></div><div class="bar xp"><i></i></div></div></div>
   <div id="quest"><b></b><span></span><em id="side"></em></div>
   <div id="mapbox"><canvas id="map" width="300" height="300"></canvas></div>
   <button id="menuBtn" aria-label="메뉴" data-ico="pause"></button><button id="bagBtn" aria-label="가방"><span data-ico="bag"></span><u id="new-item" class="hide"></u></button>
-  <div id="boss" class="hide"><b></b><div class="bar"><i></i></div></div>
+  <div id="boss" class="hide"><b></b><div class="bar"><s></s><i></i><u></u></div></div>
   <div id="skills">
     <button data-a="potion"><em data-ico="potion"></em><i></i><u id="pot">3</u><kbd>R</kbd></button>
     <button data-a="ult" class="hide"><em></em><i></i><kbd>3</kbd></button>
@@ -27,7 +27,7 @@
   <button id="talk" class="hide"></button>
   <div id="guide" class="hide"><span></span><button>안내 건너뛰기</button></div><div id="combo"><b></b>연속 공격</div>
 </div>
-<div id="banner"></div><div id="toast"></div><div id="hurt"></div>
+<div id="loot"></div><div id="banner"></div><div id="toast"></div><div id="hurt"></div>
 <div id="dialog" class="hide"><div class="frame"></div><div id="face"></div><b></b><p><span></span><span class="rest"></span></p><div id="more"><span id="dots"></span><small></small><span data-ico="next"></span></div></div>
 <div id="title" class="panel">
   <h1>잿빛 왕관</h1><p class="sub">재의 군주가 죽은 자들을 깨웠다</p>
