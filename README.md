@@ -55,6 +55,7 @@ npm run build
 | `sw.js`, `manifest.webmanifest`, `icons/` | 공개 주소에서 홈 화면 앱과 오프라인 실행에 쓰는 파일 |
 | `src/altar.js` | 시련의 제단 화면(끝없는 시련 · 기억의 결투)과 기록 |
 | `src/style.css` | 화면 색·크기·배치. 창·버튼 색은 맨 위 `:root`에서 한 번에 바꿉니다 |
+| `src/map.js` | 전체 지도(양피지 그림). 장소 이름과 표식은 `places`에서 바꿉니다 |
 | `src/icons.js` | 장비·기술·단추 그림. 장비는 단계가 모양을, 등급이 색을 정합니다 |
 | `src/portrait.js` | 대화창 초상화와 가방의 주인공 그림(3D 인물을 찍어서 사용) |
 | `assets/fonts/` | 글꼴 원본. 빌드할 때 게임에 나오는 글자만 골라 넣습니다 |

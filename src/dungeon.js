@@ -130,6 +130,9 @@ export class Dungeon {
     const n = [...this.torches].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); this.lights.forEach((l, i) => { if (i < 2) { l.position.set(n[i].x, 2.6, n[i].z); l.intensity = 34 + Math.sin(t * 12 + i * 3) * 4; } else l.position.set(p.x, 3, p.z); });
     this.chests.forEach((c) => { c.mesh.visible = c.id === 'vault' || this.cleared(c.id); }); this.portal.visible = this.cleared('boss'); this.portal.rotation.y = t;
   }
+  // 전체 지도용: 바닥 칸(path/clear/shut/dark)과, 들어가 본 방의 이름
+  tiles(fn) { for (const [k, id] of floor) { const [i, j] = k.split(',').map(Number); fn(wx(i), wz(j), closed.has(k) ? 'shut' : id === 'path' ? 'path' : this.state[id].s === 'clear' ? 'clear' : 'dark'); } }
+  rooms() { return ROOMS.filter((r) => r.name && this.state[r.id].s !== 'idle').map((r) => ({ name: r.name, x: wx(r.x + (r.w - 1) / 2), z: wz(r.y + (r.h - 1) / 2) })); }
   drawMap(c) { for (const [k, id] of floor) { const [i, j] = k.split(',').map(Number); c.fillStyle = closed.has(k) ? '#d0523f' : id === 'path' ? '#6d6779' : this.state[id].s === 'clear' ? '#8b8499' : '#5b4a63'; c.fillRect(wx(i) - 2, wz(j) - 2, 4.05, 4.05); } }
 }
 

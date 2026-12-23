@@ -1,5 +1,6 @@
 // 가방 · 대장간 · 의뢰 화면
-import { $, show, toast, bigMap } from './ui.js';
+import { $, show, toast } from './ui.js';
+import { bigMap } from './map.js';
 import { SLOTS, RARITY, STAT, pct, stats, score, price, upCost, LEGEND_FX, fuse, BAG_SIZE, MAX_UP, POTION_PRICE } from './items.js';
 import { SIDE, STAGES, PLAYER, TALENTS, TALENT_MAX, TRIAL, DUEL } from './data.js';
 import { input } from './input.js';
@@ -35,15 +36,27 @@ export const panel = { mode: 'up', fz: 0, fx: false, sure: null, G: null, tab: '
   open(tab, shop) { this.tab = tab; this.shop = shop; this.mode = 'up'; this.fz = 0; this.fx = false; this.sel = null; this.sure = null; this.draw(); },
   draw() {
     const p = this.G.player, st = this.G.st; $('#gold em').textContent = p.gold.toLocaleString('ko-KR'); for (const b of document.querySelectorAll('#bag [data-tab]')) b.classList.toggle('on', b.dataset.tab === this.tab); $('[data-tab=bag]').innerHTML = `${icon(this.shop ? 'anvil' : 'bag')}<em>${this.shop ? '대장간' : '가방'}</em>`; show('#tabBag', this.tab === 'bag'); show('#tabQuest', this.tab !== 'bag'); show('[data-tab=talent] u', p.points > 0); $('[data-tab=talent] u').textContent = p.points;
-    $('#tabQuest').classList.toggle('mapTab', this.tab === 'map');
-    if (this.tab === 'map') { const G = this.G; $('#tabQuest').innerHTML = `<div><h3></h3><canvas id="big" width="560" height="560"></canvas></div><div id="wps"><h3>빠른 이동</h3>${G.waypoints().map((w) => `<button data-do="go:${w.id}" ${w.why ? 'disabled' : ''}>${w.name}${w.why ? `<small>${w.why}</small>` : ''}</button>`).join('')}<p class="note">새벽 마을은 전투 중이 아니면 언제든 갈 수 있고, 다른 곳은 모닥불 옆에서만 출발할 수 있습니다.</p></div>`; $('#tabQuest h3').textContent = bigMap($('#big'), p.pos, input.yaw, G.enemies.filter((e) => e.boss), G.npcs, G.goal(), G.dun, G.marks(), G.found()); return; }
-    if (this.tab === 'talent') { const u = p.sk.ult, pc = (x) => Math.round(x * 100) + '%'; $('#tabQuest').innerHTML = `<div class="tal"><i>${icon(u.icon)}</i><p><b>궁극기 · ${u.name}</b>${p.lv < PLAYER.ultLevel ? `레벨 ${PLAYER.ultLevel}에 해금됩니다` : `3번 칸으로 사용 · 마나 ${u.mp} · 재사용 ${Math.round(p.cds.ult.max)}초`}</p></div>` + Object.entries(TALENTS).map(([k, t]) => `<div class="tal"><i>${icon(t.icon)}</i><p><b>${t.name} ${p.tal[k]}/${TALENT_MAX}</b>${t.text} +${pc(p.bonus(k))}${p.tal[k] < TALENT_MAX ? ` → +${pc((p.tal[k] + 1) * t.v)}` : ''}</p><button data-do="learn:${k}" aria-label="${t.name} 올리기" ${p.points && p.tal[k] < TALENT_MAX ? '' : 'disabled'}>＋</button></div>`).join('') + `<p class="note">남은 포인트 ${p.points} · 레벨이 오를 때마다 1점을 얻습니다 <button data-do="reset">초기화 (무료)</button></p>`; return; }
-    if (this.tab === 'quest') {
-      const q = STAGES[st.stage]; let h = `<div><h3>${q.title}</h3>${q.text}</div>`; for (const s of SIDE) { const x = st.side[s.id]; if (x) h += `<div class="${x.d ? 'fin' : ''}"><h3>${s.title}</h3>${x.d ? '완료' : x.n >= s.need ? '완료됨 · 의뢰인에게 돌아가기' : `${s.text} (${x.n}/${s.need})`}</div>`; }
-      if (st.stage >= TRIAL.unlock) h += `<div><h3>시련의 제단</h3>${st.best ? `최고 기록 ${st.best}단계` : '마을 북문 밖 제단에서 도전할 수 있습니다'}${DUEL.list.filter((b) => st.duel?.[b.id]?.r).map((b) => `<br>${icon(b.icon)} ${b.name} ${st.duel[b.id].r}단계 승리`).join('')}</div>`;
-      if (!Object.keys(st.side).length) h += '<div>마을 사람들과 이야기하면 의뢰를 받을 수 있습니다.</div>'; $('#tabQuest').innerHTML = h; return;
-    }
+    const box = $('#tabQuest'); box.className = this.tab + 'Tab'; if (this.tab !== 'bag') { this[this.tab](box, p, st); return; }
     this.drawBag(p);
+  },
+  map(box) {
+    const G = this.G, pic = { village: 'home', crypt: 'skull', ruins: 'tower', snow: 'ice', fire: 'flame', star: 'star' };
+    box.innerHTML = `<div id="chart"><h3></h3><canvas id="big"></canvas><p class="legend"><span class="me">나</span><span class="go">목표</span><span class="foe">적</span><span class="npc">사람</span></p></div><div id="wps"><h3>빠른 이동</h3>${G.waypoints().map((w) => `<button data-do="go:${w.id}" ${w.why ? 'disabled' : ''}>${icon(pic[w.id])}<span>${w.name}<small>${w.why || '이동하기'}</small></span></button>`).join('')}<p class="note">마을은 전투 중이 아니면 언제든, 다른 곳은 모닥불 옆에서만 떠날 수 있습니다.</p></div>`;
+    $('#chart h3').textContent = bigMap($('#big'), G, input.yaw);
+  },
+  talent(box, p) {
+    const u = p.sk.ult, pc = (x) => Math.round(x * 100) + '%', open = p.lv >= PLAYER.ultLevel;
+    box.innerHTML = `<div class="top"><p>남은 포인트 <b class="${p.points ? 'has' : ''}">${p.points}</b><small>레벨이 오를 때마다 1점</small></p><button data-do="reset">초기화 (무료)</button></div><div class="cards">` + Object.entries(TALENTS).map(([k, t]) => { const n = p.tal[k], max = n >= TALENT_MAX; return `<div class="tal"><i>${icon(t.icon)}</i><p><b>${t.name}</b>${t.text} <em>+${pc(p.bonus(k))}</em>${max ? '' : ` → +${pc((n + 1) * t.v)}`}<span class="pips" role="img" aria-label="${n}단계, 최대 ${TALENT_MAX}단계">${Array.from({ length: TALENT_MAX }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span></p><button data-do="learn:${k}" aria-label="${t.name} 올리기" ${p.points && !max ? '' : 'disabled'}>${max ? '최대' : '＋'}</button></div>`; }).join('') + `</div><div class="tal ult ${open ? '' : 'off'}"><i>${icon(open ? u.icon : 'lock')}</i><p><b>궁극기 · ${u.name}</b>${open ? `3번 칸으로 사용 · 마나 ${u.mp} · 재사용 ${Math.round(p.cds.ult.max)}초` : `레벨 ${PLAYER.ultLevel}에 해금됩니다`}</p></div>`;
+  },
+  quest(box, p, st) {
+    const G = this.G, q = STAGES[st.stage], who = (id) => G.npcs.find((n) => n.id === id)?.name || '', bar = (n, m) => `<div class="prog"><i style="width:${Math.min(1, n / m) * 100}%"></i><b>${Math.min(n, m)} / ${m}</b></div>`;
+    const m = q.kills ? [st.kills, q.kills] : q.level ? [p.lv, q.level] : q.seals ? [(st.seals || []).length, 3] : q.vents ? [(st.vents || []).length, 3] : q.lamps ? [(st.lamps || []).length, 3] : null;
+    const L = SIDE.filter((s) => st.side[s.id]), done = L.filter((s) => st.side[s.id].d), live = L.filter((s) => !st.side[s.id].d).sort((a, b) => (st.side[b.id].n >= b.need) - (st.side[a.id].n >= a.need)), fresh = G.npcs.map((n) => [n, G.sideFor(n.id)]).filter(([n, s]) => s && !st.side[s.id] && (!['scout', 'miner', 'keeper'].includes(n.id) || st.stage > { scout: 9, miner: 15, keeper: 21 }[n.id]));
+    let h = `<div class="main">${icon('crown')}<div><small>주 의뢰</small><h3>${q.title}</h3><p>${q.text}</p>${m ? bar(...m) : ''}</div></div>`;
+    if (live.length) h += `<h4>부탁</h4><div class="cards">${live.map((s) => { const n = st.side[s.id].n, ok = n >= s.need; return `<div class="job ${ok ? 'ok' : ''}"><h3>${s.title}<small>${who(s.npc)}</small></h3><p>${ok ? `${who(s.npc)}에게 돌아가 보상을 받으세요` : s.text}</p>${bar(n, s.need)}<p class="pay">보상 ${icon('coin')}${s.gold} · 경험치 ${s.exp} · <span style="color:${RARITY[s.rarity].color}">${RARITY[s.rarity].name} ${SLOTS[s.slot].name}</span></p></div>`; }).join('')}</div>`;
+    if (fresh.length) h += `<p class="line">${icon('talk')}새 부탁이 있는 사람: ${fresh.map(([n]) => n.name).join(', ')}</p>`;
+    if (st.stage >= TRIAL.unlock) h += `<p class="line">${icon('portal')}시련의 제단: ${st.best ? `최고 기록 ${st.best}단계` : '마을 북문 밖에서 도전할 수 있습니다'}${DUEL.list.filter((b) => st.duel?.[b.id]?.r).map((b) => ` · ${b.name} ${st.duel[b.id].r}단계`).join('')}</p>`;
+    if (done.length) h += `<p class="line fin">${icon('quest')}끝낸 부탁 ${done.length}개: ${done.map((s) => s.title).join(', ')}</p>`; box.innerHTML = h;
   },
   drawBag(p) {
     const sel = this.sel, shop = this.shop, eqs = Object.values(p.eq), col = (it) => RARITY[it.r].color;

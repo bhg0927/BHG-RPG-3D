@@ -1,5 +1,5 @@
 // 휴대폰 전용 기능: 전체 화면, 진동, 버튼 크기, 시점 자동 회전, 홈 화면 앱
-import { $, show } from './ui.js';
+import { $, show, setOpt } from './ui.js';
 import { input, isTouch, looking } from './input.js';
 import { angDiff, clamp } from './util.js';
 import { opt } from './options.js';
@@ -10,8 +10,8 @@ const canFull = () => isTouch && !!d.fullscreenEnabled && !app(), full = () => !
 export const buzz = (p) => { if (isTouch && opt.buzz) try { navigator.vibrate?.(p); } catch { /* 진동이 없는 기기 */ } };
 const goFull = () => { try { el.requestFullscreen({ navigationUI: 'hide' })?.catch?.(() => {}); } catch { /* 지원하지 않는 브라우저 */ } };
 export function initPhone(save) {
-  const size = () => { input.ui = SIZE[opt.ui][1]; el.style.setProperty('--ui', input.ui); $('#uiSize').textContent = '버튼 크기: ' + SIZE[opt.ui][0]; };
-  const text = () => { $('#buzz').textContent = '진동: ' + (opt.buzz ? '켜짐' : '꺼짐'); $('#auto').textContent = '시점 자동 회전: ' + (opt.auto ? '켜짐' : '꺼짐'); for (const b of ['#full', '#full2']) $(b).textContent = '전체 화면: ' + (full() ? '켜짐' : '꺼짐'); };
+  const size = () => { input.ui = SIZE[opt.ui][1]; el.style.setProperty('--ui', input.ui); setOpt('#uiSize', '버튼 크기', SIZE[opt.ui][0]); };
+  const text = () => { setOpt('#buzz', '진동', opt.buzz ? '켜짐' : '꺼짐'); setOpt('#auto', '시점 자동 회전', opt.auto ? '켜짐' : '꺼짐'); setOpt('#full', '전체 화면', full() ? '켜짐' : '꺼짐'); $('#full2').textContent = '전체 화면: ' + (full() ? '켜짐' : '꺼짐'); };
   for (const b of ['#full', '#full2']) { show(b, canFull()); $(b).onclick = () => { opt.full = full() ? 0 : 1; if (full()) d.exitFullscreen(); else goFull(); save(); sfx('ui'); }; }
   show('#buzz', !!navigator.vibrate);
   // 전에 전체 화면을 켰다면 게임을 시작할 때 다시 켠다(브라우저가 누르는 순간에만 허용한다)
