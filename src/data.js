@@ -17,26 +17,49 @@ export const CLASSES = {
     skills: { ult: { name: '운석우', icon: '🌠', mp: 55, cd: 40, mult: 1.35, radius: 7 } } },
 };
 // 스킬: 하나를 주력(공격 버튼)으로, 둘을 보조(1·2번 칸)로 등록한다
-// main = 주력일 때(대기 시간·마나 없음. t=한 번 쓰는 시간, hit=피해가 나가는 시점, move=쓰는 동안 이동 속도 비율), aux = 보조일 때. main 이 없으면 직업 기본 공격, aux 가 없으면 주력 전용
+// main = 주력일 때(대기 시간·마나 없음. t=한 번 쓰는 시간, hit=피해가 나가는 시점, move=쓰는 동안 이동 속도 비율), aux = 보조일 때. kind = 맞는 룬 종류(proj 투사체 / area 범위). main 이 없으면 직업 기본 공격, aux 가 없으면 주력 전용
 export const SKILLS = {
-  combo: { cls: 'warrior', name: '연속 베기', icon: '⚔️', text: '적에게 달려들며 세 번 이어 벱니다. 세 번째가 가장 강합니다' },
-  spin: { cls: 'warrior', name: '회전 베기', icon: '🌀', text: '걸어 다니며 주변을 계속 벱니다. 무리에 강하고 한 명에게는 약합니다', main: { t: 0.25, hit: 0.12, mult: 0.45, radius: 3.2, move: 0.72 }, aux: { mp: 14, cd: 6, mult: 0.95, radius: 4.2, hits: 4 } },
-  wave: { cls: 'warrior', name: '검기 방출', icon: '🌙', text: '줄지어 선 적을 꿰뚫는 검기를 날립니다. 떨어져서 싸울 수 있습니다', main: { t: 0.6, hit: 0.22, mult: 1.15, range: 13, size: 1.1, move: 0.45 }, aux: { mp: 18, cd: 8, mult: 2.4, range: 18, size: 1.7 } },
-  shot: { cls: 'ranger', name: '연속 사격', icon: '🏹', text: '빠르게 세 번 쏩니다. 세 번째는 세 갈래로 나갑니다' },
-  rain: { cls: 'ranger', name: '화살비', icon: '🌧️', text: '노린 자리에 화살이 쏟아집니다. 느리거나 뭉친 적에게 강합니다', main: { t: 0.55, hit: 0.15, mult: 1, radius: 2.6, delay: 0.4, move: 0.45 }, aux: { mp: 16, cd: 8, mult: 0.6, radius: 3.8, hits: 6 } },
-  pierce: { cls: 'ranger', name: '관통 사격', icon: '🎯', text: '느리지만 멀리까지 모두 꿰뚫습니다. 적을 한 줄로 몰아 보세요', main: { t: 0.75, hit: 0.24, mult: 1.6, range: 20, size: 0.8, move: 0.45 }, aux: { mp: 18, cd: 7, mult: 2.9, range: 24, size: 1.1 } },
-  ball: { cls: 'mage', name: '화염구', icon: '🔥', text: '맞으면 터져 주변까지 태웁니다. 세 번째가 가장 큽니다' },
-  nova: { cls: 'mage', name: '화염 폭발', icon: '💥', text: '내 주변을 터뜨립니다. 강하지만 약한 몸으로 붙어야 합니다', main: { t: 0.6, hit: 0.18, mult: 1.35, radius: 3.4, move: 0.6 }, aux: { mp: 20, cd: 7, mult: 2.1, radius: 4.8 } },
-  meteor: { cls: 'mage', name: '유성 낙하', icon: '☄️', text: '가장 크고 가장 느립니다. 떨어질 자리를 미리 읽어야 합니다', main: { t: 1, hit: 0.2, mult: 2.5, radius: 2.8, delay: 0.75, move: 0.3, heavy: true }, aux: { mp: 28, cd: 9, mult: 3.7, radius: 3.8 } },
+  combo: { kind: 'area', cls: 'warrior', name: '연속 베기', icon: '⚔️', text: '적에게 달려들며 세 번 이어 벱니다. 세 번째가 가장 강합니다' },
+  spin: { kind: 'area', cls: 'warrior', name: '회전 베기', icon: '🌀', text: '걸어 다니며 주변을 계속 벱니다. 무리에 강하고 한 명에게는 약합니다', main: { t: 0.25, hit: 0.12, mult: 0.45, radius: 3.2, move: 0.72 }, aux: { mp: 14, cd: 6, mult: 0.95, radius: 4.2, hits: 4 } },
+  wave: { kind: 'proj', cls: 'warrior', name: '검기 방출', icon: '🌙', text: '줄지어 선 적을 꿰뚫는 검기를 날립니다. 떨어져서 싸울 수 있습니다', main: { t: 0.6, hit: 0.22, mult: 1.15, range: 13, size: 1.1, move: 0.45 }, aux: { mp: 18, cd: 8, mult: 2.4, range: 18, size: 1.7 } },
+  shot: { kind: 'proj', cls: 'ranger', name: '연속 사격', icon: '🏹', text: '빠르게 세 번 쏩니다. 세 번째는 세 갈래로 나갑니다' },
+  rain: { kind: 'area', cls: 'ranger', name: '화살비', icon: '🌧️', text: '노린 자리에 화살이 쏟아집니다. 느리거나 뭉친 적에게 강합니다', main: { t: 0.55, hit: 0.15, mult: 1, radius: 2.6, delay: 0.4, move: 0.45 }, aux: { mp: 16, cd: 8, mult: 0.6, radius: 3.8, hits: 6 } },
+  pierce: { kind: 'proj', cls: 'ranger', name: '관통 사격', icon: '🎯', text: '느리지만 멀리까지 모두 꿰뚫습니다. 적을 한 줄로 몰아 보세요', main: { t: 0.75, hit: 0.24, mult: 1.6, range: 20, size: 0.8, move: 0.45 }, aux: { mp: 18, cd: 7, mult: 2.9, range: 24, size: 1.1 } },
+  ball: { kind: 'proj', cls: 'mage', name: '화염구', icon: '🔥', text: '맞으면 터져 주변까지 태웁니다. 세 번째가 가장 큽니다' },
+  nova: { kind: 'area', cls: 'mage', name: '화염 폭발', icon: '💥', text: '내 주변을 터뜨립니다. 강하지만 약한 몸으로 붙어야 합니다', main: { t: 0.6, hit: 0.18, mult: 1.35, radius: 3.4, move: 0.6 }, aux: { mp: 20, cd: 7, mult: 2.1, radius: 4.8 } },
+  meteor: { kind: 'area', cls: 'mage', name: '유성 낙하', icon: '☄️', text: '가장 크고 가장 느립니다. 떨어질 자리를 미리 읽어야 합니다', main: { t: 1, hit: 0.2, mult: 2.5, radius: 2.8, delay: 0.75, move: 0.3, heavy: true }, aux: { mp: 28, cd: 9, mult: 3.7, radius: 3.8 } },
 };
 export const skillsOf = (cls) => Object.keys(SKILLS).filter((k) => SKILLS[k].cls === cls);
-// 저장된 등록 내용을 다듬는다. 없거나 잘못된 칸은 기본 구성(기본 공격 + 기존 기술 둘)으로 채운다
-export function cleanBuild(b) {
-  return Object.fromEntries(Object.keys(CLASSES).map((c) => {
-    const L = skillsOf(c), able = L.filter((k) => SKILLS[k].aux), aux = [...new Set(Array.isArray(b?.[c]?.aux) ? b[c].aux : [])].filter((k) => able.includes(k)).slice(0, 2);
-    for (const k of able) if (aux.length < 2 && !aux.includes(k)) aux.push(k); return [c, { main: L.includes(b?.[c]?.main) ? b[c].main : L[0], aux }];
-  }));
+// 룬: 주력 스킬에 끼운다. v = 단계별(1~3) 효과, dmg = 피해 배율(대가), mp = 공격하는 동안 초당 마나, fit = 끼울 수 있는 스킬(proj 투사체 / area 범위), el = 원소(하나만)
+// 같은 룬을 모두 RUNE_NEED 개 모으면 단계가 오른다. 칸은 RUNE_SLOTS 레벨에 하나씩 열린다
+export const RUNE_SLOTS = [3, 8, 15], RUNE_NEED = [1, 3, 9];
+const P = (x) => Math.round(x * 100) + '%';
+export const RUNES = {
+  multi: { name: '다중 발사', icon: '🔱', fit: 'proj', mp: 3, v: [0.7, 0.75, 0.8], text: (v) => `투사체 2개 추가. 투사체마다 피해 ${P(1 - v)} 감소, 추가분이 같은 적에게 겹치면 ${P(MULTI.overlap)}만 적용` },
+  chain: { name: '연쇄', icon: '🔗', fit: 'proj', mp: 2.5, v: [2, 3, 4], dmg: 0.9, text: (v) => `맞힌 뒤 가까운 적에게 ${v}번 튐. 피해 10% 감소` },
+  boom: { name: '폭발', icon: '💣', mp: 3, v: [0.35, 0.42, 0.5], text: (v) => `맞은 적 주변에 피해의 ${P(v)}` },
+  wide: { name: '확장', icon: '⭕', fit: 'area', mp: 1.5, v: [1.35, 1.42, 1.5], dmg: 0.9, text: (v) => `범위 ${P(v - 1)} 증가. 피해 10% 감소` },
+  focus: { name: '집중', icon: '🔍', mp: 2.5, v: [1.3, 1.35, 1.4], text: (v) => `피해 ${P(v - 1)} 증가. 범위·사거리 25% 감소` },
+  haste: { name: '가속', icon: '⏩', mp: 2.5, v: [1.2, 1.25, 1.3], text: (v) => `공격 속도 ${P(v - 1)} 증가` },
+  fire: { name: '화염', icon: '🔥', el: 1, mp: 2.5, v: [0.25, 0.32, 0.4], text: (v) => `피해의 ${P(v)}를 3초 동안 추가로 태움` },
+  ice: { name: '냉기', icon: '❄️', el: 1, mp: 1.5, v: [0.35, 0.42, 0.5], text: (v) => `맞은 적이 2초 동안 ${P(v)} 느리게 걸음` },
+  volt: { name: '번개', icon: '⚡', el: 1, mp: 2, v: [0.12, 0.15, 0.18], text: (v) => `맞은 적이 3초 동안 받는 모든 피해 ${P(v)} 증가` },
+  exec: { name: '처형', icon: '🪓', mp: 2, v: [0.5, 0.65, 0.8], text: (v) => `체력 35% 이하인 적에게 피해 ${P(v)} 증가` },
+  leech: { name: '흡혈', icon: '🩸', mp: 2, v: [0.02, 0.025, 0.03], dmg: 0.95, text: (v) => `준 피해의 ${+(v * 100).toFixed(1)}%만큼 회복. 피해 5% 감소` },
+  echo: { name: '메아리', icon: '🔁', mp: 3, v: [0.7, 0.85, 1], text: (v) => `세 번째 공격마다 ${P(v)} 위력으로 한 번 더` },
+};
+export const MULTI = { overlap: 0.25 }, BOOM = { radius: 2.2, max: 3 }; // 폭발은 한 번 공격할 때 최대 max 번
+// 룬을 얻을 확률(정예 몬스터). 보스·상자·결투·시련 5단계마다는 하나씩 확실히 준다
+export const RUNE_DROP = { golem: 0.14, warrior: 0.12, scorpion: 0.1, dragon: 0.4 };
+export const runeLevel = (n) => RUNE_NEED.filter((x) => n >= x).length;
+export const runeFits = (r, skill) => !RUNES[r].fit || RUNES[r].fit === SKILLS[skill].kind;
+// 저장된 등록 내용을 다듬는다. 없거나 잘못된 칸은 기본 구성(기본 공격 + 기존 기술 둘, 룬 없음)으로 채운다. alt = 바꿔 쓰는 두 번째 빌드
+function cleanSet(b, L) {
+  const able = L.filter((k) => SKILLS[k].aux), arr = (a) => [...new Set(Array.isArray(a) ? a : [])], aux = arr(b?.aux).filter((k) => able.includes(k)).slice(0, 2), main = L.includes(b?.main) ? b.main : L[0]; let el = 0;
+  for (const k of able) if (aux.length < 2 && !aux.includes(k)) aux.push(k); return { main, aux, runes: arr(b?.runes).filter((r) => Object.hasOwn(RUNES, r) && runeFits(r, main) && !(RUNES[r].el && el++)).slice(0, RUNE_SLOTS.length) };
 }
+export const cleanBuild = (b) => Object.fromEntries(Object.keys(CLASSES).map((c) => { const L = skillsOf(c); return [c, { ...cleanSet(b?.[c], L), n: b?.[c]?.n === 1 ? 1 : 0, alt: cleanSet(b?.[c]?.alt, L) }]; }));
+export const cleanRunes = (o) => Object.fromEntries(Object.keys(RUNES).map((k) => [k, Math.min(RUNE_NEED[2], Math.max(0, Math.floor(Number(o?.[k]) || 0)))]).filter(([, n]) => n));
 // 특성: 레벨이 오를 때마다 1점. v = 단계당 증가량
 export const TALENT_MAX = 5;
 export const TALENTS = {

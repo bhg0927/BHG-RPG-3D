@@ -19,19 +19,19 @@ export class Enemy {
     this.maxHp = Math.round(this.def.hp * (1 + 0.24 * (lv - 1))); this.atk = this.def.atk * (1 + 0.15 * (lv - 1)); this.exp = Math.round(this.def.exp * (1 + 0.18 * (lv - 1)));
     this.actor = this.W ? new WildActor(kind) : makeSkeleton(kind, frost ? 0xffffff : hot ? 0xffa030 : 0x66ccff, frost ? 0x9fd0ff : hot ? 0xff9468 : 0); this.actor.root.scale.setScalar(this.def.scale); this.pos = this.actor.root.position; g.scene.add(this.actor.root); this.spawn(false);
   }
-  spawn(rise) { this.blown = false; if (this.W) dropMark(this); const a = rand(6.28), d = rand(0.6, 2.6); this.pos.set(this.home.x + Math.sin(a) * d, 0, this.home.z + Math.cos(a) * d); this.pos.y = heightAt(this.pos.x, this.pos.z); this.yaw = rand(6.28); this.hp = this.maxHp; this.dead = false; this.cool = 0.8; this.kx = this.kz = 0; this.actor.root.visible = true; this.set(rise ? 'rise' : 'idle'); if (rise) this.actor.play('Skeletons_Awaken_Floor', { once: true, restart: true, fade: 0 }); }
+  spawn(rise) { this.blown = false; this.burnT = this.chill = this.shock = 0; if (this.W) dropMark(this); const a = rand(6.28), d = rand(0.6, 2.6); this.pos.set(this.home.x + Math.sin(a) * d, 0, this.home.z + Math.cos(a) * d); this.pos.y = heightAt(this.pos.x, this.pos.z); this.yaw = rand(6.28); this.hp = this.maxHp; this.dead = false; this.cool = 0.8; this.kx = this.kz = 0; this.actor.root.visible = true; this.set(rise ? 'rise' : 'idle'); if (rise) this.actor.play('Skeletons_Awaken_Floor', { once: true, restart: true, fade: 0 }); }
   set(s) { this.state = s; this.t = 0; }
   // 얼음 갑옷처럼 방향·상태에 따라 달라지는 피해 배율
   guard(from) { return this.W?.guard?.(this, from) ?? 1; }
   die() { this.dead = true; this.set('dead'); this.actor.play('Death_C_Skeletons', { once: true, speed: 1.5 }); if (this.W) { dropMark(this); this.W.death?.(this); } this.g.killed(this); }
-  // soft: 주력 스킬처럼 자주 맞는 공격. 준비 중인 공격을 끊지 않고 0.8초에 한 번만 경직을 준다(2 = 경직 없음)
+  // soft: 주력 스킬처럼 자주 맞는 공격. 준비 중인 공격을 끊지 않고 0.8초에 한 번만 경직을 준다(2 = 경직 없음, 3 = 화상처럼 밀리지도 번쩍이지도 않음)
   hurt(dmg, from, heavy, soft) {
-    if (this.dead) return; this.hp -= dmg; this.punch = heavy ? 1 : soft === 2 ? 0.25 : 0.6; if (!soft || (this.state !== 'windup' && !BUSY.includes(this.state))) this.actor.hitFlash(0xffffff, soft === 2 ? 0.05 : 0.12); /* 붉은 공격 예고를 가리지 않게 */ const a = Math.atan2(this.pos.x - from.x, this.pos.z - from.z), k = (heavy ? 8 : soft === 2 ? 1 : 4) / this.def.scale; this.kx = Math.sin(a) * k; this.kz = Math.cos(a) * k;
+    if (this.dead) return; this.hp -= dmg; if (soft !== 3) this.punch = heavy ? 1 : soft === 2 ? 0.25 : 0.6; if (!soft || (soft !== 3 && this.state !== 'windup' && !BUSY.includes(this.state))) this.actor.hitFlash(0xffffff, soft === 2 ? 0.05 : 0.12); /* 붉은 공격 예고를 가리지 않게 */ const a = Math.atan2(this.pos.x - from.x, this.pos.z - from.z), k = (heavy ? 8 : soft === 3 ? 0 : soft === 2 ? 1 : 4) / this.def.scale; if (k) { this.kx = Math.sin(a) * k; this.kz = Math.cos(a) * k; }
     if (this.hp <= 0) { sfx(this.def.blood ? 'squish' : 'bone'); burst(this.pos.x, this.pos.y + 1, this.pos.z, this.def.blood || 0xe8e0cc, 16, { size: 0.13 }); this.die(); return; }
-    if (this.state === 'rise') return; if (this.W && (this.def.poise || this.state === 'leap') && BUSY.includes(this.state)) return this.g.alert(this); const now = this.g.time, firm = soft && (soft === 2 || this.state === 'windup' || now - (this.stagT ?? -9) < 0.8); if (!firm && (!this.def.poise || (heavy && this.kind !== 'golem'))) { this.stagT = now; if (this.W) dropMark(this); this.set('hit'); this.actor.play('Hit_A', { once: true, restart: true, speed: 1.6, fade: 0.06 }); } else if (this.state === 'idle' || this.state === 'return') this.set('chase');
+    if (this.state === 'rise') return; if (this.W && (this.def.poise || this.state === 'leap') && BUSY.includes(this.state)) return this.g.alert(this); const now = this.g.time, firm = soft && (soft >= 2 || this.state === 'windup' || now - (this.stagT ?? -9) < 0.8); if (!firm && (!this.def.poise || (heavy && this.kind !== 'golem'))) { this.stagT = now; if (this.W) dropMark(this); this.set('hit'); this.actor.play('Hit_A', { once: true, restart: true, speed: 1.6, fade: 0.06 }); } else if (this.state === 'idle' || this.state === 'return') this.set('chase');
     this.g.alert(this);
   }
-  walk(yaw, sp, dt) { this.yaw = turnTo(this.yaw, yaw, 7 * dt); this.pos.x += Math.sin(this.yaw) * sp * dt; this.pos.z += Math.cos(this.yaw) * sp * dt; }
+  walk(yaw, sp, dt) { if (this.chill > 0) sp *= 1 - this.chillV; this.yaw = turnTo(this.yaw, yaw, 7 * dt); this.pos.x += Math.sin(this.yaw) * sp * dt; this.pos.z += Math.cos(this.yaw) * sp * dt; }
   update(dt) {
     const p = this.g.player, d = dist2(this.pos, p.pos), A = this.actor, to = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z); this.t += dt; this.cool -= dt; const alive = !p.dead && !safeZone(p.pos);
     const hd = Math.hypot(this.home.x - this.pos.x, this.home.z - this.pos.z);
@@ -87,10 +87,10 @@ export class Boss {
   }
   // 납골당은 다시 도전할 수 있으므로 주인공 레벨에 맞춰 강해진다
   scaleTo(lv) { const k = Math.max(0, lv - 6); this.maxHp = Math.round(this.def.hp * (1 + 0.16 * k)); this.dmg = 1 + 0.09 * k; this.exp = Math.round(this.def.exp * (1 + 0.15 * k)); }
-  reset() { const A = this.cfg.arena, z = A.z - this.cfg.wait; this.pos.set(A.x, heightAt(A.x, z), z); this.yaw = 0; this.hp = this.maxHp; this.dead = false; this.active = false; this.phase = 1; this.waves = 0; this.cool = 1.6; this.last = ''; this.air = false; this.pools = []; this.set('sleep'); this.actor.root.visible = true; this.actor.root.rotation.y = 0; this.actor.play(this.cfg.idle); }
+  reset() { this.burnT = this.chill = this.shock = 0; const A = this.cfg.arena, z = A.z - this.cfg.wait; this.pos.set(A.x, heightAt(A.x, z), z); this.yaw = 0; this.hp = this.maxHp; this.dead = false; this.active = false; this.phase = 1; this.waves = 0; this.cool = 1.6; this.last = ''; this.air = false; this.pools = []; this.set('sleep'); this.actor.root.visible = true; this.actor.root.rotation.y = 0; this.actor.play(this.cfg.idle); }
   set(s) { this.state = s; this.t = 0; this.step = 0; }
-  hurt(dmg) {
-    if (this.dead || !this.active || this.air) return; this.hp -= dmg; this.actor.hitFlash(0xffffff, 0.08);
+  hurt(dmg, from, heavy, soft) {
+    if (this.dead || !this.active || this.air) return; this.hp -= dmg; if (soft !== 3) this.actor.hitFlash(0xffffff, 0.08);
     if (this.hp <= 0) { this.dead = true; this.active = false; this.set('dead'); this.actor.play('Death_C_Skeletons', { once: true, speed: 0.8 }); this.g.bossKilled(this); }
     else if (this.phase === 1 && this.hp < this.maxHp * 0.5) { this.phase = 2; banner({ morben: '재의 군주가 분노한다', guardian: '파수꾼의 갑옷이 달아오른다', queen: '눈보라가 거세진다', ignis: '이그니스의 심장이 타오른다' }[this.id], '공격이 더 빠르고 넓어집니다', 2000); sfx('boom'); ring(this.pos.x, this.pos.z, 14, 0xc060ff, 0.9); for (const m of this.skins) { m.userData.e.set({ morben: 0x3a0a50, guardian: 0x5a1404, queen: 0x0a4a80, ignis: 0xb03000 }[this.id]); m.userData.i = 0.7; m.emissive.copy(m.userData.e); } }
   }
@@ -110,7 +110,7 @@ export class Boss {
     const end = (c) => { this.set('move'); this.cool = c / sp; };
     switch (this.state) {
       case 'intro': if (this.t > 1.8) end(0.6); break;
-      case 'move': this.cool -= dt; this.yaw = turnTo(this.yaw, to, 3 * dt); if (d > 4.2) { A.play('Walking_A', { speed: 0.9 * sp }); this.pos.x += Math.sin(this.yaw) * BOSS.speed * sp * dt; this.pos.z += Math.cos(this.yaw) * BOSS.speed * sp * dt; } else A.play(this.cfg.idle); if (this.cool <= 0) this.set(this.pick()); break;
+      case 'move': this.cool -= dt; this.yaw = turnTo(this.yaw, to, 3 * dt); if (d > 4.2) { A.play('Walking_A', { speed: 0.9 * sp }); const v = BOSS.speed * sp * dt * (this.chill > 0 ? 1 - this.chillV : 1); this.pos.x += Math.sin(this.yaw) * v; this.pos.z += Math.cos(this.yaw) * v; } else A.play(this.cfg.idle); if (this.cool <= 0) this.set(this.pick()); break;
       case 'slam': {
         const w = 1.05 / sp; if (this.step === 0) { this.step = 1; A.play('2H_Melee_Attack_Chop', { once: true, restart: true, speed: 0.78 / w }); const x = this.pos.x + Math.sin(to) * 2.6, z = this.pos.z + Math.cos(to) * 2.6, r = this.phase === 2 ? 5.4 : 4.5; this.yaw = to; telegraph(x, z, r, w, () => { if (!this.active) return; sfx('boom'); g.shake(0.5); ring(x, z, r + 1, 0xc080ff); burst(x, 0.3, z, 0xb070ff, 26, { speed: 8, size: 0.16 }); if (dist2(p.pos, { x, z }) < r) p.hurt(BOSS.atk * 1.35, this.pos); }); }
         if (this.t > w + 0.95) end(0.9); break; }

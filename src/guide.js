@@ -17,6 +17,8 @@ const TIPS = [
   ['dodge', '적이 붉게 번쩍이면 곧 공격합니다. 맞기 직전에 구르면 완벽 회피가 되어 적이 느려집니다', (g) => g.enemies.some((e) => !e.dead && e.state === 'windup' && dist2(e.pos, g.player.pos) < 6)],
   ['skill', k('숫자 1과 2로 기술을 쓸 수 있습니다. 마나는 저절로 찹니다', '작은 버튼 두 개로 기술을 쓸 수 있습니다. 마나는 저절로 찹니다'), (g) => g.st.kills >= 2],
   ['build', k('C를 누르면 공격 버튼에 다른 스킬을 등록할 수 있습니다', '🎒 → 스킬에서 공격 버튼에 다른 스킬을 등록할 수 있습니다'), (g) => g.st.stage >= 1 && g.st.kills >= 4 && !g.fighting()],
+  ['rune', k('룬을 얻었습니다. C를 눌러 주력 스킬에 끼우세요', '룬을 얻었습니다. 🎒 → 스킬에서 주력에 끼우세요'), (g) => g.player.slots > 0 && Object.keys(g.player.runes).length > 0 && !g.player.worn.length && !g.fighting()],
+  ['dry', '마나가 바닥나면 룬이 잠시 꺼집니다. 공격은 계속되고, 마나가 25% 차면 다시 켜집니다', (g) => !g.player.runesOn],
   ['potion', k('체력이 낮습니다. R로 물약을 마시세요', '체력이 낮습니다. 🧪 버튼으로 물약을 마시세요'), (g) => g.player.hp < g.player.maxHp * 0.45 && g.player.potions > 0 && !g.player.dead],
   ['bag', k('장비를 얻었습니다. I로 가방을 열어 착용하세요', '장비를 얻었습니다. 🎒 버튼으로 가방을 열어 착용하세요'), (g) => g.player.bag.length > 0],
   ['talent', k('특성 포인트를 얻었습니다. T로 특성을 올리세요', '특성 포인트를 얻었습니다. 🎒 → 특성에서 올리세요'), (g) => g.player.points > 0],
@@ -31,7 +33,7 @@ export const guide = {
   text: '', left: 0, step: -1,
   init(g) { this.g = g; $('#guide button').onclick = () => { g.st.tut = STEPS.length; this.say(''); sfx('ui'); }; },
   // 이미 진행한 저장에서는 새 도움말(완벽 회피)만 보여 준다
-  load() { const st = this.g.st; st.tips ||= {}; st.tut ??= st.stage > 0 ? STEPS.length : 0; if (st.stage > 1) for (const [id] of TIPS) if (!['dodge', 'build', 'map', 'wolf', 'golem', 'beetle', 'scorpion'].includes(id)) st.tips[id] = 1; this.step = -1; this.left = 0; this.say(''); },
+  load() { const st = this.g.st; st.tips ||= {}; st.tut ??= st.stage > 0 ? STEPS.length : 0; if (st.stage > 1) for (const [id] of TIPS) if (!['dodge', 'build', 'rune', 'dry', 'map', 'wolf', 'golem', 'beetle', 'scorpion'].includes(id)) st.tips[id] = 1; this.step = -1; this.left = 0; this.say(''); },
   say(t, skip = false) { if (t !== this.text) { this.text = t; $('#guide span').textContent = t; show('#guide', !!t); } show('#guide button', skip); },
   update(dt) {
     const g = this.g, st = g.st;

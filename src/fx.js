@@ -11,13 +11,14 @@ export function burst(x, y, z, color, n = 10, o = {}) {
   for (let i = 0; i < n; i++) { const a = rand(6.28), s = rand(0.3, 1) * speed; idx = (idx + 1) % N; Object.assign(P[idx], { x: x + rand(-spread, spread), y: y + rand(-spread, spread), z: z + rand(-spread, spread), vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: rand(0, 1) * speed * 0.6 + up, t: life * rand(0.6, 1), life, size: size * rand(0.6, 1.3), grav }); parts.setColorAt(idx, c); }
   parts.instanceColor.needsUpdate = true;
 }
-const add = (mesh, life, tick) => { scene.add(mesh); live.push({ mesh, life, t: 0, tick }); return mesh; };
+// 장식 효과는 동시에 60개까지만 그린다(예고·낙하 공격은 제한 없음)
+const add = (mesh, life, tick) => { if (live.length > 60) { mesh.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); return mesh; } scene.add(mesh); live.push({ mesh, life, t: 0, tick }); return mesh; };
 const basic = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
 // 타격 섬광: 카메라를 보는 별 모양
 export const view = new THREE.Quaternion(); const starS = new THREE.Shape(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, r = i % 2 ? 0.13 : i % 4 ? 0.55 : 1; starS[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
 export function spark(x, y, z, color, size) { const h = new THREE.Group(), m = new THREE.Mesh(new THREE.ShapeGeometry(starS), basic(color, 1)); m.rotation.z = rand(3); m.material.depthTest = false; h.add(m); h.position.set(x, y, z); h.quaternion.copy(view); add(h, 0.14, (k) => { m.scale.setScalar(size * (0.5 + k * 0.8)); m.material.opacity = 1 - k * k; }); }
-export function slash(root, i) {
-  const g = new THREE.RingGeometry(1.3, 2.75, 28, 1, 0, 2.7), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xc4e8ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })), h = new THREE.Group(); h.position.copy(root.position); h.position.y += 1.1; h.rotation.y = root.rotation.y; h.add(m);
+export function slash(root, i, size = 1) {
+  const g = new THREE.RingGeometry(1.3, 2.75, 28, 1, 0, 2.7), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xc4e8ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })), h = new THREE.Group(); h.position.copy(root.position); h.position.y += 1.1; h.rotation.y = root.rotation.y; h.scale.setScalar(size); h.add(m);
   const dir = i === 1 ? 1 : -1; m.rotation.set(i === 2 ? -0.35 : -Math.PI / 2 + (i ? 0.25 : -0.4), i === 2 ? Math.PI / 2 : 0, 0); const base = i === 2 ? 0.1 : -Math.PI / 2 - 1.35;
   add(h, 0.2, (k) => { m.rotation.z = base + dir * (k - 0.5) * 1.6; m.material.opacity = 0.5 * (1 - k); });
 }
