@@ -10,6 +10,7 @@ import { heightAt, collide } from './world.js';
 import { lavaAt } from './fire.js';
 import { roll } from './items.js';
 import { banner, toast } from './ui.js';
+import { icon } from './icons.js';
 import { burst, pillar, ring } from './fx.js';
 import { sfx } from './audio.js';
 import { dist2, rand, clamp } from './util.js';
@@ -90,14 +91,14 @@ export const explore = {
     else { p.ride.root.removeFromParent(); p.ride = null; p.sit(false); burst(p.pos.x, p.pos.y + 0.4, p.pos.z, 0xcbbd98, 8); }
   },
   // ── 지도 안개 ──
-  reveal(p) { let n = 0; const a = clamp(Math.floor((p.x - SEE - X0) / C), 0, NX - 1), b = clamp(Math.floor((p.x + SEE - X0) / C), 0, NX - 1); for (let j = Math.max(0, Math.floor((p.z - SEE - Z0) / C)); j <= Math.min(NZ - 1, Math.floor((p.z + SEE - Z0) / C)); j++) for (let i = a; i <= b; i++) { const k = j * NX + i; if (!this.fog[k] && Math.hypot(X0 + (i + 0.5) * C - p.x, Z0 + (j + 0.5) * C - p.z) < SEE) { this.fog[k] = 1; n++; } } if (n) this.veil = null; return n; },
+  reveal(p) { let n = 0; const a = clamp(Math.floor((p.x - SEE - X0) / C), 0, NX - 1), b = clamp(Math.floor((p.x + SEE - X0) / C), 0, NX - 1); for (let j = Math.max(0, Math.floor((p.z - SEE - Z0) / C)); j <= Math.min(NZ - 1, Math.floor((p.z + SEE - Z0) / C)); j++) for (let i = a; i <= b; i++) { const k = j * NX + i; if (!this.fog[k] && Math.hypot(X0 + (i + 0.5) * C - p.x, Z0 + (j + 0.5) * C - p.z) < SEE) { this.fog[k] = 1; n++; } } return n; },
   pack() { let s = ''; for (let i = 0; i < HEX; i++) { let v = 0; for (let b = 0; b < 4; b++) v |= (this.fog[i * 4 + b] || 0) << b; s += v.toString(16); } this.g.st.fog = s; },
   seen(q) { if (Math.abs(q.z) > 600 || Math.abs(q.x) > 600) return true; const i = Math.floor((q.x - X0) / C), j = Math.floor((q.z - Z0) / C); return i < 0 || j < 0 || i >= NX || j >= NZ || !!this.fog[j * NX + i]; },
   get known() { return Math.floor((land.filter((k) => this.fog[k]).length / land.length) * 100); },
   // 지도 위에 덮는 안개 그림. 칸을 부드럽게 늘려 그린다
-  cover(c) { if (!this.veil) { const v = (this.veil = document.createElement('canvas')); v.width = NX + 8; v.height = NZ + 8; const x = v.getContext('2d'); x.fillStyle = '#2b2735'; x.fillRect(0, 0, NX + 8, NZ + 8); /* 바깥 4칸은 늘 가린다 */ for (let k = 0; k < NX * NZ; k++) if (this.fog[k]) x.clearRect((k % NX) + 4, Math.floor(k / NX) + 4, 1, 1); } c.globalAlpha = 0.95; c.imageSmoothingEnabled = true; c.drawImage(this.veil, X0 - 4 * C, Z0 - 4 * C, (NX + 8) * C, (NZ + 8) * C); c.globalAlpha = 1; },
+  cover(c, color) { const v = document.createElement('canvas'), x = v.getContext('2d'); v.width = NX + 8; v.height = NZ + 8; x.fillStyle = color; x.fillRect(0, 0, NX + 8, NZ + 8); /* 바깥 4칸은 늘 가린다 */ for (let k = 0; k < NX * NZ; k++) if (this.fog[k]) x.clearRect((k % NX) + 4, Math.floor(k / NX) + 4, 1, 1); c.imageSmoothingEnabled = true; c.drawImage(v, X0 - 4 * C, Z0 - 4 * C, (NX + 8) * C, (NZ + 8) * C); },
   marks() { const L = []; FORTS.forEach((f, i) => { if (this.seen(f)) L.push({ x: f.x, z: f.z, c: this.mine(i) ? '#6fb8ff' : '#ff8a5a', n: f.fort }); }); CHAMPS.forEach((c) => { if (this.seen(c)) L.push({ x: c.x, z: c.z, c: '#ff5ad0', n: c.name }); }); if (this.event) L.push({ x: this.event.mob?.pos.x ?? this.event.x, z: this.event.mob?.pos.z ?? this.event.z, c: '#ffe65a' }); return L; },
-  log() { const st = this.g.st; return `<div><h3>탐험 기록</h3>지도 ${this.known}% · 되찾은 야영지 ${st.forts.length}/${FORTS.length} · 숨은 보물 ${st.dig.length}/${TREASURES.length} · 필드 보스 ${st.champs.length}/${CHAMPS.length}</div>`; },
+  log() { const st = this.g.st; return `<p class="line">${icon('map')}탐험: 지도 ${this.known}% · 되찾은 야영지 ${st.forts.length}/${FORTS.length} · 숨은 보물 ${st.dig.length}/${TREASURES.length} · 필드 보스 ${st.champs.length}/${CHAMPS.length}</p>`; },
   step(dt) {
     const g = this.g, p = g.player; if (g.mode !== 'play') return; if (p.ride && !this.canRide()) this.ride(false); if (g.under || g.star || g.trial.on || Math.abs(p.pos.z) > 600) return;
     this.roam(dt); if ((this.look = (this.look || 0) - dt) <= 0) { this.look = 0.3; if (this.reveal(p.pos)) this.pack(); }

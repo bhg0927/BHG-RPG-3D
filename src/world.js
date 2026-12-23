@@ -211,11 +211,11 @@ export function buildWorld(root, mobile) {
   // 날씨: 하늘색, 안개 시작·끝, 햇빛 색·세기, 주변 빛
   const mood = (c, near, far, s, si, hi) => ({ c: new THREE.Color(c), near, far, s: new THREE.Color(s), si, hi }), blend = (o, a, b, k) => { o.c.lerpColors(a.c, b.c, k); o.s.lerpColors(a.s, b.s, k); for (const q of ['near', 'far', 'si', 'hi']) o[q] = lerp(a[q], b[q], k); };
   const MOOD = { day: mood(0xc9dbe0, 38, 120, 0xffe3b8, 2.9, 1.9), dusk: mood(0x4b4259, 24, 78, 0xb7a0e8, 1.7, 1.5), snow: mood(0xcfdfec, 26, 92, 0xdfe9ff, 2.3, 1.7), storm: mood(0x7f93b5, 18, 66, 0xdfe9ff, 1.7, 1.7), fire: mood(0x6b3a34, 28, 95, 0xffc09a, 2.6, 2), ash: mood(0x432723, 22, 78, 0xffc09a, 2.6, 2), star: mood(0x16122e, 40, 130, 0xcfc4ff, 2.5, 2.1), trial: mood(0x1d1838, 34, 95, 0xc9c0ff, 2.3, 1.9), under: mood(0x120f1b, 20, 52, 0x9aa0e0, 1.7, 1.9) };
-  const A = mood(0, 0, 0, 0, 0, 0), B = mood(0, 0, 0, 0, 0, 0), SEAM = EAST, SIGHT = 46; let gloom = 0;
-  const sky = (m) => { root.fog.color.copy(m.c); root.background.copy(m.c); root.fog.near = m.near; root.fog.far = m.far; sun.color.copy(m.s); sun.intensity = m.si; hemi.intensity = m.hi; };
+  const A = mood(0, 0, 0, 0, 0, 0), B = mood(0, 0, 0, 0, 0, 0), SEAM = EAST, SIGHT = 46; let gloom = 0, haze = 1;
+  const sky = (m) => { root.fog.color.copy(m.c); root.background.copy(m.c); root.fog.near = m.near * haze; root.fog.far = m.far * haze; sun.color.copy(m.s); sun.intensity = m.si; hemi.intensity = m.hi; };
   gridC = new Grid(circles); gridB = new Grid(boxes);
   return {
-    sun, gate: gate.group, shown: () => [scene, snow.group, gorge.group].filter((g) => g.visible).length, detail(k) { sun.castShadow = k < 2; for (const m of grass) m.visible = k < 1; }, // 0 전부, 1 풀 끔, 2 풀·그림자 끔
+    sun, gate: gate.group, shown: () => [scene, snow.group, gorge.group].filter((g) => g.visible).length, haze(k) { haze = k; }, /* 시야 거리 배율: 줄이면 안개가 가까워지고 그만큼 덜 그린다 */ detail(k) { sun.castShadow = k < 2; for (const m of grass) m.visible = k < 1; }, // 0 전부, 1 풀 끔, 2 풀·그림자 끔
     update(t, dt, pos, cd, cam) { this.mood(t, dt, pos, cd); cullCells(cam, pos, root.fog.far); },
     mood(t, dt, pos, cd) {
       wind.value = t; camDist.value = cd; const under = inDungeon(pos.x), trial = inTrial(pos), star = inStar(pos), away = under || trial || star, u = away ? 0 : Math.abs(pos.x), west = pos.x < 0, k = smooth(116, 154, u); // k: 옆 지역의 날씨가 섞이는 정도

@@ -16,7 +16,8 @@ export const PLAYER = {
 export const DIFF = [{ name: '쉬움', text: '이야기를 편하게', hurt: 0.6, boss: 0.75, gain: 1 }, { name: '보통', text: '기본 난이도', hurt: 1, boss: 1, gain: 1 }, { name: '어려움', text: '큰 피해, 더 많은 보상', hurt: 1.5, boss: 1.3, gain: 1.25 }];
 // 완벽 회피: 구르기 시작 후 window초 안에 공격을 흘리면 slow초 동안 적이 느려진다
 export const PERFECT = { window: 0.26, slow: 1.6, rate: 0.3, mp: 12, crit: 2 };
-export const expNeed = (lv) => 50 + lv * 45;
+// 8레벨부터 더 가파르다. 들판에 볼거리가 많아 이야기만 따라가도 권장 레벨을 크게 앞서던 것을 바로잡는다
+export const expNeed = (lv) => 50 + lv * 45 + Math.max(0, lv - 7) * 55;
 // 직업별 능력치 배율과 궁극기. 나머지 기술은 아래 SKILLS
 export const CLASSES = {
   warrior: { name: '검사', weapon: '장검', icon: 'sword', desc: '튼튼한 근접 전투. 3연속 베기로 적을 몰아붙입니다.', hp: 1, atk: 1, mp: 1, spd: 1,
@@ -40,7 +41,7 @@ export const SKILLS = {
   pierce: { kind: 'proj', cls: 'ranger', name: '관통 사격', icon: 'pierce', text: '느리지만 멀리까지 모두 꿰뚫습니다. 적을 한 줄로 몰아 보세요', main: { t: 0.75, hit: 0.24, mult: 1.6, range: 20, size: 0.8, move: 0.45 }, aux: { mp: 18, cd: 7, mult: 2.9, range: 24, size: 1.1 } },
   fan: { kind: 'proj', cls: 'ranger', lv: 4, name: '부채꼴 사격', icon: 'fan', text: '다섯 발을 넓게 쏩니다. 가까이 붙을수록 많이 맞습니다', main: { t: 0.6, hit: 0.18, mult: 0.42, hits: 5, range: 9, size: 0.5, move: 0.45 }, aux: { mp: 14, cd: 7, mult: 0.75, hits: 5, range: 11, size: 0.6 } },
   trap: { kind: 'area', cls: 'ranger', lv: 8, name: '폭발 덫', icon: 'trap', text: '잠시 뒤 터지는 덫을 던집니다. 적을 끌고 다니며 씁니다', main: { t: 0.7, hit: 0.2, mult: 1.7, radius: 2.8, delay: 0.9, move: 0.6 }, aux: { mp: 16, cd: 9, mult: 3.4, radius: 4, delay: 0.9 } },
-  home: { kind: 'proj', cls: 'ranger', lv: 12, name: '추적 화살', icon: 'home', text: '알아서 적을 따라갑니다. 피하는 데 집중할 수 있습니다', main: { t: 0.45, hit: 0.13, mult: 1, range: 18, size: 0.55, move: 0.7 }, aux: { mp: 16, cd: 8, mult: 0.45, hits: 8, range: 22, size: 0.55 } },
+  home: { kind: 'proj', cls: 'ranger', lv: 12, name: '추적 화살', icon: 'seek', text: '알아서 적을 따라갑니다. 피하는 데 집중할 수 있습니다', main: { t: 0.45, hit: 0.13, mult: 1, range: 18, size: 0.55, move: 0.7 }, aux: { mp: 16, cd: 8, mult: 0.45, hits: 8, range: 22, size: 0.55 } },
   ball: { kind: 'proj', cls: 'mage', name: '화염구', icon: 'ball', text: '맞으면 터져 주변까지 태웁니다. 세 번째가 가장 큽니다' },
   nova: { kind: 'area', cls: 'mage', name: '화염 폭발', icon: 'blast', text: '내 주변을 터뜨립니다. 강하지만 약한 몸으로 붙어야 합니다', main: { t: 0.6, hit: 0.18, mult: 1.35, radius: 3.4, move: 0.6 }, aux: { mp: 20, cd: 7, mult: 2.1, radius: 4.8 } },
   meteor: { kind: 'area', cls: 'mage', name: '유성 낙하', icon: 'meteor', text: '가장 크고 가장 느립니다. 떨어질 자리를 미리 읽어야 합니다', main: { t: 1, hit: 0.2, mult: 2.5, radius: 2.8, delay: 0.75, move: 0.3, heavy: true }, aux: { mp: 28, cd: 9, mult: 3.7, radius: 3.8 } },
