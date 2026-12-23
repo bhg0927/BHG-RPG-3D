@@ -88,7 +88,7 @@ body:not(.t) .touch,body.t .desk,body.t #skills kbd{display:none}
 #pause{overflow:auto;justify-content:safe center}
 @media(max-height:520px){.t #opts{grid-template-columns:repeat(3,1fr);width:min(640px,94vw)}.t #opts button{font-size:14px;padding:8px 4px}}
 /* 휴대폰: 큰 제목이 떠 있는 동안에는 도움말을 잠시 숨겨 겹치지 않게 한다 */
-#guide{transition:opacity .3s}body:has(#banner.on) #guide{opacity:0}
+#guide{transition:opacity .3s .45s}body:has(#banner.on) #guide{opacity:0;transition-delay:0s}
 
 /* ── 그림 아이콘 ── */
 .ico{width:1.35em;height:1.35em;vertical-align:-.32em;display:inline-block;flex:none}[data-ico]{line-height:0}

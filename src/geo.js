@@ -1,5 +1,6 @@
 // 저폴리 형태를 조립하는 공용 도구
 import * as THREE from 'three';
+import { addCell } from './terrain.js';
 
 export const wind = { value: 0 }, camDist = { value: 9 };
 // 휴대폰에서는 거친 표면을 계산이 가벼운 재질로 바꾼다(광택이 거의 없어 차이가 작다)
@@ -31,9 +32,9 @@ export function seeThrough(mat, sway) {
 export function flame(scene, anim, x, y, z, s, color, light) {
   const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 }), m2 = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.6) });
   const a = new THREE.Mesh(new THREE.ConeGeometry(0.42 * s, 1.3 * s, 6), m), b = new THREE.Mesh(new THREE.ConeGeometry(0.22 * s, 0.8 * s, 5), m2);
-  a.position.set(x, y + 0.6 * s, z); b.position.set(x, y + 0.4 * s, z); scene.add(a, b);
+  a.position.set(x, y + 0.6 * s, z); b.position.set(x, y + 0.4 * s, z); const g = new THREE.Group(); g.add(a, b); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y + 0.6 * s, z), 1.5 * s); scene.add(g); addCell(g, scene);
   let l; if (light) { l = new THREE.PointLight(color, light, 17, 1.6); l.position.set(x, y + 1.5, z); scene.add(l); }
   const o = x * 3 + z;
-  anim.push((t) => { const k = Math.sin(t * 9 + o) * 0.12 + Math.sin(t * 15 + o) * 0.08; a.scale.set(1 - k, 1 + k * 1.5, 1 - k); b.scale.y = 1 - k; a.rotation.y = t * 2; if (l) l.intensity = light * (1 + k); });
+  anim.push((t) => { if (!g.visible) return; const k = Math.sin(t * 9 + o) * 0.12 + Math.sin(t * 15 + o) * 0.08; a.scale.set(1 - k, 1 + k * 1.5, 1 - k); b.scale.y = 1 - k; a.rotation.y = t * 2; if (l) l.intensity = light * (1 + k); });
 }
 

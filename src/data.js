@@ -16,7 +16,8 @@ export const PLAYER = {
 export const DIFF = [{ name: '쉬움', text: '이야기를 편하게', hurt: 0.6, boss: 0.75, gain: 1 }, { name: '보통', text: '기본 난이도', hurt: 1, boss: 1, gain: 1 }, { name: '어려움', text: '큰 피해, 더 많은 보상', hurt: 1.5, boss: 1.3, gain: 1.25 }];
 // 완벽 회피: 구르기 시작 후 window초 안에 공격을 흘리면 slow초 동안 적이 느려진다
 export const PERFECT = { window: 0.26, slow: 1.6, rate: 0.3, mp: 12, crit: 2 };
-export const expNeed = (lv) => 50 + lv * 45;
+// 8레벨부터 더 가파르다. 들판에 볼거리가 많아 이야기만 따라가도 권장 레벨을 크게 앞서던 것을 바로잡는다
+export const expNeed = (lv) => 50 + lv * 45 + Math.max(0, lv - 7) * 55;
 // 직업별 능력치 배율과 궁극기. 나머지 기술은 아래 SKILLS
 export const CLASSES = {
   warrior: { name: '검사', weapon: '장검', icon: 'sword', desc: '튼튼한 근접 전투. 3연속 베기로 적을 몰아붙입니다.', hp: 1, atk: 1, mp: 1, spd: 1,

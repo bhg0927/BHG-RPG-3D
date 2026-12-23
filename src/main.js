@@ -110,7 +110,7 @@ const G = {
   enterDuel(id, r) { this.save(); this.travel(() => { this.cleanup(); this.player.place(TRIAL.start, Math.PI); this.trial.startDuel(this, id, r); }); },
   enterTrial() { this.save(); this.travel(() => { this.cleanup(); this.player.place(TRIAL.start, Math.PI); this.trial.start(this); }); },
   // 자동은 느릴 때 해상도, 그다음 그림자와 풀을 줄인다
-  setQuality(q) { this.pr = q === 'low' ? Math.min(devicePixelRatio, 1) * 0.85 : Math.min(devicePixelRatio, isTouch && q === 'auto' ? 1.5 : 2); this.tier = 0; this.world.detail(q === 'low' ? 2 : 0); this.acc = this.cnt = 0; this.resize(); },
+  setQuality(q) { this.pr = q === 'low' ? Math.min(devicePixelRatio, 1) * 0.85 : Math.min(devicePixelRatio, isTouch && q === 'auto' ? 1.5 : 2); this.tier = 0; this.world.detail(q === 'low' ? 2 : 0); this.world.haze(q === 'low' ? 0.75 : isTouch && q === 'auto' ? 0.88 : 1); this.acc = this.cnt = 0; this.resize(); },
   leaveDungeon(town) { this.travel(() => { this.cleanup(); this.player.place(town ? { x: 0, z: 45 } : { x: CRYPT.x - 6, z: CRYPT.z }, town ? 0 : -Math.PI / 2); banner(town ? '새벽 마을' : '동쪽 언덕'); this.save(); }); },
   spawnTemp(kind, x, z, quick) { const T = this.trial, e = new Enemy(this, kind, T.duel ? Math.max(1, this.player.lv - 2) : this.under ? this.dunLv : this.star ? 19 : this.cold ? 9 : this.hot ? 14 : 3, { x, z }, T.duel ? T.skin : this.star ? 'star' : this.hot ? 'fire' : this.cold); e.temp = true; e.spawn(true); if (!quick) { e.pos.set(x, heightAt(x, z), z); } this.enemies.push(e); burst(x, 0.4, z, 0x9a86c0, 8); return e; },
   onRoom(r) { this.shake(0.2); sfx('boom'); if (!r.boss) banner(r.name, '모든 적을 쓰러뜨리면 문이 열립니다', 1900); },
@@ -280,11 +280,11 @@ const G = {
     requestAnimationFrame((n) => this.loop(n)); if (this.manual) return; const real = this.pace(Math.min(0.1, (t - this.prev) / 1000)); this.prev = t; if (real <= 0) return; const n = Math.max(1, Math.ceil(real / 0.034)); this.frame(real / n, n);
     // 느린 기기에서는 해상도를 자동으로 낮춘다
     if (this.mode !== 'play' || real >= 0.1) return; const z = this.under ? 1 : this.star ? 4 : this.hot ? 2 : this.cold ? 3 : 0; if (z !== this.zone) { this.zone = z; this.calm = 4; } if (this.calm > 0) { this.calm -= real; this.acc = this.cnt = 0; return; } // 지역에 막 들어간 순간의 끊김은 재지 않는다
-    this.acc = (this.acc || 0) + real; this.cnt = (this.cnt || 0) + 1; if (this.acc > 3) { const f = this.cnt / this.acc; if (opt.q === 'auto' && f < 40 && this.tier < STEPS.length) { const s = STEPS[this.tier++]; if (s.pr && s.pr < this.pr) { this.pr = s.pr; this.resize(); } if (s.detail) this.world.detail(s.detail); this.calm = 1; } this.acc = this.cnt = 0; }
+    this.acc = (this.acc || 0) + real; this.cnt = (this.cnt || 0) + 1; if (this.acc > 3) { const f = this.cnt / this.acc; if (opt.q === 'auto' && f < 40 && this.tier < STEPS.length) { const s = STEPS[this.tier++]; if (s.pr && s.pr < this.pr) { this.pr = s.pr; this.resize(); } if (s.detail) this.world.detail(s.detail); if (s.haze) this.world.haze(s.haze); this.calm = 1; } this.acc = this.cnt = 0; }
   },
 };
 // 느릴 때 차례로 적용하는 단계: 눈에 덜 띄는 것부터 줄인다
-const STEPS = [{ pr: 1.25 }, { detail: 1 }, { pr: 1 }, { detail: 2 }, { pr: 0.8 }];
+const STEPS = [{ pr: 1.25 }, { detail: 1 }, { pr: 1 }, { haze: 0.75 }, { detail: 2 }, { pr: 0.8 }];
 // 몬스터 모델은 가까이 갔을 때만 만든다(거리 m). now 안쪽은 바로, wake 안쪽은 한 번에 둘씩, sleep 밖은 거둬들인다
 const NEAR = { now: 45, wake: 82, sleep: 100 };
 function push(a, b, r, ka, kb) { const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= r || d < 1e-4) return; const m = (r - d) / d; a.x -= dx * m * ka; a.z -= dz * m * ka; b.x += dx * m * kb; b.z += dz * m * kb; }
