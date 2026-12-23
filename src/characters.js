@@ -30,9 +30,24 @@ export async function loadCharacters(onProgress) {
     const g = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
     if (BEASTS[k]) { lib[k] = g.scene; BEASTS[k].clips = Object.fromEntries(g.animations.map((c) => [c.name, c])); onProgress(++n / Object.keys(FILES).length); continue; }
     g.scene.traverse((o) => { if (o.isMesh) { if (o.material.userData.textured) o.material.map = tex; else { o.material.emissive.set(0x66ccff); o.material.emissiveIntensity = 1.6; } o.material.metalness = 0; o.material.roughness = 0.85; } });
-    mergeSkinned(g.scene); lib[k] = g.scene; for (const c of g.animations) clips[c.name] = c;
+    mergeSkinned(g.scene); lib[k] = g.scene; for (const c of g.animations) clips[c.name] = c.name === 'Running_A' ? soften(c) : c;
     onProgress(++n / Object.keys(FILES).length);
   }
+}
+
+// 달릴 때 발이 닿는 순간 몸이 꺾이듯 튕기는 것을 둥글게 다듬는다
+function soften(clip) {
+  const c = clip.clone(), N = 48, R = 7, w = Array.from({ length: R * 2 + 1 }, (_, j) => Math.exp(-((j - R) ** 2) / 18));
+  c.tracks = c.tracks.map((t) => {
+    const rot = /\.quaternion$/.test(t.name), n = rot ? 4 : 3; if (!/^hips\.position$|^(hips|spine|chest|head|upperarm.|lowerarm.|wrist.|hand.)\.quaternion$/.test(t.name)) return t;
+    const f = t.createInterpolant(), src = [], times = new Float32Array(N + 1), v = new Float32Array((N + 1) * n); for (let i = 0; i < N; i++) src.push([...f.evaluate((i / N) * c.duration)]);
+    for (let i = 0; i <= N; i++) {
+      const a = src[i % N], o = new Array(n).fill(0); times[i] = (i / N) * c.duration;
+      for (let j = -R; j <= R; j++) { const b = src[(i + j + N) % N], sg = rot && a.reduce((x, y, k) => x + y * b[k], 0) < 0 ? -1 : 1; for (let k = 0; k < n; k++) o[k] += b[k] * w[j + R] * sg; }
+      const l = rot ? Math.hypot(...o) : w.reduce((x, y) => x + y); for (let k = 0; k < n; k++) v[i * n + k] = o[k] / l;
+    }
+    return new (rot ? THREE.QuaternionKeyframeTrack : THREE.VectorKeyframeTrack)(t.name, times, v);
+  }); return c;
 }
 
 // 부위별로 나뉜 메시를 재질 단위로 합쳐 드로우콜을 줄인다
@@ -56,9 +71,12 @@ export class Actor {
   play(name, { fade = 0.15, once = false, speed = 1, restart = false, at = 0 } = {}) {
     if (this.cur === name && !restart) { this.acts[name].timeScale = speed; return; }
     let a = this.acts[name]; if (!a) a = this.acts[name] = this.mixer.clipAction((this.clips || clips)[name]);
-    const prev = this.cur && this.acts[this.cur]; a.reset(); a.time = at; a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = once; a.timeScale = speed; a.setEffectiveWeight(1);
-    if (prev && prev !== a) { prev.fadeOut(fade); a.fadeIn(fade); } a.play(); this.cur = name;
+    // 이어지던 비중에서 시작해야 동작이 빠르게 바뀌어도 자세가 튀지 않는다
+    const prev = this.cur && this.acts[this.cur], w0 = a.isRunning() ? a.getEffectiveWeight() : 0, w1 = prev ? prev.getEffectiveWeight() : 0; a.reset(); a.time = at; a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = once; a.timeScale = speed; a.setEffectiveWeight(1);
+    if (prev && prev !== a) { prev._scheduleFading(fade, w1, 0); a._scheduleFading(fade, w0, 1); } a.play(); this.cur = name;
   }
+  // 지금 동작이 한 바퀴에서 얼마나 진행됐는지(0~1). 걷기와 달리기를 발맞춰 바꿀 때 쓴다
+  phase() { const a = this.acts[this.cur]; return a ? a.time / a.getClip().duration : 0; }
   hitFlash(c = 0xffffff, t = 0.12) { this.flash = t; this.flashColor = c; }
   update(dt) {
     this.mixer.update(dt);

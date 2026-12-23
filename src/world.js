@@ -223,7 +223,7 @@ export function buildWorld(root, mobile) {
   root.fog = new THREE.Fog(0xc9dbe0, 38, 120); root.background = new THREE.Color(0xc9dbe0);
   const hemi = new THREE.HemisphereLight(0xd6e8ff, 0x8d8362, 1.9), sun = new THREE.DirectionalLight(0xffe3b8, 2.9);
   sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -26; sc.right = sc.top = 26; sc.near = 1; sc.far = 95; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
-  root.add(hemi, sun, sun.target);
+  root.add(hemi, sun, sun.target); const sunP = new THREE.Vector3(22, 42, 18), sunX = new THREE.Vector3(0, 1, 0).cross(sunP).normalize(), sunY = sunP.clone().cross(sunX).normalize();
   ground(scene); village(scene, anim); forge(scene); arena(scene, anim); crypt(scene); nest(scene); const grass = flora(scene, mobile); altar(scene, anim); beacons(scene, anim);
   const snow = buildSnow(root, circles, boxes, instances), gorge = buildFire(root, circles, boxes, instances), icy = new THREE.Color(0xcfdfec), storm = new THREE.Color(0x7f93b5);
   // 모닥불
@@ -237,7 +237,7 @@ export function buildWorld(root, mobile) {
     sun, detail(k) { sun.castShadow = k < 2; for (const m of grass) m.visible = k < 1; }, // 0 전부, 1 풀 끔, 2 풀·그림자 끔
     update(t, dt, pos, cd) {
       wind.value = t; camDist.value = cd; const under = inDungeon(pos.x); const cold = inSnow(pos.x), trial = inTrial(pos), hot = inFire(pos); gorge.group.visible = hot; scene.visible = !under && !cold && !trial && !hot; snow.group.visible = cold;
-      const k = 0.5, sx = Math.round(pos.x / k) * k, sz = Math.round(pos.z / k) * k; sun.position.set(sx + 22, 42, sz + 18); sun.target.position.set(sx, 0, sz);
+      /* 그림자 한 칸 단위로 옮겨 걸을 때 그림자 가장자리가 떨리지 않게 한다 */ const px = 52 / sun.shadow.mapSize.x, P = sun.target.position.set(pos.x, 0, pos.z), a = P.dot(sunX), b = P.dot(sunY); P.addScaledVector(sunX, Math.round(a / px) * px - a).addScaledVector(sunY, Math.round(b / px) * px - b); sun.position.copy(P).add(sunP);
       if (hot) { const w = smooth(FIRE.z - 20, FIRE.z - 48, pos.z); gorge.update(t, dt, pos); root.fog.color.set(0x6b3a34).lerp(dark, w * 0.45); root.background.copy(root.fog.color); root.fog.near = lerp(28, 22, w); root.fog.far = lerp(95, 78, w); sun.color.set(0xffc09a); sun.intensity = 2.6; hemi.intensity = 2; return; }
       if (trial) { root.fog.color.set(0x1d1838); root.background.copy(root.fog.color); root.fog.near = 34; root.fog.far = 95; sun.color.set(0xc9c0ff); sun.intensity = 2.3; hemi.intensity = 1.9; return; }
       if (under) { root.fog.color.copy(dark); root.background.copy(dark); root.fog.near = 20; root.fog.far = 52; sun.color.set(0x9aa0e0); sun.intensity = 1.7; hemi.intensity = 1.9; return; }

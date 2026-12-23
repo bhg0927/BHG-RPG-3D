@@ -21,7 +21,7 @@ import { input, clearInput, lock, unlock as unlockPointer, isTouch } from './inp
 import { initFx, updateFx, view, burst, pillar, ring, clearFx } from './fx.js';
 import { $, show, hud, overlay, minimap, banner, toast, number, skillIcons, resizeUi, clearNumbers } from './ui.js';
 import { sfx, unlock as unlockAudio } from './audio.js';
-import { dist2, damp, rand, turnTo } from './util.js';
+import { dist2, damp, chase, rand, turnTo } from './util.js';
 
 const KEY = 'bhg-rpg-3d-save', NPC = [
   { id: 'elder', name: '촌장 에단', x: 2.6, z: 47.6, look: { cloth: 0x6b5a86, cloth2: 0x54466c, dress: true, beard: true, hair: 0xe6e4de } },
@@ -37,7 +37,7 @@ const G = {
   mode: 'load', time: 0, enemies: [], shots: [], drops: [], npcs: [], st: { stage: 0, kills: 0, side: {}, chests: [] }, things: [], shakeA: 0, stop: 0, hurtFx: 0, camPos: new THREE.Vector3(),
   async init() {
     let r; try { r = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: !isTouch, powerPreference: 'high-performance' }); } catch { $('.sub').textContent = '이 브라우저에서 WebGL을 사용할 수 없습니다. 하드웨어 가속을 켜 주세요.'; return; }
-    this.r = r; r.shadowMap.enabled = true; r.shadowMap.type = isTouch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = !isTouch; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; this.pr = Math.min(devicePixelRatio, isTouch ? 1.5 : 2);
+    this.r = r; r.shadowMap.enabled = true; r.shadowMap.type = isTouch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; this.pr = Math.min(devicePixelRatio, isTouch ? 1.5 : 2);
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(55, 1, 0.1, 320); this.resize(); addEventListener('resize', () => this.resize());
     await loadProps(); await loadCharacters((k) => { $('#load i').style.transform = `scaleX(${k * 0.8})`; }); await new Promise((f) => setTimeout(f, 20));
     this.world = buildWorld(this.scene, isTouch); this.dun = new Dungeon(this.scene); this.trial = new Trial(this.scene); this.makeThings(); initFx(this.scene); this.player = new Player(this);
@@ -193,23 +193,24 @@ const G = {
     if (input.pressed.has('talk') && this.mode === 'play') { if (near) this.talk(near.n); else if (use) use.on(); }
     input.pressed.clear();
   },
+  follow(dt) { const p = this.player.pos, t = this.tgt, o = (this.lastP ||= new THREE.Vector3().copy(p)); if (!t || t.distanceTo(p) > 15) (this.tgt ||= new THREE.Vector3()).copy(p); else if (o.distanceTo(p) > 3) { t.x = damp(t.x, p.x, 16, dt); t.y = damp(t.y, p.y, 10, dt); t.z = damp(t.z, p.z, 16, dt); } else { t.x = chase(t.x, o.x, p.x, 16, dt); t.y = chase(t.y, o.y, p.y, 10, dt); t.z = chase(t.z, o.z, p.z, 16, dt); } o.copy(p); },
   camera(dt) {
     const c = this.cam, p = this.player.pos;
     if (this.mode === 'title' || this.mode === 'cls') { const a = Math.sin(this.time * 0.06) * 0.45; c.position.set(Math.sin(a) * 9 - 2, 3.1, 45 - Math.cos(a) * 9.5); c.lookAt(1, 2.7, 50); if (this.mode === 'cls') { c.position.set(0.8, 2.4, 38.6); c.lookAt(0.2, 0.55, 45); } return 14; }
     const s = Math.sin(input.yaw), k = Math.cos(input.yaw), pt = this.under ? Math.max(input.pitch, 0.54) : input.pitch, cp = Math.cos(pt), sp = Math.sin(pt), want = this.boss.active ? input.dist + 2 : input.dist; this.dist = damp(this.dist || want, want, 4, dt);
-    const ty = p.y + 1.75; let d = this.dist; if (!this.under) for (let i = 1; i <= 12; i++) { const q = (this.dist * i) / 12; if (insideBuilding(p.x - s * cp * q, ty + sp * q, p.z - k * cp * q)) { d = Math.max(1.6, q - 0.8); break; } } this.cd = d < (this.cd || d) ? d : damp(this.cd || d, d, 6, dt);
-    const t = this.tgt ||= new THREE.Vector3().copy(p); if (t.distanceTo(p) > 15) t.copy(p); t.x = damp(t.x, p.x, 16, dt); t.y = damp(t.y, p.y, 10, dt); t.z = damp(t.z, p.z, 16, dt);
+    const ty = p.y + 1.75; let d = this.dist; if (!this.under) for (let i = 1; i <= 12; i++) { const q = (this.dist * i) / 12; if (insideBuilding(p.x - s * cp * q, ty + sp * q, p.z - k * cp * q)) { let a = q - this.dist / 12, b = q; for (let n = 0; n < 5; n++) { const m = (a + b) / 2; if (insideBuilding(p.x - s * cp * m, ty + sp * m, p.z - k * cp * m)) b = m; else a = m; } d = Math.max(1.6, a - 0.4); break; } } this.cd = damp(this.cd || d, d, d < this.cd ? 20 : 6, dt); // 벽을 스칠 때 시점이 뚝뚝 끊기지 않게 한다
+    const t = this.tgt ||= new THREE.Vector3().copy(p);
     c.position.set(t.x - s * cp * this.cd, t.y + 1.75 + sp * this.cd, t.z - k * cp * this.cd); c.position.y = Math.max(c.position.y, heightAt(c.position.x, c.position.z) + 0.5); this.shakeA = Math.max(0, this.shakeA - dt * 1.6); const q = this.shakeA * 0.35; c.position.x += rand(-q, q); c.position.y += rand(-q, q); c.lookAt(t.x, t.y + 1.75, t.z); return this.cd;
   },
   frame(dt, sub = 1) {
-    const live = this.mode === 'play' || this.mode === 'dead'; if (live) { for (let i = 0; i < sub; i++) { this.step(dt); updateFx(this.slowT > 0 ? dt * PERFECT.rate : dt); } } else { this.time += dt; if (this.mode === 'title' || this.mode === 'cls') this.player.actor.update(dt); }
+    const live = this.mode === 'play' || this.mode === 'dead'; if (live) { for (let i = 0; i < sub; i++) { this.step(dt); this.follow(dt); updateFx(this.slowT > 0 ? dt * PERFECT.rate : dt); } } else { this.time += dt; this.follow(dt); if (this.mode === 'title' || this.mode === 'cls') this.player.actor.update(dt); }
     if (this.mode !== 'pause') for (const n of this.npcs) if (dist2(n, this.player.pos) < 35) n.actor.update(dt); const cd = this.camera(dt * sub); this.world.update(this.time, dt * sub, this.player.pos, cd); this.dun.draw(dt * sub, this.time, this.player.pos); this.trial.draw(this.time, inTrial(this.player.pos)); for (const t of this.things) if (t.field !== undefined) t.mesh.userData.open(!t.ok());
     // 화면 밖 캐릭터는 그리지 않고, 먼 캐릭터는 그림자를 생략한다(가까운 것은 그림자가 화면에 걸칠 수 있어 남긴다)
     const far = this.under ? 62 : this.cold ? 102 : this.hot ? 105 : 320; if (this.cam.far !== far) { this.cam.far = far; this.cam.updateProjectionMatrix(); } // 안개에 완전히 가려지는 거리부터는 그리지 않는다
     this.cam.updateMatrixWorld(); this.fr ||= new THREE.Frustum(); this.fr.setFromProjectionMatrix(this.m4 = (this.m4 || new THREE.Matrix4()).multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse));
     const eye = this.mode === 'title' || this.mode === 'cls' ? { x: 0, z: 45 } : this.player.pos, sp = (this.sph ||= new THREE.Sphere()), see = (a, far, k) => { const q = a.root.position, d = dist2(q, eye); a.shadow(d < 24); if (d > far) return false; if (d < 9) return true; sp.center.set(q.x, q.y + 1.5 * k, q.z); sp.radius = 3.2 * k; return this.fr.intersectsSphere(sp); };
     for (const e of this.enemies) if (!e.dead) e.actor.root.visible = see(e.actor, 75, e.def.scale); for (const n of this.npcs) n.actor.root.visible = see(n.actor, 90, 1);
-    if (isTouch) this.r.shadowMap.needsUpdate = (this.tick = (this.tick || 0) + 1) % 2 === 0; // 휴대폰은 그림자를 두 화면에 한 번만 다시 그린다
+    if (isTouch) this.tick = (this.tick || 0) + 1;
     for (const s of this.seals) { s.m.visible = !(this.st.seals || []).includes(s.i); s.m.rotation.y = this.time * 0.6; } for (const s of this.hearts) { s.m.visible = !(this.st.vents || []).includes(s.i); s.m.scale.setScalar(1 + Math.sin(this.time * 4) * 0.06); s.m.rotation.y = this.time * 0.5; }
     skillIcons(this.player); music.want = this.mode === 'story' ? 'crypt' : this.boss.active || (this.trial.on && this.trial.wave % 5 === 0 && this.trial.wave) ? 'boss' : this.under || this.trial.on ? 'crypt' : this.hot ? 'fire' : this.cold ? 'snow' : this.mode === 'title' || this.mode === 'cls' || Math.hypot(this.player.pos.x, this.player.pos.z - 50) < 24 ? 'village' : 'field';
     this.fadeBoss(dt * sub); view.copy(this.cam.quaternion); const cb = this.combo >= 3 ? this.combo : 0; if (cb !== this.comboOn) { this.comboOn = cb; $('#combo').classList.toggle('on', !!cb); if (cb) $('#combo b').textContent = cb; } const sl = this.slowT > 0; if (sl !== this.slowOn) { this.slowOn = sl; $('#view').style.filter = sl ? 'saturate(.55) brightness(1.08)' : ''; }
@@ -222,8 +223,14 @@ const G = {
     const off = Math.hypot(c.x + dx * k - b.pos.x, c.z + dz * k - b.pos.z), block = k > -0.3 && k < 0.95 && off < 2.4 && c.y < b.pos.y + 7; this.bo = damp(this.bo ?? 1, block ? 0.22 : 1, 10, dt);
     for (const m of b.actor.mats) { const tr = this.bo < 0.97; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = tr ? this.bo : 1; }
   },
+  // 브라우저가 알려 주는 시각은 조금씩 어긋난다. 화면 갱신 간격의 배수로 맞춰 움직임을 고르게 한다
+  pace(raw) {
+    if (raw <= 0) return raw; const h = (this.hist ||= []); h.push(raw); if (h.length > 15) h.shift(); const m = [...h].sort((a, b) => a - b)[h.length >> 1], n = Math.round(raw / m);
+    if (h.length < 8 || raw >= 0.1 || n < 1 || n > 3 || Math.abs(raw - n * m) > m * 0.3) { this.drift = 0; return raw; }
+    const fix = Math.max(-0.02 * m, Math.min(0.02 * m, (this.drift || 0) * 0.1)), out = n * m + fix; this.drift = (this.drift || 0) + raw - out; return out;
+  },
   loop(t) {
-    requestAnimationFrame((n) => this.loop(n)); if (this.manual) return; const real = Math.min(0.1, (t - this.prev) / 1000); this.prev = t; if (real <= 0) return; const n = Math.max(1, Math.ceil(real / 0.034)); this.frame(real / n, n);
+    requestAnimationFrame((n) => this.loop(n)); if (this.manual) return; const real = this.pace(Math.min(0.1, (t - this.prev) / 1000)); this.prev = t; if (real <= 0) return; const n = Math.max(1, Math.ceil(real / 0.034)); this.frame(real / n, n);
     // 느린 기기에서는 해상도를 자동으로 낮춘다
     if (this.mode !== 'play' || real >= 0.1) return; const z = this.under ? 1 : this.hot ? 2 : this.cold ? 3 : 0; if (z !== this.zone) { this.zone = z; this.calm = 4; } if (this.calm > 0) { this.calm -= real; this.acc = this.cnt = 0; return; } // 지역에 막 들어간 순간의 끊김은 재지 않는다
     this.acc = (this.acc || 0) + real; this.cnt = (this.cnt || 0) + 1; if (this.acc > 3) { const f = this.cnt / this.acc; if (opt.q === 'auto' && f < 40 && this.tier < STEPS.length) { const s = STEPS[this.tier++]; if (s.pr && s.pr < this.pr) { this.pr = s.pr; this.resize(); } if (s.detail) this.world.detail(s.detail); this.calm = 1; } this.acc = this.cnt = 0; }

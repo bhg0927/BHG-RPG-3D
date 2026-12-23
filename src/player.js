@@ -85,7 +85,7 @@ export class Player {
     if (this.state === 'move' || this.state === 'hit') {
       if (this.state === 'hit' && (mv || this.t > 0.35)) this.set('move');
       if (mv) { sp = PLAYER.speed * this.spd * mv.m * (this.slow > 0 ? 0.62 : 1); this.yaw = turnTo(this.yaw, Math.atan2(mv.x, mv.z), 13 * dt); } this.speed = damp(this.speed, sp, 14, dt); if (this.speed > 0.15) { const y = mv ? Math.atan2(mv.x, mv.z) : this.yaw; this.pos.x += Math.sin(y) * this.speed * dt; this.pos.z += Math.cos(y) * this.speed * dt; }
-      if (this.state === 'move') { if (this.speed > 3.4) A.play('Running_A', { speed: this.speed / 5.6 }); else if (this.speed > 0.4) A.play('Walking_A', { speed: this.speed / 1.8 }); else A.play('Idle'); }
+      if (this.state === 'move') { /* 경계에서 걷기와 달리기가 번갈아 바뀌지 않게 여유를 둔다 */ const go = A.cur === 'Running_A' || A.cur === 'Walking_A', at = (len) => (go ? A.phase() * len : 0); if (this.speed > (A.cur === 'Running_A' ? 2.9 : 3.8)) A.play('Running_A', { speed: this.speed / 5.6, at: at(0.8) }); else if (this.speed > 0.4) A.play('Walking_A', { speed: this.speed / 1.8, at: at(1.0667) }); else A.play('Idle'); }
       if (this.speed > 3.4 && (this.foot = (this.foot || 0) + this.speed * dt) > 2.5) { this.foot = 0; sfx('step'); }
     } else if (this.state === 'shoot' || this.state === 'cast') {
       const r = this.cls === 'ranger', dur = this.state === 'cast' ? 0.5 : r ? 0.4 : 0.48; if (mv) { this.pos.x += mv.x * PLAYER.speed * 0.45 * dt; this.pos.z += mv.z * PLAYER.speed * 0.45 * dt; }
