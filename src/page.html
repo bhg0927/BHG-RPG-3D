@@ -13,22 +13,22 @@
   <div id="stat"><b id="lv">1</b><div><div class="bar hp"><i></i><span></span></div><div class="bar mp"><i></i><span></span></div><div class="bar xp"><i></i></div></div></div>
   <div id="quest"><b></b><span></span><em id="side"></em></div>
   <div id="mapbox"><canvas id="map" width="300" height="300"></canvas></div>
-  <button id="menuBtn" aria-label="메뉴">Ⅱ</button><button id="bagBtn" aria-label="가방">🎒<u id="new-item" class="hide"></u></button>
+  <button id="menuBtn" aria-label="메뉴" data-ico="pause"></button><button id="bagBtn" aria-label="가방"><span data-ico="bag"></span><u id="new-item" class="hide"></u></button>
   <div id="boss" class="hide"><b></b><div class="bar"><i></i></div></div>
   <div id="skills">
-    <button data-a="potion"><em>🧪</em><i></i><u id="pot">3</u><kbd>R</kbd></button>
-    <button data-a="ult" class="hide"><em>🌟</em><i></i><kbd>3</kbd></button>
-    <button data-a="wave"><em>🌙</em><i></i><kbd>2</kbd></button>
-    <button data-a="spin"><em>🌀</em><i></i><kbd>1</kbd></button>
-    <button data-a="dodge"><em>💨</em><i></i><kbd>Space</kbd></button>
-    <button data-a="attack"><em>⚔️</em><i></i><kbd>클릭</kbd></button>
+    <button data-a="potion"><em data-ico="potion"></em><i></i><u id="pot">3</u><kbd>R</kbd></button>
+    <button data-a="ult" class="hide"><em></em><i></i><kbd>3</kbd></button>
+    <button data-a="wave"><em></em><i></i><kbd>2</kbd></button>
+    <button data-a="spin"><em></em><i></i><kbd>1</kbd></button>
+    <button data-a="dodge"><em data-ico="dodge"></em><i></i><kbd>Space</kbd></button>
+    <button data-a="attack"><em></em><i></i><kbd>클릭</kbd></button>
   </div>
   <div id="stick" class="touch"><i></i></div>
   <button id="talk" class="hide"></button>
   <div id="guide" class="hide"><span></span><button>안내 건너뛰기</button></div><div id="combo"><b></b>연속 공격</div>
 </div>
 <div id="banner"></div><div id="toast"></div><div id="hurt"></div>
-<div id="dialog" class="hide"><b></b><p></p><small>눌러서 계속 ▸</small></div>
+<div id="dialog" class="hide"><div class="frame"></div><div id="face"></div><b></b><p><span></span><span class="rest"></span></p><div id="more"><span id="dots"></span><small></small><span data-ico="next"></span></div></div>
 <div id="title" class="panel">
   <h1>잿빛 왕관</h1><p class="sub">재의 군주가 죽은 자들을 깨웠다</p>
   <div id="load"><i></i></div>
@@ -37,9 +37,9 @@
   <p class="keys touch">왼쪽 화면을 끌어 이동하고, 오른쪽 화면을 끌어 시점을 돌립니다</p>
 </div>
 <div id="pause" class="panel hide"><h2>일시 정지</h2><button id="resume">계속하기</button><div id="opts"><label id="o-sfx">효과음<input type="range" min="0" max="100" step="5"><output></output></label><label id="o-bgm">배경음악<input type="range" min="0" max="100" step="5"><output></output></label><label id="o-sens">시점 감도<input type="range" min="40" max="200" step="5"><output></output></label><button id="quality"></button><button id="zoom"></button><button id="diff"></button><button id="shake"></button><button id="uiSize" class="touch"></button><button id="auto" class="touch"></button><button id="buzz" class="touch"></button><button id="full" class="touch"></button><button id="backup">저장 백업·옮기기</button><button id="quit">저장하고 타이틀로</button></div></div>
-<div id="bag" class="panel hide"><div class="win">
-  <header><button data-tab="bag">가방</button><button data-tab="talent">특성</button><button data-tab="quest">의뢰</button><button data-tab="map">지도</button><b id="gold"></b><button id="closeBag" aria-label="닫기">✕</button></header>
-  <section id="tabBag"><div id="gear"><div id="slots"></div><div id="sum"></div></div><div id="items"><div id="grid"></div><div id="shop"></div></div><div id="detail"></div></section>
+<div id="bag" class="panel hide"><div class="win"><div class="frame"></div>
+  <header><button data-tab="bag"><span data-ico="bag"></span><em></em></button><button data-tab="talent"><span data-ico="star"></span><em>특성</em><u class="hide"></u></button><button data-tab="quest"><span data-ico="quest"></span><em>의뢰</em></button><button data-tab="map"><span data-ico="map"></span><em>지도</em></button><b id="gold"><span data-ico="coin"></span><em></em></b><button id="closeBag" aria-label="닫기" data-ico="close"></button></header>
+  <section id="tabBag"><div id="gear"><div id="hero"></div><div id="slots"></div><div id="sum"></div></div><div id="items"><div id="grid"></div><div id="tools"></div><div id="shop"></div></div><div id="detail"></div></section>
   <section id="tabQuest"></section>
 </div></div>
 <div id="cls" class="panel hide"><h2>직업을 고르세요</h2><div id="cards"></div><div id="diffs"></div><button id="clsOk"></button></div>

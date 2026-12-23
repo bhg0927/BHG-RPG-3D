@@ -1,0 +1,82 @@
+// 게임에 쓰는 모든 그림 아이콘. 64×64 좌표의 각진 면으로 그려 3D 화면과 느낌을 맞춘다
+const P = (d, f, x = '') => `<path d="${d}" fill="${f}" ${x}/>`, L = (d, c, w = 4, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`, O = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const turn = (a, s) => `<g transform="rotate(${a} 32 32)">${s}</g>`, svg = (s, c = '') => `<svg class="ico ${c}" viewBox="0 0 64 64" aria-hidden="true">${s}</svg>`;
+const G = '#e9bd63', D = '#a87527', W = '#fff3cf';
+// ── 장비: 모양은 단계(1~6), 색은 등급(0~3)을 따른다 ──
+const TONE = [['#e3eaee', '#a5b1ba', '#7c8993'], ['#a3d8f6', '#4f93ca', '#2f6699'], ['#dcb4ff', '#8d52d3', '#5c2f94'], ['#ffd27a', '#e8842c', '#a9501a']], GEM = ['#9fb0bb', '#5cc8ff', '#ff5a6a', '#7fe0ff'];
+const trim = (t, r) => (r === 3 ? ['#fff0c0', '#d9a33c'] : t >= 5 || r === 2 ? [G, D] : t >= 3 ? ['#cfd8df', '#8d9aa6'] : ['#a3825a', '#6f5a42']);
+const star = P('M32 13L34 18L39 19L35 22.5L36 28L32 25L28 28L29 22.5L25 19L30 18Z', '#fff3b8');
+function sword(t, r) {
+  const [a, b, c] = TONE[r], [g, h] = trim(t, r), w = [0, -1, 0, 1, 0.5, 2, 2][t], y = t === 1 ? 10 : 2; let s = '';
+  if (t === 6) s += P('M25 12L17 19L23 22L16 31L26 34Z', c) + P('M39 12L47 19L41 22L48 31L38 34Z', c);
+  s += P(`M32 ${y}L${39 + w} ${y + 11}L${37 + w} 42H32Z`, b) + P(`M32 ${y}L${25 - w} ${y + 11}L${27 - w} 42H32Z`, a);
+  if (r === 3) s += star; else if (t === 4) s += L('M32 13L35 18L31 22L35 26L31 31', W, 2); else if (t >= 3) s += P('M31 12H33V38H31Z', c);
+  s += t >= 5 ? P('M12 36L32 43V50L18 47Z', g) + P('M52 36L32 43V50L46 47Z', h) : t >= 3 ? P('M16 40L32 43V49L18 47Z', g) + P('M48 40L32 43V49L46 47Z', h) : P('M20 42H32V47H20Z', g) + P('M32 42H44V47H32Z', h);
+  return turn(42, s + P('M29 48H32V58H29Z', '#7a4a2c') + P('M32 48H35V58H32Z', '#54301c') + P('M32 55L37 59.5L32 64L27 59.5Z', g) + P('M32 41L36 45.5L32 50L28 45.5Z', GEM[r]));
+}
+function bow(t, r) {
+  const [a, b, c] = TONE[r], [g, h] = trim(t, r), k = t >= 5 ? 3 : 0; let s = L('M7 27L32 45L57 27', '#efe4c8', 1.8);
+  s += P(`M32 10L${10 - k} 18L5 29L13 26L32 20Z`, a) + P(`M32 10L${54 + k} 18L59 29L51 26L32 20Z`, b); if (t === 6) s += P('M14 16L9 7L22 13Z', c) + P('M50 16L55 7L42 13Z', c);
+  s += P('M28 12H32V60H28Z', '#8d5a36') + P('M32 12H36V60H32Z', '#5e3820') + P('M26 36H38V41H26Z', h) + P('M32 2L36 11H33.4V44H30.6V11H28Z', W); if (t >= 3) s += P('M27 14H32V21H27Z', g) + P('M32 14H37V21H32Z', h);
+  return turn(42, s + (t >= 4 || r ? P('M32 46L36 50.5L32 55L28 50.5Z', GEM[r]) : ''));
+}
+function staff(t, r) {
+  const [a, b, c] = TONE[r], [g, h] = trim(t, r); let s = P('M29.5 24H32V63H29.5Z', '#9a6a42') + P('M32 24H34.5V63H32Z', '#5e3820');
+  s += t >= 5 ? P('M32 30L17 22L15 7L22 17L32 25Z', g) + P('M32 30L47 22L49 7L42 17L32 25Z', h) : t >= 3 ? P('M32 30L20 22L20 12L25 19L32 25Z', g) + P('M32 30L44 22L44 12L39 19L32 25Z', h) : P('M26 24H32V30H26Z', g) + P('M32 24H38V30H32Z', h);
+  s += P('M32 2L24 13L32 25Z', a) + P('M32 2L40 13L32 25Z', b) + P('M24 13L32 10L40 13L32 25Z', '#ffffff30'); if (t === 6) s += P('M32 34L38 38L32 42L26 38Z', c); if (r === 3) s += P('M32 7L34 12L39 13.5L34 15L32 20L30 15L25 13.5L30 12Z', '#fff3b8');
+  return turn(42, s + P('M28 46H36V50H28Z', h));
+}
+function armor(t, r) {
+  const [a, b, c] = r || t > 1 ? TONE[r] : ['#b07c50', '#825736', '#5e3c24'], [g, h] = trim(t, r); let s = P('M14 14L25 8L32 14V58L20 52L17 34L9 30Z', a) + P('M50 14L39 8L32 14V58L44 52L47 34L55 30Z', b);
+  s += t >= 5 ? P('M15 12L2 15L7 31L20 27Z', g) + P('M49 12L62 15L57 31L44 27Z', h) : P('M14 14L6 20L9 31L19 27Z', a) + P('M14 14L6 20L9 31L19 27Z', '#ffffff40') + P('M50 14L58 20L55 31L45 27Z', c); s += P('M25 8L32 14L39 8L37 16L32 21L27 16Z', h);
+  if (t === 6) for (const y of [27, 34, 41]) for (const x of [21, 28.5, 36]) s += P(`M${x} ${y}h7l-3.5 6z`, '#ffffff38'); else s += P('M20 31L32 36L44 31L43.5 35L32 40L20.5 35Z', '#00000038');
+  if (t === 4) s += L('M26 42L30 45L26 48M38 42L34 45L38 48', W, 1.8); return s + P('M19 45L32 50L45 45L44 50L32 55.5L20 50Z', t >= 3 ? g : '#00000048') + P('M32 22L36 27L32 32L28 27Z', GEM[r]);
+}
+function ring(t, r) {
+  const m = t >= 5 || r === 3 ? ['#ffe39a', G, D] : t >= 2 || r ? ['#eef3f7', '#b4c0ca', '#7c8995'] : ['#e0a070', '#b87345', '#84492a'], [a, b] = TONE[r], w = t >= 5 ? 14 : t >= 3 ? 11 : 9;
+  let s = P('M32 22a19 19 0 1 0 .01 0ZM32 29a12 12 0 1 1-.01 0Z', m[1], 'fill-rule="evenodd"') + P('M32 22a19 19 0 0 0-19 19h7a12 12 0 0 1 12-12Z', m[0]) + P('M51 41a19 19 0 0 1-19 19v-7a12 12 0 0 0 12-12Z', m[2]);
+  if (t >= 4) s += P('M14 24L20 18L24 26L18 30Z', b) + P('M50 24L44 18L40 26L46 30Z', b); return s + P(`M${32 - w} 12L32 4V28Z`, a) + P(`M${32 + w} 12L32 4V28Z`, b) + P(`M${32 - w} 12L32 4L${32 + w} 12L32 15.5Z`, '#ffffff80');
+}
+const KIND = { warrior: sword, ranger: bow, mage: staff };
+export const itemIcon = (it, cls) => svg((it.k === 'weapon' ? KIND[cls] : it.k === 'armor' ? armor : ring)(Math.min(6, Math.max(1, Math.round(it.t))), it.r));
+// ── 기술·특성·보스·공용 ──
+const arrow = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">${P('M-2 0H2V22H-2Z', '#b98a52') + P('M-7 20H7L0 33Z', '#e3eaee') + P('M0 20H7L0 33Z', '#a5b1ba') + P('M-2 0L-6 -5V4L0 9L6 4V-5L2 0Z', '#d9584a')}</g>`;
+const target = O(32, 32, 27, '#8f2f27') + O(32, 32, 22, '#f3e4c0') + O(32, 32, 16, '#c94a3a') + O(32, 32, 9, '#f3e4c0') + O(32, 32, 4, '#8f2f27');
+const rock = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">${P('M4 -4L34 -36L14 6Z', '#ffcf5a') + P('M-8 -6L18 -34L4 0Z', '#ff8a3d') + P('M6 8L38 -20L8 14Z', '#e8552e') + P('M-16 2L-8 -10L6 -10L14 2L8 14L-8 15Z', '#7b5a4c') + P('M-8 -10L6 -10L2 0L-10 4L-16 2Z', '#b58a72')}</g>`;
+const I = {
+  spin: L('M52 24A22 22 0 1 0 52 42', '#8fd4ff', 7) + L('M42 27A12 12 0 1 0 42 38', '#dff4ff', 5) + P('M44 26L60 26L56 11Z', '#8fd4ff'),
+  wave: P('M20 4C62 8 62 56 20 60C42 46 42 18 20 4Z', '#ffd873') + P('M20 4C52 14 52 50 20 60C42 46 42 18 20 4Z', '#fff2bd') + L('M8 20H22M4 32H26M8 44H22', '#e9bd63', 4),
+  judge: P('M32 2L41 13V40H32Z', '#e8a53a') + P('M32 2L23 13V40H32Z', '#ffe9a8') + P('M14 38H50V44H14Z', D) + P('M29 44H35V55H29Z', '#7a4a2c') + L('M10 12L15 19M54 12L49 19M6 30H13M58 30H51', '#ffe08a', 4) + P('M32 54L37 58.5L32 63L27 58.5Z', G),
+  rain: arrow(14, 8) + arrow(32, 24) + arrow(50, 8), pierce: target + turn(-48, arrow(32, 26, 1.1)),
+  storm: P('M8 8H56L50 17H14Z', '#c9e8ea') + P('M14 21H52L45 30H20Z', '#94cdd2') + P('M20 34H45L39 43H25Z', '#5fa5ad') + P('M26 47H39L31 61Z', '#3c7d86'),
+  blast: P('M32 2L39 18L55 9L48 26L62 33L47 39L54 56L38 48L31 62L25 47L9 55L16 39L2 31L17 25L10 9L26 18Z', '#e8552e') + P('M32 14L37 25L47 21L42 30L51 34L41 37L44 47L35 42L31 51L27 41L17 45L22 36L13 31L23 28L19 18L28 24Z', '#ffb03d') + P('M32 25L39 32L32 40L25 32Z', '#fff2bd'),
+  meteor: rock(25, 44, 1), meteors: rock(17, 27, 0.55) + rock(46, 31, 0.5) + rock(28, 52, 0.68),
+  power: P('M12 30L20 20H46L52 30V44L44 56H22L12 46Z', '#dba273') + P('M46 20L52 30V44L44 56H33V20Z', '#b67a4e') + L('M27 21V34M35 21V34M43 22V34', '#8a5531', 3) + P('M12 34H34V43H16Z', '#edbd92') + P('M20 56H46V62H20Z', '#8f2f27') + L('M12 12L17 17M32 5V13M52 12L47 17', '#ffe08a', 4),
+  heart: P('M32 58L6 32L8 14L20 8L32 18Z', '#f0705f') + P('M32 58L58 32L56 14L44 8L32 18Z', '#b93a35') + P('M12 17L20 12L26 17L15 27Z', '#ffb3a4'),
+  target, drop: P('M32 4L14 34L16 48L32 60Z', '#8fd0ff') + P('M32 4L50 34L48 48L32 60Z', '#3f86cf') + P('M22 36L28 30V48L23 44Z', '#e0f3ff'),
+  glass: P('M12 4H52V11H12ZM12 53H52V60H12Z', G) + P('M32 4H52V11H32ZM32 53H52V60H32Z', D) + P('M17 11H47L46 20L35 32L46 44L47 53H17L18 44L29 32L18 20Z', '#d9ecf2') + P('M22 20H42L32 30Z', '#e8a53a') + P('M20 53L32 40L44 53Z', '#e8a53a'),
+  star: P('M32 3L40 23L61 25L45 38L50 59L32 48Z', D) + P('M32 3L24 23L3 25L19 38L14 59L32 48Z', G), skull: P('M10 28L18 8H46L54 28L48 42H16Z', '#efe6d0') + P('M32 8H46L54 28L48 42H32Z', '#c9bc9c') + P('M20 42H44V56H20Z', '#ddd1b3') + P('M17 24L28 27L25 36L17 34Z', '#4b2a5f') + P('M47 24L36 27L39 36L47 34Z', '#4b2a5f') + L('M27 46V55M32 46V55M37 46V55', '#5b4a3a', 2.4),
+  shield: P('M32 4L10 12V34L32 60Z', '#c3ced8') + P('M32 4L54 12V34L32 60Z', '#7f8d9b') + P('M32 15L20 19V32L32 47Z', '#6fa3cf') + P('M32 15L44 19V32L32 47Z', '#40709c'),
+  ice: L('M32 5V59M9 18L55 46M55 18L9 46', '#8fdcff', 5) + L('M24 9L32 16L40 9M24 55L32 48L40 55M9 28L18 24L16 14M55 36L46 40L48 50M55 28L46 24L48 14M9 36L18 40L16 50', '#d8f4ff', 3.5),
+  dragon: P('M8 6L24 18H42L58 6L50 28L44 46L32 60L20 46L14 28Z', '#d9543c') + P('M42 18L58 6L50 28L44 46L32 60V18Z', '#9b2f28') + P('M17 28L28 33L26 38L18 35Z', '#ffd45a') + P('M47 28L36 33L38 38L46 35Z', '#ffd45a') + P('M27 49L30 47V53ZM37 49L34 47V53Z', '#3a1210'),
+  crown: P('M8 50V16L20 29L32 9V50Z', '#ffe08a') + P('M56 50V16L44 29L32 9V50Z', '#d79b34') + P('M8 46H56V56H8Z', '#a87527') + P('M32 45L37 51L32 57L27 51Z', '#d9434f'),
+  portal: O(32, 32, 28, '#4a3a86') + O(32, 32, 21, '#7a5fd0') + O(32, 32, 13, '#b7a2ff') + P('M32 12L36 28L52 32L36 36L32 52L28 36L12 32L28 28Z', '#fff6d8'),
+  dodge: P('M24 14L40 14L38 32L56 42V52H22Z', '#a9764a') + P('M38 32L56 42V52H38Z', '#7f5433') + P('M22 50H57V56H22Z', '#4b2e1c') + P('M24 14H40V20H24Z', '#d9b483') + L('M4 24H17M8 35H18M4 46H16', '#dff0f5', 4),
+  potion: P('M25 4H39V12H25Z', '#a9764a') + P('M27 12H37V24L52 46L46 60H18L12 46L27 24Z', '#dcebef') + P('M20 38H44L49 47L44 57H20L15 47Z', '#e0483c') + P('M32 38H44L49 47L44 57H32Z', '#a92a2a') + P('M21 42L26 40V50L20 48Z', '#ffa796'),
+  coin: O(32, 34, 26, '#9a6a1c') + O(32, 31, 26, '#f0c25a') + O(32, 31, 19, '#d79b34') + P('M20 39V25L26 31L32 22L38 31L44 25V39Z', '#fff0bd'),
+  lock: L('M20 31V21a12 12 0 0 1 24 0v10', '#f3dca4', 6) + P('M13 28H51V57H13Z', G) + P('M32 28H51V57H32Z', '#c08d35') + O(32, 40, 4.5, '#3a2414') + P('M30 40H34V49H30Z', '#3a2414'),
+  unlock: L('M20 31V17a12 12 0 0 1 24 0v3', '#cdb88c', 6) + P('M13 28H51V57H13Z', '#a99a80') + P('M32 28H51V57H32Z', '#7f725c') + O(32, 40, 4.5, '#3a2414') + P('M30 40H34V49H30Z', '#3a2414'),
+  up: P('M32 6L56 34H42V56H32Z', '#4fae4a') + P('M32 6L8 34H22V56H32Z', '#a5ec8d'), sort: P('M10 14H54V21H10ZM10 29H42V36H10ZM10 44H30V51H10Z', '#f3dca4'),
+  bag: P('M20 20C20 4 44 4 44 20H38C38 12 26 12 26 20Z', '#c99a4b') + P('M12 24L18 18H46L52 24V56H12Z', '#a8683c') + P('M32 18H46L52 24V56H32Z', '#804a29') + P('M12 32H52V38L32 44L12 38Z', '#5e331c') + P('M28 36H36V46H28Z', G),
+  anvil: P('M4 16H60V24L44 32V40L52 50V56H12V50L20 40V32L4 24Z', '#aab4bc') + P('M32 16H60V24L44 32V40L52 50V56H32Z', '#76828c'),
+  quest: P('M14 8H46L52 14V56H20L14 50Z', '#ead7a8') + P('M46 8L52 14V56H44V8Z', '#c4a86f') + P('M22 20H40V23H22ZM22 29H40V32H22ZM22 38H34V41H22Z', '#6d5030'),
+  map: P('M6 14L23 8V50L6 56Z', '#ead7a8') + P('M23 8L41 14V56L23 50Z', '#c9ae76') + P('M41 14L58 8V50L41 56Z', '#ead7a8') + L('M14 42L24 32L32 38L40 28', '#a63a2c', 3.5, 'stroke-dasharray="5 6"') + L('M43 17L50 24M50 17L43 24', '#a63a2c', 4),
+  close: L('M14 14L50 50M50 14L14 50', '#f3dca4', 8), pause: P('M16 10H27V54H16ZM37 10H48V54H37Z', '#f3dca4'), next: P('M10 14H54L32 50Z', '#9c3b2c'),
+  corner: L('M3 62V14L14 3H62', '#e2b45c', 5) + L('M12 46V19L19 12H46', '#9a6d2c', 2.5) + P('M14 3L26 14L14 26L3 14Z', '#e2b45c') + P('M14 9L20 14L14 20L9 14Z', '#7c2f2a'),
+};
+Object.assign(I, { sword: sword(2, 0), bow: bow(2, 0), staff: staff(3, 1) });
+export const icon = (n, c = '') => svg(I[n] || '', c);
+export const corners = () => ['', 'r', 'b', 'r b'].map((c) => icon('corner', 'cor ' + c)).join('');
+// 정해진 문구 안의 {이름}을 아이콘으로 바꾼다. 사용자가 넣은 글에는 쓰지 않는다
+export const withIcons = (s) => s.replace(/\{(\w+)\}/g, (_, n) => icon(n));
+export const paintIcons = (root = document) => { for (const e of root.querySelectorAll('[data-ico]')) e.innerHTML = icon(e.dataset.ico); };

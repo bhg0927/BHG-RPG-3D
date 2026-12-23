@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { starStep, starOn } from './star.js';
 import { loadProps } from './props.js';
 import { loadCharacters, makeHuman } from './characters.js';
+import { drawFace } from './portrait.js';
+import { corners, icon, paintIcons } from './icons.js';
 import { buildWorld, collide, heightAt, insideBuilding } from './world.js';
 import { Player } from './player.js';
 import { Enemy, Boss, projectile } from './enemy.js';
@@ -34,7 +36,7 @@ const KEY = 'bhg-rpg-3d-save', NPC = [
   { id: 'keeper', name: '별지기 노아', x: STAR.camp.x - 3, z: STAR.camp.z - 2.4, look: { cloth: 0x4a4490, cloth2: 0xe8c06a, dress: true, hood: 0x3a3478, skin: 0xe8c4a8 } },
   { id: 'smith', name: '대장장이 브란', x: 9.6, z: 48.4, look: { cloth: 0x8a4a2c, cloth2: 0x3f3a3a, pants: 0x3a3330, hair: 0x8c3f1f, skin: 0xe0a780 } },
 ];
-document.body.classList.toggle('t', isTouch);
+document.body.classList.toggle('t', isTouch); paintIcons(); for (const e of document.querySelectorAll('.frame')) e.innerHTML = corners();
 
 const G = {
   mode: 'load', time: 0, enemies: [], shots: [], drops: [], npcs: [], st: { stage: 0, kills: 0, side: {}, chests: [] }, things: [], shakeA: 0, stop: 0, hurtFx: 0, camPos: new THREE.Vector3(),
@@ -87,7 +89,7 @@ const G = {
   page() { if (this.mode !== 'story') return; if (!this.pages.length) { this.enter('play'); lock(); this.storyDone(); return; } const e = $('#story p'), n = e.cloneNode(); n.textContent = this.pages.shift(); e.replaceWith(n); },
   // 직업 선택: 새 게임과 모닥불에서 함께 쓴다
   pickClass(cur, done, fresh) { show('#diffs', !!fresh); if (fresh) this.newDiff = 1; this.clsDone = done; this.pick = cur; this.enter('cls'); this.drawCls(); },
-  drawCls() { const p = this.player; if (p.cls !== this.pick) p.setClass(this.pick); $('#cards').innerHTML = Object.entries(CLASSES).map(([k, c]) => `<button data-c="${k}" class="${k === this.pick ? 'on' : ''}"><b>${c.icon} ${c.name}</b>${c.desc}<small>${c.skills.spin.icon} ${c.skills.spin.name} · ${c.skills.wave.icon} ${c.skills.wave.name}</small></button>`).join(''); $('#diffs').innerHTML = DIFF.map((d, i) => `<button data-d="${i}" class="${i === this.newDiff ? 'on' : ''}">${d.name}<small>${d.text}</small></button>`).join(''); $('#clsOk').textContent = CLASSES[this.pick].name + '로 결정'; },
+  drawCls() { const p = this.player; if (p.cls !== this.pick) p.setClass(this.pick); $('#cards').innerHTML = Object.entries(CLASSES).map(([k, c]) => `<button data-c="${k}" class="${k === this.pick ? 'on' : ''}"><b>${icon(c.icon)} ${c.name}</b>${c.desc}<small>${icon(c.skills.spin.icon)} ${c.skills.spin.name} · ${icon(c.skills.wave.icon)} ${c.skills.wave.name}</small></button>`).join(''); $('#diffs').innerHTML = DIFF.map((d, i) => `<button data-d="${i}" class="${i === this.newDiff ? 'on' : ''}">${d.name}<small>${d.text}</small></button>`).join(''); $('#clsOk').textContent = CLASSES[this.pick].name + '로 결정'; },
   breakSeal(i) { const s = SEALS[i]; if (this.enemies.some((e) => !e.dead && !e.boss && dist2(e.pos, s) < 14)) return toast('주변의 적을 먼저 쓰러뜨려야 합니다'); (this.st.seals ||= []).push(i); sfx('ice'); sfx('boom'); this.shake(0.6); burst(s.x, heightAt(s.x, s.z) + 1.6, s.z, 0x9fe4ff, 50, { speed: 9, size: 0.2 }); ring(s.x, s.z, 9, 0x9fe4ff, 0.8); const n = this.st.seals.length; if (n >= 3 && this.st.stage === 10) this.advance(11); else banner('봉인이 부서졌다', `${n}/3`, 1800); this.save(); },
   lightLamp(i) { const s = LAMPS[i]; if (this.enemies.some((e) => !e.dead && !e.boss && dist2(e.pos, s) < 12)) return toast('주변의 적을 먼저 쓰러뜨려야 합니다'); this.lamp = { i, t: 0, n: 0 }; sfx('cast'); this.shake(0.3); banner('등대가 깜빡인다', '불이 켜질 때까지 금빛 원 안에서 버티세요', 2400); },
   lampTick(dt) {
@@ -169,9 +171,15 @@ const G = {
     if (n.id === 'elder' && REPORT.includes(st.stage)) this.after = () => { if (st.stage === 24) { this.story(STORY.end3, () => { this.gold(4000, p.pos); this.give(roll(p.lv + 3, 3, 'ring')); this.advance(25); }); return; } if (st.stage === 18) { this.story(STORY.end2, () => { this.gold(2000, p.pos); this.give(roll(p.lv + 3, 3, 'armor')); this.advance(19); }); return; } if (st.stage === 12) { this.story(STORY.end, () => { this.gold(1000, p.pos); this.give(roll(p.lv + 3, 2, 'weapon')); this.advance(13); }); return; } if (st.stage === 7) { this.gold(300, p.pos); this.give(roll(p.lv + 2, 2, 'armor')); } this.advance(st.stage + 1); };
     if (q && !this.after) { const x = st.side[q.id]; if (!x) { lines = [...q.start]; this.after = () => { st.side[q.id] = { n: 0 }; banner(q.title, `${q.text} (0/${q.need})`, 2200); sfx('quest'); }; } else if (x.n >= q.need) { lines = [...q.done]; this.after = () => { x.d = 1; this.reward(q); sfx('level'); }; } else if (n.id !== 'smith') lines = [q.mid]; }
     if (n.id === 'smith' && !this.after) this.after = () => this.openBag('bag', true);
-    this.lines = lines; n.actor.play('Interact', { once: true, restart: true }); this.enter('talk'); hud(p, st, p.cds, null); $('#dialog b').textContent = n.name; this.nextLine();
+    this.lines = lines; n.actor.play('Interact', { once: true, restart: true }); this.enter('talk'); hud(p, st, p.cds, null); $('#dialog b').textContent = n.name; drawFace($('#face'), this, n); this.lineAt = -1; this.lineAll = lines.length; this.typing = null; this.nextLine();
   },
-  nextLine() { if (this.mode !== 'talk') return; sfx('ui'); if (this.lines.length) { $('#dialog p').textContent = this.lines.shift(); return; } this.talkTo.actor.play('Idle'); this.enter('play'); lock(); const f = this.after; this.after = null; f?.(); this.save(); },
+  // 대사를 한 글자씩 보여 준다. 나오는 중에 누르면 남은 글을 한 번에 보여 준다
+  typeLine(t) {
+    const [a, b] = $('#dialog p').children, still = matchMedia('(prefers-reduced-motion: reduce)').matches, key = isTouch ? '' : ' (F)', put = (n) => { a.textContent = t.slice(0, n); b.textContent = t.slice(n); }, end = () => { clearInterval(this.typing); this.typing = null; put(t.length); $('#more small').textContent = (this.lines.length ? '계속' : '대화 끝내기') + key; };
+    clearInterval(this.typing); this.typeEnd = end; $('#dots').innerHTML = Array.from({ length: this.lineAll }, (_, i) => `<i class="${i <= this.lineAt ? 'on' : ''}"></i>`).join(''); if (still) { end(); return; }
+    const t0 = performance.now(); put(0); $('#more small').textContent = '한 번에 보기' + key; this.typing = setInterval(() => { const n = Math.floor((performance.now() - t0) / 28); if (n >= t.length || this.mode !== 'talk') end(); else put(n); }, 28);
+  },
+  nextLine() { if (this.mode !== 'talk') return; sfx('ui'); if (this.typing) { this.typeEnd(); return; } if (this.lines.length) { this.lineAt++; this.typeLine(this.lines.shift()); return; } this.talkTo.actor.play('Idle'); this.enter('play'); lock(); const f = this.after; this.after = null; f?.(); this.save(); },
   goal() {
     const s = this.st.stage; if (this.trial.on) return null; if (this.under) return this.dun.next(); if (this.star) { if (s === 21) return NPC.find((n) => n.id === 'keeper'); if (s === 22) { const L = LAMPS.filter((q, i) => !(this.st.lamps || []).includes(i)); return L.sort((a, b) => dist2(a, this.player.pos) - dist2(b, this.player.pos))[0]; } return s === 23 ? STAR.arena : STAR.exit; } if (this.hot || (this.cold && s === 10)) { if (s === 15) return NPC.find((n) => n.id === 'miner'); if (s === 10 || s === 16) { let b = null, d = 1e9; const V = s === 16; (V ? VENTS : SEALS).forEach((q, i) => { const k = dist2(q, this.player.pos); if (!((V ? this.st.vents : this.st.seals) || []).includes(i) && k < d) { d = k; b = q; } }); return b; } return s === 17 ? FIRE.arena : FIRE.cart; }
     if (this.cold) { if (s === 9) return NPC.find((n) => n.id === 'scout'); return s === 11 ? SNOW.arena : SNOW.cart; }

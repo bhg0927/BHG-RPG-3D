@@ -5,6 +5,7 @@ import { pathX } from './world.js';
 import { inDungeon } from './dungeon.js';
 import { firePath, lavaAt } from './fire.js';
 import { inSnow, snowPath } from './snow.js';
+import { icon } from './icons.js';
 export const $ = (s) => document.querySelector(s); export const show = (s, v) => $(s).classList.toggle('hide', !v);
 const over = $('#over'), o2 = over.getContext('2d'), map = $('#map').getContext('2d'), v = new THREE.Vector3(), nums = []; let bt, tt, W, H;
 export function resizeUi() { const r = Math.min(devicePixelRatio, 2); W = innerWidth; H = innerHeight; over.width = W * r; over.height = H * r; o2.setTransform(r, 0, 0, r, 0, 0); }
@@ -13,7 +14,7 @@ export function toast(t) { const e = $('#toast'); e.textContent = t; e.classList
 export const number = (p, y, text, color, big) => { if (nums.length > 60) nums.shift(); nums.push({ x: p.x + (Math.random() - 0.5) * 0.8, y, z: p.z, text, color, big, t: 0 }); };
 export const clearNumbers = () => { nums.length = 0; };
 const last = {}; const set = (k, val, fn) => { if (last[k] !== val) { last[k] = val; fn(val); } };
-export function skillIcons(p) { if (last.cls === p.cls) return; last.cls = p.cls; for (const k of ['spin', 'wave', 'ult']) $(`[data-a=${k}] em`).textContent = p.sk[k].icon; $('[data-a=attack] em').textContent = p.C.icon; }
+export function skillIcons(p) { if (last.cls === p.cls) return; last.cls = p.cls; for (const k of ['spin', 'wave', 'ult']) $(`[data-a=${k}] em`).innerHTML = icon(p.sk[k].icon); $('[data-a=attack] em').innerHTML = icon(p.C.icon); }
 export function hud(p, st, cds, boss, side = '', trial = null) {
   set('ult', p.lv >= PLAYER.ultLevel, (x) => show('[data-a=ult]', x));
   set('side', side, (x) => { $('#side').textContent = x; }); 
@@ -25,7 +26,7 @@ export function hud(p, st, cds, boss, side = '', trial = null) {
   set('boss', !!boss, (x) => show('#boss', x)); if (boss) { set('bn', boss.def.name, (x) => { $('#boss b').textContent = x; }); set('bh', Math.max(0, boss.hp / boss.maxHp), (x) => { $('#boss i').style.transform = `scaleX(${x})`; }); }
 }
 const proj = (cam, x, y, z) => { v.set(x, y, z).project(cam); return v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 ? [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H] : null; };
-function text(t, x, y, size, color, w = 700) { o2.font = `${w} ${size}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; o2.textAlign = 'center'; o2.lineWidth = 4; o2.lineJoin = 'round'; o2.strokeStyle = 'rgba(20,14,24,.85)'; o2.strokeText(t, x, y); o2.fillStyle = color; o2.fillText(t, x, y); }
+function text(t, x, y, size, color, w = 700) { o2.font = `${w} ${size}px AshUI,"Malgun Gothic","Apple SD Gothic Neo",sans-serif`; o2.textAlign = 'center'; o2.lineWidth = 4; o2.lineJoin = 'round'; o2.strokeStyle = 'rgba(20,14,24,.85)'; o2.strokeText(t, x, y); o2.fillStyle = color; o2.fillText(t, x, y); }
 const WARN = ['crouch', 'raise', 'sting', 'erupt', 'fuse', 'strike', 'aim'];
 export function overlay(cam, dt, enemies, npcs, pos, stage) {
   o2.clearRect(0, 0, W, H);
@@ -57,6 +58,6 @@ function paintMap(c, S, ctr, k, lim, p, yaw, enemies, npcs, goal, dun, marks, wp
 export const minimap = (p, yaw, enemies, npcs, goal, dun, marks, wps) => paintMap(map, 300, p, 3.1, 128, p, yaw, enemies, npcs, goal, dun, marks, wps);
 export function bigMap(cv, p, yaw, enemies, npcs, goal, dun, marks, wps) {
   const area = inTrial(p) ? [TRIAL, 60, '시련의 제단'] : inStar(p) ? [{ x: STAR.x, z: STAR.z - 13 }, 164, '별무덤'] : inFire(p) ? [{ x: FIRE.x, z: FIRE.z - 9 }, 164, '잿불 협곡'] : inDungeon(p.x) ? [{ x: 406, z: -58 }, 160, '잊힌 납골당'] : inSnow(p.x) ? [{ x: SNOW.x, z: -9 }, 164, '서리 고개'] : [{ x: 0, z: -9 }, 172, '새벽 들판'];
-  const S = cv.width, c = cv.getContext('2d'), k = S / area[1], [q] = area; paintMap(c, S, q, k, S * 0.47, p, yaw, enemies, npcs, goal, dun, marks, wps); c.setTransform(1, 0, 0, 1, 0, 0); c.font = `700 ${S / 28}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = 'rgba(20,14,24,.9)';
+  const S = cv.width, c = cv.getContext('2d'), k = S / area[1], [q] = area; paintMap(c, S, q, k, S * 0.47, p, yaw, enemies, npcs, goal, dun, marks, wps); c.setTransform(1, 0, 0, 1, 0, 0); c.font = `700 ${S / 28}px AshUI,"Malgun Gothic","Apple SD Gothic Neo",sans-serif`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = 'rgba(20,14,24,.9)';
   for (const w of wps) { const x = (w.x - q.x) * k + S / 2, y = (w.z - q.z) * k + S / 2; if (x < 0 || y < 0 || x > S || y > S) continue; c.strokeText(w.name, x, y - 14); c.fillStyle = '#d7ecff'; c.fillText(w.name, x, y - 14); } return area[2];
 }
