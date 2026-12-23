@@ -24,7 +24,7 @@ import { music } from './music.js';
 import { lavaAt } from './fire.js';
 import { input, clearInput, lock, unlock as unlockPointer, isTouch } from './input.js';
 import { initFx, updateFx, view, burst, pillar, ring, clearFx } from './fx.js';
-import { $, show, hud, overlay, minimap, banner, toast, loot, number, skillIcons, resizeUi, clearNumbers } from './ui.js';
+import { $, show, hud, overlay, minimap, banner, toast, setOpt, loot, number, skillIcons, resizeUi, clearNumbers } from './ui.js';
 import { sfx, unlock as unlockAudio } from './audio.js';
 import { dist2, damp, chase, rand, turnTo } from './util.js';
 
@@ -55,7 +55,7 @@ const G = {
   get boss() { if (this.trial.duel) return this.trial.duel; const x = this.player.pos.x; return this.star ? this.belian : this.hot ? this.ignis : inDungeon(x) ? this.guardian : inSnow(x) ? this.queen : this.morben; },
   // 시련의 제단은 기록을 비교할 수 있게 항상 보통 난이도로 진행한다
   get diff() { return DIFF[this.trial.on ? 1 : this.st.diff ?? 1]; },
-  showDiff() { $('#diff').textContent = '난이도: ' + DIFF[this.st.diff ?? 1].name; },
+  showDiff() { setOpt('#diff', '난이도', DIFF[this.st.diff ?? 1].name); },
   hit() { this.combo = (this.combo || 0) + 1; this.comboT = 2.5; },
   // 빠른 이동: 마을은 전투 중만 아니면 어디서나, 나머지는 모닥불 옆에서만
   found() { return WAYPOINTS.filter((w) => w.id === 'village' || (this.st.wp || []).includes(w.id) || (w.stage && this.st.stage >= w.stage)); },

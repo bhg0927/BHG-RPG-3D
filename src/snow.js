@@ -10,9 +10,9 @@ import { cut, passRoad, passDist } from './pass.js';
 const camp = S.camp, ar = S.arena, LAKE = S.lake, HX = (REGION.far - REGION.near) / 2, D = (x, z, o) => Math.hypot(x - o.x, z - o.z);
 const edge = (x, z) => Math.max(Math.abs(x - S.x) - HX + 1, z - REGION.south + 1, REGION.north + 1 - z);
 const L = (l) => l.map(([x, z]) => [x + S.x, z]);
-const roads = [[...passRoad(GATES.west), ...L([[84, 9], [62, 10], [40, 2], [18, -16], [12, -40], [18, -66], [4, -88], [-6, -112], [4, -136], [0, -166]])],
+export const SNOW_ROADS = [[...passRoad(GATES.west), ...L([[84, 9], [62, 10], [40, 2], [18, -16], [12, -40], [18, -66], [4, -88], [-6, -112], [4, -136], [0, -166]])],
   L([[40, 2], [18, 22], [10, 34], [-20, 42], [-58, 40]]), L([[-46, 41], [-52, 14], [-60, -6]]), L([[18, -66], [40, -74], [58, -76]]), L([[-6, -112], [-30, -118], [-54, -122]]), L([[4, -136], [30, -140], [52, -138]])];
-const road = roadNet(roads), flat = new Grid([{ ...camp, a: 11, b: 22 }, { ...ar, a: 20, b: 30 }, { ...LAKE, a: LAKE.r, b: LAKE.r + 8 }, { ...S.tower, a: 7, b: 14 }, ...SEALS.map((q) => ({ x: q.x, z: q.z, a: 4, b: 10 }))].map((q) => ({ ...q, r: q.b })));
+const road = roadNet(SNOW_ROADS), flat = new Grid([{ ...camp, a: 11, b: 22 }, { ...ar, a: 20, b: 30 }, { ...LAKE, a: LAKE.r, b: LAKE.r + 8 }, { ...S.tower, a: 7, b: 14 }, ...SEALS.map((q) => ({ x: q.x, z: q.z, a: 4, b: 10 }))].map((q) => ({ ...q, r: q.b })));
 export const snowRoad = road;
 const HILLS = [{ x: -78, z: -36, r: 24, h: 8 }, { x: 80, z: -52, r: 24, h: 9 }, { x: -28, z: -78, r: 20, h: 6 }, { x: 50, z: -108, r: 18, h: 5 }, { x: 40, z: 48, r: 18, h: 5 }, { x: -80, z: -150, r: 22, h: 8 }, { x: 50, z: -204, r: 20, h: 6 }].map((q) => ({ ...q, x: q.x + S.x }));
 export function snowHeight(x, z) {

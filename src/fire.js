@@ -10,9 +10,9 @@ import { cut, passRoad, passDist } from './pass.js';
 const camp = F.camp, ar = F.arena, POOL = F.pool, PEAK = F.peak, HX = (REGION.far - REGION.near) / 2, D = (x, z, o) => Math.hypot(x - o.x, z - o.z);
 const edge = (x, z) => Math.max(Math.abs(x - F.x) - HX + 1, z - REGION.south + 1, REGION.north + 1 - z);
 const L = (l) => l.map(([x, z]) => [x + F.x, z]);
-const roads = [[...passRoad(GATES.east), ...L([[-82, 34], [-60, 32], [-40, 24], [-14, 10], [-6, -16], [6, -46], [6, -78], [-4, -98], [-10, -122], [-2, -146], [0, -168]])],
+export const FIRE_ROADS = [[...passRoad(GATES.east), ...L([[-82, 34], [-60, 32], [-40, 24], [-14, 10], [-6, -16], [6, -46], [6, -78], [-4, -98], [-10, -122], [-2, -146], [0, -168]])],
   L([[-14, 10], [16, 16], [36, 14], [52, 13]]), L([[6, -46], [-22, -52], [-52, -56]]), L([[-10, -122], [18, -126], [52, -120]]), L([[-60, 32], [-66, 16], [-76, -8]]), L([[-10, -122], [-30, -138], [-46, -132], [-58, -130]]), L([[16, 16], [34, -14], [56, -34], [72, -56], [72, -84]])];
-const road = roadNet(roads);
+const road = roadNet(FIRE_ROADS);
 export const fireRoad = road;
 // 협곡을 가로지르는 용암 줄기. 길과 만나는 곳은 돌다리로 남긴다
 const RIVERS = [[-22, 0.06, 3.5], [-94, 0.05, 2.2], [-142, 0.055, 4]], riverZ = ([o, k, p], x) => F.z + o + 6 * Math.sin((x - F.x) * k + p);
