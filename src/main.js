@@ -23,7 +23,7 @@ import { inSnow } from './snow.js';
 import { lavaAt } from './fire.js';
 import { input, clearInput, lock, unlock as unlockPointer, isTouch } from './input.js';
 import { initFx, updateFx, view, burst, pillar, ring, clearFx } from './fx.js';
-import { $, show, hud, overlay, minimap, banner, toast, number, skillIcons, resizeUi, clearNumbers } from './ui.js';
+import { $, show, hud, overlay, minimap, banner, toast, loot, number, skillIcons, resizeUi, clearNumbers } from './ui.js';
 import { sfx, unlock as unlockAudio } from './audio.js';
 import { dist2, damp, chase, rand, turnTo } from './util.js';
 
@@ -116,11 +116,11 @@ const G = {
   sideAdd(type, kind) { for (const q of SIDE) { const x = this.st.side[q.id]; if (!x || x.d || x.n >= q.need) continue; if ((type === 'kill' && (q.kill === kind || (q.drop === kind && Math.random() < 0.75))) || (type === 'herb' && q.herb)) { x.n++; toast(`${q.title} (${x.n}/${q.need})`); if (x.n >= q.need) sfx('quest'); } } },
   sideFor(npc) { return SIDE.find((q) => q.npc === npc && !this.st.side[q.id]?.d && (!q.after || this.st.stage >= q.after)); },
   reward(q) { const p = this.player; p.gold += q.gold; this.give(roll(p.lv + 1, q.rarity, q.slot)); p.gain(q.exp); },
-  give(it) { const p = this.player; if (p.bag.length < BAG_SIZE) { p.bag.push(it); this.fresh = true; toast(`${it.n} 획득`); } else this.dropItem(it, p.pos); },
+  give(it) { const p = this.player; if (p.bag.length < BAG_SIZE) { p.bag.push(it); this.fresh = true; loot(it, p); } else this.dropItem(it, p.pos); },
   // 가방에 넣는다. 가득 차면 영웅 이상만, 쓰지 않는 낮은 등급 장비 하나를 팔고 챙긴다
   take(it) {
-    const p = this.player; let t = `${it.n} 획득`; if (p.bag.length >= BAG_SIZE) { const o = it.r < 2 ? null : p.bag.filter((x) => !x.lock && x.r < it.r && score(x) <= score(p.eq[x.k])).sort((a, b) => a.r - b.r || score(a) - score(b))[0]; if (!o) return false; p.bag.splice(p.bag.indexOf(o), 1); p.gold += price(o); t += ` · 가방이 차서 ${o.n} 판매 (+${price(o)} 골드)`; }
-    p.bag.push(it); this.fresh = true; toast(t); sfx('quest'); return true;
+    const p = this.player; let t = ''; if (p.bag.length >= BAG_SIZE) { const o = it.r < 2 ? null : p.bag.filter((x) => !x.lock && x.r < it.r && score(x) <= score(p.eq[x.k])).sort((a, b) => a.r - b.r || score(a) - score(b))[0]; if (!o) return false; p.bag.splice(p.bag.indexOf(o), 1); p.gold += price(o); t = `가방이 차서 ${o.n} 판매 +${price(o)} 골드`; }
+    p.bag.push(it); this.fresh = true; loot(it, p, t); sfx('quest'); return true;
   },
   dropItem(it, at) { at = { x: at.x, z: at.z }; collide(at, 0.6); /* 장애물 속에 떨어지지 않게 */ const c = RARITY[it.r].color, g = new THREE.Group(), y = heightAt(at.x, at.z), a = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), new THREE.MeshBasicMaterial({ color: c })), b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 5, 8, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.35 + it.r * 0.12, depthWrite: false, blending: THREE.AdditiveBlending })); b.position.y = 2; g.add(a, b); g.position.set(at.x, y + 0.6, at.z); this.scene.add(g); this.drops.push({ mesh: g, y: y + 0.6, t: 0, item: it }); },
   openBag(tab = 'bag', shop = false) { if (this.mode !== 'play') return; this.fresh = false; panel.open(tab, shop); this.enter('bag'); sfx('ui'); },
@@ -222,7 +222,7 @@ const G = {
     let near = null; for (const n of this.npcs) { const d = dist2(n, p.pos); n.mark = ''; if (n.id === 'elder') n.mark = REPORT.includes(this.st.stage) ? '!' : ''; else if ((n.id === 'scout' && this.st.stage === 9) || (n.id === 'miner' && this.st.stage === 15) || (n.id === 'keeper' && this.st.stage === 21)) n.mark = '!'; else { const q = this.sideFor(n.id), x = q && this.st.side[q.id]; if (q && !x) n.mark = '!'; else if (x && x.n >= q.need) n.mark = '?'; } if (d < 3 && (!near || d < near.d)) near = { n, d }; n.actor.root.rotation.y = turnTo(n.actor.root.rotation.y, d < 6 ? Math.atan2(p.pos.x - n.x, p.pos.z - n.z) : n.base, 4 * dt); push(p.pos, { x: n.x, z: n.z }, 0.95, 1, 0); }
     let use = null; if (!near) for (const h of this.things) if (dist2(h, p.pos) < h.r && h.ok()) { use = h; break; }
     const hs = this.st.side.herbs, picking = hs && !hs.d && hs.n < 5; for (const h of this.herbs) { h.mesh.visible = !!picking && !h.got; if (h.mesh.visible) { h.mesh.rotation.y = this.time; if (dist2(h, p.pos) < 1.6) { h.got = true; this.sideAdd('herb'); burst(h.x, h.mesh.position.y + 0.8, h.z, 0x8fd8ff, 14, { grav: -1, speed: 2 }); sfx('heal'); this.save(); } } }
-    const label = this.mode === 'play' && (near || use) ? (near ? (near.n.id === 'elder' ? '촌장 에단과' : near.n.name + (near.n.id === 'smith' ? '과' : '와')) + ' 대화' : use.label) + (isTouch ? '' : ' (F)') : ''; if (label !== this.label) { this.label = label; show('#talk', !!label); $('#talk').textContent = label; }
+    const label = this.mode === 'play' && (near || use) ? (near ? (near.n.id === 'elder' ? '촌장 에단과' : near.n.name + (near.n.id === 'smith' ? '과' : '와')) + ' 대화' : use.label) : ''; if (label !== this.label) { this.label = label; show('#talk', !!label); $('#talk').innerHTML = `${isTouch ? icon(near ? 'talk' : 'hand') : '<kbd>F</kbd>'}<span></span>`; $('#talk span').textContent = label; }
     if (this.fresh !== this.freshOn) { this.freshOn = this.fresh; show('#new-item', !!this.fresh); }
     if (input.pressed.has('talk') && this.mode === 'play') { if (near) this.talk(near.n); else if (use) use.on(); }
     input.pressed.clear();
