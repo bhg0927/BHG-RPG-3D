@@ -79,6 +79,36 @@ const I = {
   corner: L('M3 62V14L14 3H62', '#e2b45c', 5) + L('M12 46V19L19 12H46', '#9a6d2c', 2.5) + P('M14 3L26 14L14 26L3 14Z', '#e2b45c') + P('M14 9L20 14L14 20L9 14Z', '#7c2f2a'),
 };
 Object.assign(I, { sword: sword(2, 0), bow: bow(2, 0), staff: staff(3, 1) });
+// ── 등록 스킬 · 룬 · 핵심 특성 ──
+const flame = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">${P('M0 -30L14 -10L20 -16L20 8L10 26H-10L-20 8L-17 -10L-8 -4Z', '#e8552e') + P('M1 -12L10 4L10 16L4 26H-6L-11 14L-9 4L-3 8Z', '#ffb03d') + P('M0 8L5 17L0 26L-5 17Z', '#fff2bd')}</g>`;
+const bolt = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">${P('M6 -28L-14 4H-2L-8 28L14 -6H2Z', '#ffd84a') + P('M6 -28L-14 4H-6L4 -14Z', '#fff3b8')}</g>`;
+const blade = (x, y, a, k = 1) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${P('M0 -26L6 -16V8H0Z', '#a5b1ba') + P('M0 -26L-6 -16V8H0Z', '#e3eaee') + P('M-10 8H10V13H-10Z', G) + P('M-3 13H3V23H-3Z', '#7a4a2c')}</g>`;
+const shaft = (a, k = 1) => `<g transform="translate(32 58) rotate(${a}) scale(${k})">${P('M-2 -42H2V0H-2Z', '#b98a52') + P('M-7 -40H0V-54Z', '#e3eaee') + P('M7 -40H0V-54Z', '#a5b1ba')}</g>`;
+Object.assign(I, {
+  slam: P('M20 4H50V24H20Z', '#aab4bc') + P('M36 4H50V24H36Z', '#76828c') + P('M32 24H38V42H32Z', '#8d5a36') + P('M4 50L18 44L30 50L42 43L60 50L50 60H14Z', '#7b5a4c') + P('M32 44L26 52L34 54L29 61', '#ffcf5a') + L('M8 38L14 42M56 38L50 42', '#ffe08a', 4),
+  dash: L('M4 20H24M2 32H18M4 44H24', '#8fd4ff', 5) + blade(40, 32, 90, 1.05),
+  throw: L('M54 40A24 24 0 1 1 48 14', '#8fd4ff', 5) + P('M42 4L58 12L44 24Z', '#8fd4ff') + blade(31, 34, 45, 0.85),
+  fan: shaft(-40, 0.95) + shaft(40, 0.95) + shaft(-20) + shaft(20) + shaft(0),
+  trap: P('M6 46H58V56H6Z', '#76828c') + P('M6 46L12 22L18 46ZM18 46L25 16L32 46ZM32 46L39 16L46 46ZM46 46L52 22L58 46Z', '#c9d3da') + O(32, 47, 8, '#e8552e') + O(32, 47, 4, '#ffd27a'),
+  home: L('M8 54C8 26 26 44 30 28C33 16 40 14 46 15', '#8ff0b0', 5) + P('M42 4L60 15L43 27Z', '#e3eaee') + P('M60 15L43 27L46 15Z', '#a5b1ba') + O(50, 48, 10, '#c94a3a') + O(50, 48, 5, '#f3e4c0'),
+  ball: `<g transform="rotate(48 32 32)">${flame(32, 32, 1.12)}</g>`, fire: flame(32, 34, 1.08),
+  arc: bolt(20, 32, 1.05) + L('M32 22L44 14L42 26L58 20M30 44L42 40L42 52L58 46', '#ffe98a', 4), volt: bolt(32, 32, 1.12),
+  lance: turn(45, P('M32 0L40 16L36 62H32Z', '#4f93ca') + P('M32 0L24 16L28 62H32Z', '#c8f0ff') + P('M18 26L28 34L27 46ZM46 26L36 34L37 46Z', '#8fdcff')),
+  ray: turn(45, P('M24 0H40V46H24Z', '#6fc6ff') + P('M29 0H35V46H29Z', '#f0fbff')) + P('M4 44L20 40L24 60L10 62Z', '#dcb4ff') + P('M20 40L24 60L14 52Z', '#8d52d3'),
+  multi: turn(-18, arrow(20, 14, 1.15)) + arrow(32, 12, 1.3) + turn(18, arrow(44, 14, 1.15)),
+  chain: L('M28 22L36 14A10 10 0 0 1 50 28L42 36', '#cfd8df', 7) + L('M36 42L28 50A10 10 0 0 1 14 36L22 28', '#8d9aa6', 7) + L('M25 39L39 25', G, 6),
+  boom: O(28, 38, 20, '#4a4055') + O(22, 32, 6, '#8d82a0') + P('M36 14L46 20L42 27L32 21Z', '#76828c') + L('M42 16C46 8 52 8 54 12', '#b98a52', 4) + P('M54 2L57 9L63 10L58 15L59 22L53 18L48 21L50 14L46 9L52 9Z', '#ffcf5a'),
+  wide: O(32, 32, 9, G) + L('M32 14V4M32 50V60M14 32H4M50 32H60', '#8fd4ff', 5) + `<circle cx="32" cy="32" r="19" fill="none" stroke="#8fd4ff" stroke-width="4"/>`,
+  focus: L('M41 41L57 57', '#8d5a36', 9) + O(26, 26, 22, G) + O(26, 26, 16, '#bfe6f5') + P('M26 12L30 22L40 26L30 30L26 40L22 30L12 26L22 22Z', '#fff'),
+  haste: P('M4 10L26 32L4 54L12 32Z', '#a5ec8d') + P('M22 10L44 32L22 54L30 32Z', '#6fcf5e') + P('M40 10L62 32L40 54L48 32Z', '#4fae4a'),
+  exec: turn(35, P('M29 6H35V62H29Z', '#8d5a36') + P('M35 8L56 4C62 18 60 28 54 38L35 28Z', '#c9d3da') + P('M56 4C62 18 60 28 54 38L50 30C53 22 53 14 50 5Z', '#f3f7f9') + P('M29 12H20V24H29Z', '#76828c')),
+  leech: P('M32 4L14 34L16 48L32 60Z', '#ff6a6a') + P('M32 4L50 34L48 48L32 60Z', '#a92a2a') + P('M22 38H42V44H22ZM29 31H35V51H29Z', '#fff'),
+  echo: L('M12 34A20 20 0 0 1 46 17', '#c9a2ff', 6) + P('M42 6L58 16L42 27Z', '#c9a2ff') + L('M52 30A20 20 0 0 1 18 47', '#8d6ad0', 6) + P('M22 37L6 48L22 58Z', '#8d6ad0'),
+  link: L('M12 34A20 20 0 0 1 46 17', '#7cc6ff', 6) + P('M42 6L58 16L42 27Z', '#7cc6ff') + L('M52 30A20 20 0 0 1 18 47', G, 6) + P('M22 37L6 48L22 58Z', G),
+  over: P('M24 3H40V10H24Z', '#8d9aa6') + P('M14 9H50V61H14Z', '#76828c') + P('M19 14H45V56H19Z', '#2c1c14') + P('M19 24H45V56H19Z', '#4fae4a') + bolt(32, 37, 0.62),
+  gem: P('M18 8H46L60 25L32 60L4 25Z', '#8fdcff') + P('M46 8L60 25L32 60L42 25Z', '#4f93ca') + P('M18 8L22 25H4ZM18 8H46L42 25H22Z', '#dff6ff') + P('M22 25H42L32 60Z', '#b6e8fb'),
+  candle: flame(32, 18, 0.55) + P('M22 34H42V56H22Z', '#f3e4c0') + P('M33 34H42V56H33Z', '#c9b083') + P('M22 34H42L38 40L34 36L29 43L26 37Z', '#fff8e4') + P('M12 55H52V61H12Z', D),
+});
 export const icon = (n, c = '') => svg(I[n] || '', c);
 export const corners = () => ['', 'r', 'b', 'r b'].map((c) => icon('corner', 'cor ' + c)).join('');
 // 정해진 문구 안의 {이름}을 아이콘으로 바꾼다. 사용자가 넣은 글에는 쓰지 않는다

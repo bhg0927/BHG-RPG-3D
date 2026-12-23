@@ -1,7 +1,7 @@
 // 저장 백업: 파일 또는 복사용 코드로 내보내고 불러온다
 import { $, show, toast } from './ui.js';
 import { SLOTS, RARITY, STAT, MAX_UP, BAG_SIZE } from './items.js';
-import { CLASSES, STAGES, SIDE, TALENTS, TALENT_MAX, DIFF, DUEL, PLAYER, WAYPOINTS, CHESTS, FORTS, TREASURES, CHAMPS } from './data.js';
+import { SKILLS, CLASSES, STAGES, SIDE, TALENTS, TALENT_MAX, DIFF, DUEL, PLAYER, WAYPOINTS, RUNE_SLOTS, cleanBuild, cleanRunes, cleanMast, CHESTS, FORTS, TREASURES, CHAMPS } from './data.js';
 import { sfx } from './audio.js';
 const HEAD = 'BHG1', num = (v, a, b, d = a) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.min(b, Math.max(a, Number(v))) : d), int = (v, a, b, d) => Math.floor(num(v, a, b, d));
 const sum = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h.toString(36); };
@@ -9,13 +9,13 @@ let uid = 1;
 // 외부에서 온 값은 알려진 항목만, 허용 범위로 다듬어 받는다
 function item(o) {
   if (!o || !Object.hasOwn(SLOTS, o.k) || !RARITY[o.r]) return null; const s = {}; for (const k of Object.keys(STAT)) if (o.s?.[k] > 0) s[k] = num(o.s[k], 0, 400);
-  return { id: uid++, k: o.k, r: int(o.r, 0, RARITY.length - 1), t: int(o.t, 1, 6), u: int(o.u, 0, MAX_UP), s, n: String(o.n || '장비').replace(/[<>&"'`]/g, '').slice(0, 24), ...(o.lock ? { lock: 1 } : {}) };
+  return { id: uid++, k: o.k, r: int(o.r, 0, RARITY.length - 1), t: int(o.t, 1, 6), u: int(o.u, 0, MAX_UP), s, n: String(o.n || '장비').replace(/[<>&"'`]/g, '').slice(0, 24), ...(o.lock ? { lock: 1 } : {}), ...(o.r === 3 && o.k === 'weapon' && Object.hasOwn(SKILLS, o.q) ? { q: o.q } : {}) };
 }
 export function clean(o) {
   if (!o || typeof o !== 'object' || !Object.hasOwn(CLASSES, o.cls || 'warrior') || !(o.lv >= 1)) return null; uid = Date.now() % 1e9;
   const idx = (a, n) => [...new Set((Array.isArray(a) ? a : []).filter((x) => Number.isInteger(x) && x >= 0 && x < n))], side = {}, tal = {}, tips = {};
-  for (const q of SIDE) { const x = o.side?.[q.id]; if (x) side[q.id] = { n: int(x.n, 0, q.need), ...(x.d ? { d: 1 } : {}) }; } for (const k of Object.keys(TALENTS)) tal[k] = int(o.tal?.[k], 0, TALENT_MAX); for (const k of ['dodge', 'skill', 'potion', 'sprint', 'bag', 'talent', 'ult', 'map', 'wolf', 'golem', 'beetle', 'scorpion', 'shade', 'sentinel', 'horse', 'fort', 'dig']) if (o.tips?.[k]) tips[k] = 1;
-  return { v: 2, cls: o.cls || 'warrior', lv: int(o.lv, 1, PLAYER.maxLevel), exp: int(o.exp, 0, 1e5), potions: int(o.potions, 0, PLAYER.maxPotions, PLAYER.potions), gold: int(o.gold, 0, 1e8), bag: (Array.isArray(o.bag) ? o.bag : []).map(item).filter(Boolean).slice(0, BAG_SIZE), eq: Object.fromEntries(Object.keys(SLOTS).map((k) => { const x = item(o.eq?.[k]); return [k, x?.k === k ? x : null]; })), tal, side, tips,
+  for (const q of SIDE) { const x = o.side?.[q.id]; if (x) side[q.id] = { n: int(x.n, 0, q.need), ...(x.d ? { d: 1 } : {}) }; } for (const k of Object.keys(TALENTS)) tal[k] = int(o.tal?.[k], 0, TALENT_MAX); for (const k of ['dodge', 'skill', 'build', 'rune', 'dry', 'potion', 'sprint', 'bag', 'talent', 'ult', 'map', 'wolf', 'golem', 'beetle', 'scorpion', 'shade', 'sentinel', 'horse', 'fort', 'dig']) if (o.tips?.[k]) tips[k] = 1;
+  return { v: 2, cls: o.cls || 'warrior', lv: int(o.lv, 1, PLAYER.maxLevel), exp: int(o.exp, 0, 1e5), potions: int(o.potions, 0, PLAYER.maxPotions, PLAYER.potions), gold: int(o.gold, 0, 1e8), bag: (Array.isArray(o.bag) ? o.bag : []).map(item).filter(Boolean).slice(0, BAG_SIZE), eq: Object.fromEntries(Object.keys(SLOTS).map((k) => { const x = item(o.eq?.[k]); return [k, x?.k === k ? x : null]; })), tal, build: cleanBuild(o.build), runes: cleanRunes(o.runes), mast: cleanMast(o.mast), gift: int(o.gift, 0, RUNE_SLOTS.length), side, tips,
     stage: int(o.stage, 0, STAGES.length - 1), kills: int(o.kills, 0, 1e6), chests: idx(o.chests, CHESTS.length), seals: idx(o.seals, 3), vents: idx(o.vents, 3), lamps: idx(o.lamps, 3), forts: idx(o.forts, FORTS.length), dig: idx(o.dig, TREASURES.length), champs: idx(o.champs, CHAMPS.length), ...(/^[0-9a-f]{153}$/.test(o.fog) ? { fog: o.fog } : {}), wp: WAYPOINTS.map((w) => w.id).filter((id) => Array.isArray(o.wp) && o.wp.includes(id)), best: int(o.best, 0, 999), duel: Object.fromEntries(DUEL.list.filter((b) => o.duel?.[b.id]).map((b) => { const q = o.duel[b.id], r = int(q.r, 0, DUEL.max); return [b.id, { r, t: Array.from({ length: r }, (_, i) => num(q.t?.[i], 0, 9999)) }]; })), ult: o.ult ? 1 : 0, diff: int(o.diff, 0, DIFF.length - 1, 1), ...(o.tut === undefined ? {} : { tut: int(o.tut, 0, 9) }) };
 }
 export function encode(o) { const j = JSON.stringify(o), b = btoa(String.fromCharCode(...new TextEncoder().encode(j))); return `${HEAD}.${sum(b)}.${b}`; }

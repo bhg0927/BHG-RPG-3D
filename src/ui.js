@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ISLES, BRIDGES } from './star.js';
-import { PLACES, SNOW, SEALS, STAGES, PLAYER, TRIAL, inTrial, FIRE, VENTS, inFire, inSnow, inDungeon, CRYPT_AT, STAR, inStar } from './data.js';
+import { SKILLS, PLACES, SNOW, SEALS, STAGES, PLAYER, TRIAL, inTrial, FIRE, VENTS, inFire, inSnow, inDungeon, CRYPT_AT, STAR, inStar } from './data.js';
 import { MAPS } from './terrain.js';
 import { icon, itemIcon } from './icons.js';
 import { RARITY } from './items.js';
@@ -21,12 +21,12 @@ export function loot(it, p, note = '') {
 export const number = (p, y, text, color, big) => { if (nums.length > 60) nums.shift(); nums.push({ x: p.x + (Math.random() - 0.5) * 0.8, y, z: p.z, text, color, big, t: 0 }); };
 export const clearNumbers = () => { nums.length = 0; };
 const last = {}; const set = (k, val, fn) => { if (last[k] !== val) { last[k] = val; fn(val); } };
-export function skillIcons(p) { if (last.cls === p.cls) return; last.cls = p.cls; for (const k of ['spin', 'wave', 'ult']) $(`[data-a=${k}] em`).innerHTML = icon(p.sk[k].icon); $('[data-a=attack] em').innerHTML = icon(p.C.icon); }
+export function skillIcons(p) { const id = [p.cls, p.main, p.sk.spin.id, p.sk.wave.id].join(); if (last.build === id) return; last.build = id; for (const k of ['spin', 'wave', 'ult']) $(`[data-a=${k}] em`).innerHTML = icon(p.sk[k].icon); $('[data-a=attack] em').innerHTML = icon(SKILLS[p.main].icon); for (const [k, n] of [['attack', SKILLS[p.main].name], ['spin', p.sk.spin.name], ['wave', p.sk.wave.name], ['ult', p.sk.ult.name]]) $(`[data-a=${k}]`).setAttribute('aria-label', n); }
 export function hud(p, st, cds, boss, side = '', trial = null) {
   set('ult', p.lv >= PLAYER.ultLevel, (x) => show('[data-a=ult]', x));
   set('side', side, (x) => { $('#side').textContent = x; }); 
   const bar = (s, a, b) => set(s, Math.ceil(a) + '/' + b, (t) => { for (const x of document.querySelectorAll(`#stat ${s} i,#stat ${s} s`)) x.style.transform = `scaleX(${Math.max(0, a / b)})`; const sp = $(s + ' span'); if (sp) sp.textContent = t; });
-  bar('.hp', p.hp, p.maxHp); bar('.mp', p.mp, p.maxMp); set('weak', !p.dead && p.hp < p.maxHp * 0.3, (x) => $('#stat').classList.toggle('weak', x)); set('xp', p.exp / p.need, (x) => { $('.xp i').style.transform = `scaleX(${x})`; }); set('lv', p.lv, (x) => { $('#lv').textContent = x; }); set('pot', p.potions, (x) => { $('#pot').textContent = x; });
+  bar('.hp', p.hp, p.maxHp); bar('.mp', p.mp, p.maxMp); set('dry', !p.runesOn, (x) => { $('.mp').classList.toggle('dry', x); $('[data-a=attack]').classList.toggle('dry', x); }); set('weak', !p.dead && p.hp < p.maxHp * 0.3, (x) => $('#stat').classList.toggle('weak', x)); set('xp', p.exp / p.need, (x) => { $('.xp i').style.transform = `scaleX(${x})`; }); set('lv', p.lv, (x) => { $('#lv').textContent = x; }); set('pot', p.potions, (x) => { $('#pot').textContent = x; });
   const q = STAGES[st.stage]; set('q', trial ? `${trial.title()}|${trial.text()}` : q.title + '|' + q.text + (q.kills ? ` (${Math.min(st.kills, q.kills)}/${q.kills})` : q.level ? ` (현재 ${p.lv})` : q.seals ? ` (${(st.seals || []).length}/3)` : q.lamps ? ` (${(st.lamps || []).length}/3)` : q.vents ? ` (${(st.vents || []).length}/3)` : ''), (x) => { const [a, b] = x.split('|'); $('#quest b').textContent = a; $('#quest span').textContent = b; });
   for (const [k, c] of Object.entries(cds)) set('cd' + k, Math.round((c.left / c.max) * 50) * 2, (x) => { const i = $(`[data-a=${k}] i`); i.style.setProperty('--p', x + '%'); i.parentNode.classList.toggle('wait', x > 0); }), set('cs' + k, c.max > 1.5 && c.left > 0 ? Math.ceil(c.left) : '', (x) => { $(`[data-a=${k}] i`).dataset.s = x; });
   for (const k of ['spin', 'wave', 'ult']) set('low' + k, p.mp < p.sk[k].mp, (x) => $(`[data-a=${k}]`).classList.toggle('low', x));
@@ -40,6 +40,7 @@ export function overlay(cam, dt, enemies, npcs, pos, stage) {
   for (const e of enemies) {
     if (e.boss || e.dead) continue; const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z); if (d > 18) continue; const s = proj(cam, e.pos.x, e.pos.y + (e.def.h || 2.65) * e.def.scale, e.pos.z); if (!s) continue;
     if (e.state === 'windup' || WARN.includes(e.state)) text('!', s[0], s[1] - 22, 28, '#ff5136', 900);
+    [[e.burnT, '#ff8a2b'], [e.chill, '#9fe0ff'], [e.shock, '#ffe97a']].filter((q) => q[0] > 0).forEach((q, i) => { o2.fillStyle = q[1]; o2.beginPath(); o2.arc(s[0] + 36 + i * 9, s[1] + 2.5, 3.5, 0, 7); o2.fill(); });
     if (e.hp < e.maxHp || d < 11) { text(`Lv.${e.lv} ${e.def.name}`, s[0], s[1] - 7, 12, e.lv > stage.lv + 1 ? '#ff9a80' : '#f6f0e2', 600); o2.fillStyle = 'rgba(15,12,20,.8)'; o2.fillRect(s[0] - 29, s[1] - 1, 58, 7); o2.fillStyle = '#cf4438'; o2.fillRect(s[0] - 28, s[1], 56 * Math.max(0, e.hp / e.maxHp), 5); }
   }
   for (const n of npcs) { if (Math.hypot(n.x - pos.x, n.z - pos.z) > 22) continue; const s = proj(cam, n.x, n.y + 2.55, n.z); if (s) { text(n.name, s[0], s[1], 14, '#ffe2a0', 700); if (n.mark) text(n.mark, s[0], s[1] - 20, 30, '#ffcf4a', 900); } }

@@ -1,4 +1,5 @@
 // 장비 생성·강화·가격. 수치 조정은 여기서 한다
+import { skillsOf } from './data.js';
 export const SLOTS = { weapon: { name: '무기' }, armor: { name: '갑옷' }, ring: { name: '반지' } };
 export const RARITY = [{ name: '일반', color: '#d9d4c7', mult: 1 }, { name: '희귀', color: '#62b2ff', mult: 1.35 }, { name: '영웅', color: '#c98bff', mult: 1.8 }, { name: '전설', color: '#ff9a3d', mult: 2.3 }];
 export const STAT = { atk: '공격력', hp: '체력', mp: '마나', crit: '치명타', ls: '흡혈', spd: '이동 속도' };
@@ -9,13 +10,16 @@ const TIER = ['낡은', '강철', '기사단', '룬', '왕가의', '용염'], BA
 export const LEGEND_FX = { weapon: '치명타가 터지면 주변을 태웁니다', armor: '받는 피해가 15% 줄어듭니다', ring: '기술과 궁극기 재사용이 15% 빨라집니다' };
 const MAIN = { weapon: { atk: [3, 6, 9.5, 14, 20, 27] }, armor: { hp: [15, 28, 45, 68, 100, 135] }, ring: { mp: [8, 12, 18, 26, 36, 46], crit: [3, 4, 5, 6, 8, 10] } };
 const AFFIX = { atk: (t) => 1 + t * 1.3, hp: (t) => 6 + t * 7, mp: (t) => 4 + t * 4, crit: () => 3 + Math.random() * 3, ls: () => 1.5 + Math.random() * 1.5, spd: () => 3 + Math.random() * 3 };
+// 전설 무기에 새겨질 스킬은 지금 직업에서 고른다(절반은 지금 주력)
+export const taste = { cls: 'warrior', main: 'combo' };
+const engrave = () => { const L = skillsOf(taste.cls); return Math.random() < 0.5 ? taste.main : L[Math.floor(Math.random() * L.length)]; };
 export const tierOf = (lv) => (lv >= 16 ? 6 : lv >= 12 ? 5 : lv >= 8 ? 4 : lv >= 5 ? 3 : lv >= 3 ? 2 : 1);
 let uid = Date.now() % 1e9;
 export function roll(lv, minR = 0, slot, exact) {
   const x = Math.random(), r = exact ?? Math.max(minR, x < 0.07 ? 2 : x < 0.34 ? 1 : 0), t = tierOf(lv), k = slot || ['weapon', 'armor', 'ring'][Math.floor(Math.random() * 3)], s = {};
   for (const [n, v] of Object.entries(MAIN[k])) s[n] = Math.round(v[t - 1] * RARITY[r].mult * (0.92 + Math.random() * 0.16));
   const pool = Object.keys(AFFIX).filter((n) => !s[n]); for (let i = 0; i < r; i++) { const n = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; s[n] = Math.max(1, Math.round(AFFIX[n](t))); }
-  return { id: ++uid, k, t, r, s, u: 0, n: `${r === 3 ? LEGEND[Math.floor(Math.random() * LEGEND.length)] : r === 2 ? EPIC[Math.floor(Math.random() * EPIC.length)] : TIER[t - 1]} ${BASE[k]}` };
+  return { id: ++uid, k, t, r, s, u: 0, ...(r === 3 && k === 'weapon' ? { q: engrave() } : {}), n: `${r === 3 ? LEGEND[Math.floor(Math.random() * LEGEND.length)] : r === 2 ? EPIC[Math.floor(Math.random() * EPIC.length)] : TIER[t - 1]} ${BASE[k]}` };
 }
 export const starter = () => ({ id: ++uid, k: 'weapon', t: 1, r: 0, s: { atk: 1 }, u: 0, n: '수련용 장검' });
 // 강화는 주 능력치만 단계당 12% 올린다
