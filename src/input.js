@@ -11,7 +11,7 @@ const ptr = new Map(); let moveId = null, ox = 0, oy = 0;
 addEventListener('keydown', (e) => {
   if (!input.enabled) return;
   if (e.code === 'Escape' || e.code === 'KeyP') { input.onPause?.(); return; }
-  if (['KeyI', 'KeyB', 'Tab', 'KeyQ', 'KeyT', 'KeyM'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); /* 같은 입력이 '닫기'로도 처리되지 않게 */ if (!e.repeat) input.onBag?.({ KeyQ: 'quest', KeyT: 'talent', KeyM: 'map' }[e.code] || 'bag'); return; }
+  if (['KeyI', 'KeyB', 'Tab', 'KeyQ', 'KeyT', 'KeyM', 'KeyC'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); /* 같은 입력이 '닫기'로도 처리되지 않게 */ if (!e.repeat) input.onBag?.({ KeyQ: 'quest', KeyT: 'talent', KeyM: 'map', KeyC: 'skill' }[e.code] || 'bag'); return; }
   if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
   input.keys.add(e.code); const a = MAP[e.code]; if (a && !e.repeat) { input.pressed.add(a); input.held.add(a); }
 });

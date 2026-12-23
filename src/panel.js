@@ -1,7 +1,7 @@
 // 가방 · 대장간 · 의뢰 화면
 import { $, show, toast, bigMap } from './ui.js';
 import { SLOTS, RARITY, STAT, pct, stats, score, price, upCost, LEGEND_FX, FUSE, fuse, fuseSet, fuseCount, BAG_SIZE, MAX_UP, POTION_PRICE } from './items.js';
-import { SIDE, STAGES, PLAYER, TALENTS, TALENT_MAX, TRIAL, DUEL } from './data.js';
+import { SIDE, STAGES, PLAYER, TALENTS, TALENT_MAX, SKILLS, skillsOf, TRIAL, DUEL } from './data.js';
 import { input } from './input.js';
 import { sfx } from './audio.js';
 // 무기 이름은 현재 직업의 무기로 바꿔 보여 준다
@@ -18,6 +18,7 @@ export const panel = { fz: null, sure: null, G: null, tab: 'bag', shop: false, s
       if (act === 'fuse') { this.sel = null; this.fz = Number(arg); }
       if (act === 'fuseok') { const r = fuse(p, this.fz); this.fz = null; if (r) { this.sel = r; sfx('level'); toast(`${RARITY[r.r].name} 장비 '${nm(r)}' 완성`); } }
       if (act === 'pick') this.sel = p.bag.find((x) => x.id == arg) || Object.values(p.eq).find((x) => x?.id == arg);
+      if (act === 'main' || act === 'aux1' || act === 'aux2') { if (G.fighting() || G.trial.on) toast('전투 중에는 스킬을 바꿀 수 없습니다'); else if (act === 'main' ? p.setMain(arg) : p.setAux(act === 'aux1' ? 0 : 1, arg)) sfx('quest'); }
       if (act === 'learn' && p.learn(arg)) sfx('quest'); if (act === 'reset') { p.setTalents({}); p.calc(); toast('특성을 초기화했습니다'); }
       if (act === 'equip') p.equip(it); if (act === 'off' && !p.unequip(it.k)) toast('가방이 가득 찼습니다');
       if (act === 'sell' && it.r >= 2 && this.sure !== it.id) { this.sure = it.id; this.draw(); return; }
@@ -33,6 +34,13 @@ export const panel = { fz: null, sure: null, G: null, tab: 'bag', shop: false, s
     const p = this.G.player, st = this.G.st; $('#gold').textContent = `🪙 ${p.gold}`; for (const b of document.querySelectorAll('#bag [data-tab]')) b.classList.toggle('on', b.dataset.tab === this.tab); $('[data-tab=bag]').textContent = this.shop ? '대장간' : '가방'; show('#tabBag', this.tab === 'bag'); show('#tabQuest', this.tab !== 'bag'); $('[data-tab=talent]').textContent = '특성' + (p.points ? ` (${p.points})` : '');
     $('#tabQuest').classList.toggle('mapTab', this.tab === 'map');
     if (this.tab === 'map') { const G = this.G; $('#tabQuest').innerHTML = `<div><h3></h3><canvas id="big" width="560" height="560"></canvas></div><div id="wps"><h3>빠른 이동</h3>${G.waypoints().map((w) => `<button data-do="go:${w.id}" ${w.why ? 'disabled' : ''}>${w.name}${w.why ? `<small>${w.why}</small>` : ''}</button>`).join('')}<p class="note">새벽 마을은 전투 중이 아니면 언제든 갈 수 있고, 다른 곳은 모닥불 옆에서만 출발할 수 있습니다.</p></div>`; $('#tabQuest h3').textContent = bigMap($('#big'), p.pos, input.yaw, G.enemies.filter((e) => e.boss), G.npcs, G.goal(), G.dun, G.marks(), G.found()); return; }
+    if (this.tab === 'skill') {
+      const sec = (x) => `${+x.toFixed(2)}초`, aux = [p.sk.spin.id, p.sk.wave.id], no = this.G.trial.on ? '시련 중에는 바꿀 수 없습니다' : this.G.fighting() ? '전투 중에는 바꿀 수 없습니다' : '', off = no ? 'disabled' : '';
+      $('#tabQuest').innerHTML = `<div class="load">${[['공격', p.main], ['1번', aux[0]], ['2번', aux[1]]].map(([n, id]) => `<p><small>${n}</small><i>${SKILLS[id].icon}</i>${SKILLS[id].name}</p>`).join('')}</div>` + skillsOf(p.cls).map((id) => {
+        const s = SKILLS[id], m = s.main, a = s.aux, b = (d, on, t) => `<button data-do="${d}:${id}" class="${on ? 'on' : ''}" aria-pressed="${on}" ${off}>${t}</button>`;
+        return `<div class="tal sk"><i>${s.icon}</i><p><b>${s.name}</b>${s.text}<small>${m ? `주력: 공격력 ${Math.round(m.mult * 100)}%, ${sec(m.t)}마다` : '직업 기본 공격 · 주력 전용'}${a ? `<br>보조: 공격력 ${Math.round(a.mult * 100)}%${a.hits ? ` × ${a.hits}번` : ''}, 재사용 ${sec(a.cd * (p.cds.ult.max / p.sk.ult.cd))}, 마나 ${a.mp}` : ''}</small></p><span>${b('main', p.main === id, '주력')}${a ? b('aux1', aux[0] === id, '1번') + b('aux2', aux[1] === id, '2번') : ''}</span></div>`;
+      }).join('') + `<p class="note">${no || '주력은 공격 버튼을 누르고 있으면 계속 나갑니다. 마나와 대기 시간이 없는 대신 보조로 쓸 때보다 작습니다.'}</p>`; return;
+    }
     if (this.tab === 'talent') { const u = p.sk.ult, pc = (x) => Math.round(x * 100) + '%'; $('#tabQuest').innerHTML = `<div class="tal"><i>${u.icon}</i><p><b>궁극기 · ${u.name}</b>${p.lv < PLAYER.ultLevel ? `레벨 ${PLAYER.ultLevel}에 해금됩니다` : `3번 칸으로 사용 · 마나 ${u.mp} · 재사용 ${Math.round(p.cds.ult.max)}초`}</p></div>` + Object.entries(TALENTS).map(([k, t]) => `<div class="tal"><i>${t.icon}</i><p><b>${t.name} ${p.tal[k]}/${TALENT_MAX}</b>${t.text} +${pc(p.bonus(k))}${p.tal[k] < TALENT_MAX ? ` → +${pc((p.tal[k] + 1) * t.v)}` : ''}</p><button data-do="learn:${k}" aria-label="${t.name} 올리기" ${p.points && p.tal[k] < TALENT_MAX ? '' : 'disabled'}>＋</button></div>`).join('') + `<p class="note">남은 포인트 ${p.points} · 레벨이 오를 때마다 1점을 얻습니다 <button data-do="reset">초기화 (무료)</button></p>`; return; }
     if (this.tab === 'quest') {
       const q = STAGES[st.stage]; let h = `<div><h3>${q.title}</h3>${q.text}</div>`; for (const s of SIDE) { const x = st.side[s.id]; if (x) h += `<div class="${x.d ? 'fin' : ''}"><h3>${s.title}</h3>${x.d ? '완료' : x.n >= s.need ? '완료됨 · 의뢰인에게 돌아가기' : `${s.text} (${x.n}/${s.need})`}</div>`; }

@@ -24,10 +24,11 @@ export class Enemy {
   // 얼음 갑옷처럼 방향·상태에 따라 달라지는 피해 배율
   guard(from) { return this.W?.guard?.(this, from) ?? 1; }
   die() { this.dead = true; this.set('dead'); this.actor.play('Death_C_Skeletons', { once: true, speed: 1.5 }); if (this.W) { dropMark(this); this.W.death?.(this); } this.g.killed(this); }
-  hurt(dmg, from, heavy) {
-    if (this.dead) return; this.hp -= dmg; this.punch = heavy ? 1 : 0.6; this.actor.hitFlash(); const a = Math.atan2(this.pos.x - from.x, this.pos.z - from.z), k = (heavy ? 8 : 4) / this.def.scale; this.kx = Math.sin(a) * k; this.kz = Math.cos(a) * k;
+  // soft: 주력 스킬처럼 자주 맞는 공격. 준비 중인 공격을 끊지 않고 0.8초에 한 번만 경직을 준다(2 = 경직 없음)
+  hurt(dmg, from, heavy, soft) {
+    if (this.dead) return; this.hp -= dmg; this.punch = heavy ? 1 : soft === 2 ? 0.25 : 0.6; if (!soft || (this.state !== 'windup' && !BUSY.includes(this.state))) this.actor.hitFlash(0xffffff, soft === 2 ? 0.05 : 0.12); /* 붉은 공격 예고를 가리지 않게 */ const a = Math.atan2(this.pos.x - from.x, this.pos.z - from.z), k = (heavy ? 8 : soft === 2 ? 1 : 4) / this.def.scale; this.kx = Math.sin(a) * k; this.kz = Math.cos(a) * k;
     if (this.hp <= 0) { sfx(this.def.blood ? 'squish' : 'bone'); burst(this.pos.x, this.pos.y + 1, this.pos.z, this.def.blood || 0xe8e0cc, 16, { size: 0.13 }); this.die(); return; }
-    if (this.state === 'rise') return; if (this.W && (this.def.poise || this.state === 'leap') && BUSY.includes(this.state)) return this.g.alert(this); if (!this.def.poise || (heavy && this.kind !== 'golem')) { if (this.W) dropMark(this); this.set('hit'); this.actor.play('Hit_A', { once: true, restart: true, speed: 1.6, fade: 0.06 }); } else if (this.state === 'idle' || this.state === 'return') this.set('chase');
+    if (this.state === 'rise') return; if (this.W && (this.def.poise || this.state === 'leap') && BUSY.includes(this.state)) return this.g.alert(this); const now = this.g.time, firm = soft && (soft === 2 || this.state === 'windup' || now - (this.stagT ?? -9) < 0.8); if (!firm && (!this.def.poise || (heavy && this.kind !== 'golem'))) { this.stagT = now; if (this.W) dropMark(this); this.set('hit'); this.actor.play('Hit_A', { once: true, restart: true, speed: 1.6, fade: 0.06 }); } else if (this.state === 'idle' || this.state === 'return') this.set('chase');
     this.g.alert(this);
   }
   walk(yaw, sp, dt) { this.yaw = turnTo(this.yaw, yaw, 7 * dt); this.pos.x += Math.sin(this.yaw) * sp * dt; this.pos.z += Math.cos(this.yaw) * sp * dt; }
@@ -154,7 +155,7 @@ const orbG = new THREE.IcosahedronGeometry(0.34, 1), orbM = new THREE.MeshBasicM
 export function projectile(o) {
   let mesh; if (o.kind === 'arrow' || o.kind === 'bolt') { mesh = new THREE.Group(); const a = makeArrow(); a.rotation.x = Math.PI / 2; if (o.big) a.scale.setScalar(2); mesh.add(a); }
   else if (o.kind === 'orb') mesh = new THREE.Mesh(orbG, o.ice ? iceM : orbM); else if (o.kind === 'fire') { mesh = new THREE.Mesh(orbG, fireM); mesh.scale.setScalar(o.big ? 1.5 : 0.95); }
-  else { mesh = new THREE.Group(); const m = new THREE.Mesh(waveG, waveM); mesh.add(m); }
+  else { mesh = new THREE.Group(); const m = new THREE.Mesh(waveG, waveM); mesh.add(m); mesh.scale.setScalar(o.size / 1.7); }
   mesh.position.set(o.x, o.y, o.z); mesh.rotation.y = o.yaw; return mesh;
 }
 const waveG = new THREE.RingGeometry(1.25, 2, 24, 1, Math.PI * 0.15, Math.PI * 0.7).rotateX(Math.PI / 2).translate(0, 0, -1.2), waveM = new THREE.MeshBasicMaterial({ color: 0x8fdcff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });

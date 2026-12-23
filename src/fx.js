@@ -45,7 +45,8 @@ const kill = (e) => { e.mesh.removeFromParent(); e.mesh.traverse((o) => { o.geom
 export function cancelFx(e) { const i = live.indexOf(e); if (i >= 0) { live.splice(i, 1); kill(e); } }
 export function clearFx() { live.forEach(kill); live.length = 0; }
 export function updateFx(dt) {
-  for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; e.t += dt; if (e.t >= e.life) { live.splice(i, 1); kill(e); e.onEnd?.(); } else e.tick(e.t / e.life); }
+  // onEnd 가 보스를 쓰러뜨리면 목록이 통째로 비워지므로 복사본으로 돈다
+  for (const e of live.slice().reverse()) { const i = live.indexOf(e); if (i < 0) continue; e.t += dt; if (e.t >= e.life) { live.splice(i, 1); kill(e); e.onEnd?.(); } else e.tick(e.t / e.life); }
   for (let i = 0; i < N; i++) { const p = P[i]; if (p.t > 0) { p.t -= dt; p.vy -= p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; tmp.position.set(p.x, p.y, p.z); tmp.scale.setScalar(Math.max(0, p.t / p.life) * p.size); tmp.rotation.set(p.t * 9, p.t * 7, 0); } else tmp.scale.setScalar(0); tmp.updateMatrix(); parts.setMatrixAt(i, tmp.matrix); }
   parts.instanceMatrix.needsUpdate = true;
 }

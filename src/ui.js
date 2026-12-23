@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { VILLAGE, ARENA, POND, CRYPT, SNOW, SEALS, STAGES, PLAYER, TRIAL, inTrial, FIRE, VENTS, inFire } from './data.js';
+import { SKILLS, VILLAGE, ARENA, POND, CRYPT, SNOW, SEALS, STAGES, PLAYER, TRIAL, inTrial, FIRE, VENTS, inFire } from './data.js';
 import { pathX } from './world.js';
 import { inDungeon } from './dungeon.js';
 import { firePath, lavaAt } from './fire.js';
@@ -12,7 +12,7 @@ export function toast(t) { const e = $('#toast'); e.textContent = t; e.classList
 export const number = (p, y, text, color, big) => { if (nums.length > 60) nums.shift(); nums.push({ x: p.x + (Math.random() - 0.5) * 0.8, y, z: p.z, text, color, big, t: 0 }); };
 export const clearNumbers = () => { nums.length = 0; };
 const last = {}; const set = (k, val, fn) => { if (last[k] !== val) { last[k] = val; fn(val); } };
-export function skillIcons(p) { if (last.cls === p.cls) return; last.cls = p.cls; for (const k of ['spin', 'wave', 'ult']) $(`[data-a=${k}] em`).textContent = p.sk[k].icon; $('[data-a=attack] em').textContent = p.C.icon; }
+export function skillIcons(p) { const id = [p.cls, p.main, p.sk.spin.id, p.sk.wave.id].join(); if (last.build === id) return; last.build = id; for (const k of ['spin', 'wave', 'ult']) $(`[data-a=${k}] em`).textContent = p.sk[k].icon; $('[data-a=attack] em').textContent = SKILLS[p.main].icon; for (const [k, n] of [['attack', SKILLS[p.main].name], ['spin', p.sk.spin.name], ['wave', p.sk.wave.name], ['ult', p.sk.ult.name]]) $(`[data-a=${k}]`).setAttribute('aria-label', n); }
 export function hud(p, st, cds, boss, side = '', trial = null) {
   set('ult', p.lv >= PLAYER.ultLevel, (x) => show('[data-a=ult]', x));
   set('side', side, (x) => { $('#side').textContent = x; }); 

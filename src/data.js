@@ -7,15 +7,36 @@ export const DIFF = [{ name: '쉬움', text: '이야기를 편하게', hurt: 0.6
 // 완벽 회피: 구르기 시작 후 window초 안에 공격을 흘리면 slow초 동안 적이 느려진다
 export const PERFECT = { window: 0.26, slow: 1.6, rate: 0.3, mp: 12, crit: 2 };
 export const expNeed = (lv) => 50 + lv * 45;
-// 직업별 능력치 배율과 기술. spin=1번, wave=2번 칸
+// 직업별 능력치 배율과 궁극기. 나머지 기술은 아래 SKILLS
 export const CLASSES = {
   warrior: { name: '검사', weapon: '장검', icon: '⚔️', desc: '튼튼한 근접 전투. 3연속 베기로 적을 몰아붙입니다.', hp: 1, atk: 1, mp: 1, spd: 1,
-    skills: { spin: { name: '회전 베기', icon: '🌀', mp: 14, cd: 6, mult: 0.95, radius: 4.2 }, wave: { name: '검기 방출', icon: '🌙', mp: 18, cd: 8, mult: 2.4, range: 18 }, ult: { name: '심판의 검', icon: '🗡️', mp: 38, cd: 38, mult: 5.6, radius: 6.2 } } },
+    skills: { ult: { name: '심판의 검', icon: '🗡️', mp: 38, cd: 38, mult: 5.6, radius: 6.2 } } },
   ranger: { name: '궁수', weapon: '석궁', icon: '🏹', desc: '빠른 발과 긴 사거리. 거리를 벌리며 싸웁니다.', hp: 0.86, atk: 0.95, mp: 1, spd: 1.07,
-    skills: { spin: { name: '화살비', icon: '🌧️', mp: 16, cd: 8, mult: 0.6, radius: 3.8 }, wave: { name: '관통 사격', icon: '🎯', mp: 18, cd: 7, mult: 2.9, range: 24 }, ult: { name: '폭풍 사격', icon: '🌪️', mp: 38, cd: 38, mult: 0.55, shots: 16 } } },
+    skills: { ult: { name: '폭풍 사격', icon: '🌪️', mp: 38, cd: 38, mult: 0.55, shots: 16 } } },
   mage: { name: '마법사', weapon: '지팡이', icon: '🪄', desc: '약한 몸과 강한 화력. 무리를 한꺼번에 태웁니다.', hp: 0.78, atk: 1.02, mp: 1.6, spd: 1,
-    skills: { spin: { name: '화염 폭발', icon: '💥', mp: 20, cd: 7, mult: 2.1, radius: 4.8 }, wave: { name: '유성 낙하', icon: '☄️', mp: 28, cd: 9, mult: 3.7, radius: 3.8 }, ult: { name: '운석우', icon: '🌠', mp: 55, cd: 40, mult: 1.35, radius: 7 } } },
+    skills: { ult: { name: '운석우', icon: '🌠', mp: 55, cd: 40, mult: 1.35, radius: 7 } } },
 };
+// 스킬: 하나를 주력(공격 버튼)으로, 둘을 보조(1·2번 칸)로 등록한다
+// main = 주력일 때(대기 시간·마나 없음. t=한 번 쓰는 시간, hit=피해가 나가는 시점, move=쓰는 동안 이동 속도 비율), aux = 보조일 때. main 이 없으면 직업 기본 공격, aux 가 없으면 주력 전용
+export const SKILLS = {
+  combo: { cls: 'warrior', name: '연속 베기', icon: '⚔️', text: '적에게 달려들며 세 번 이어 벱니다. 세 번째가 가장 강합니다' },
+  spin: { cls: 'warrior', name: '회전 베기', icon: '🌀', text: '걸어 다니며 주변을 계속 벱니다. 무리에 강하고 한 명에게는 약합니다', main: { t: 0.25, hit: 0.12, mult: 0.45, radius: 3.2, move: 0.72 }, aux: { mp: 14, cd: 6, mult: 0.95, radius: 4.2, hits: 4 } },
+  wave: { cls: 'warrior', name: '검기 방출', icon: '🌙', text: '줄지어 선 적을 꿰뚫는 검기를 날립니다. 떨어져서 싸울 수 있습니다', main: { t: 0.6, hit: 0.22, mult: 1.15, range: 13, size: 1.1, move: 0.45 }, aux: { mp: 18, cd: 8, mult: 2.4, range: 18, size: 1.7 } },
+  shot: { cls: 'ranger', name: '연속 사격', icon: '🏹', text: '빠르게 세 번 쏩니다. 세 번째는 세 갈래로 나갑니다' },
+  rain: { cls: 'ranger', name: '화살비', icon: '🌧️', text: '노린 자리에 화살이 쏟아집니다. 느리거나 뭉친 적에게 강합니다', main: { t: 0.55, hit: 0.15, mult: 1, radius: 2.6, delay: 0.4, move: 0.45 }, aux: { mp: 16, cd: 8, mult: 0.6, radius: 3.8, hits: 6 } },
+  pierce: { cls: 'ranger', name: '관통 사격', icon: '🎯', text: '느리지만 멀리까지 모두 꿰뚫습니다. 적을 한 줄로 몰아 보세요', main: { t: 0.75, hit: 0.24, mult: 1.6, range: 20, size: 0.8, move: 0.45 }, aux: { mp: 18, cd: 7, mult: 2.9, range: 24, size: 1.1 } },
+  ball: { cls: 'mage', name: '화염구', icon: '🔥', text: '맞으면 터져 주변까지 태웁니다. 세 번째가 가장 큽니다' },
+  nova: { cls: 'mage', name: '화염 폭발', icon: '💥', text: '내 주변을 터뜨립니다. 강하지만 약한 몸으로 붙어야 합니다', main: { t: 0.6, hit: 0.18, mult: 1.35, radius: 3.4, move: 0.6 }, aux: { mp: 20, cd: 7, mult: 2.1, radius: 4.8 } },
+  meteor: { cls: 'mage', name: '유성 낙하', icon: '☄️', text: '가장 크고 가장 느립니다. 떨어질 자리를 미리 읽어야 합니다', main: { t: 1, hit: 0.2, mult: 2.5, radius: 2.8, delay: 0.75, move: 0.3, heavy: true }, aux: { mp: 28, cd: 9, mult: 3.7, radius: 3.8 } },
+};
+export const skillsOf = (cls) => Object.keys(SKILLS).filter((k) => SKILLS[k].cls === cls);
+// 저장된 등록 내용을 다듬는다. 없거나 잘못된 칸은 기본 구성(기본 공격 + 기존 기술 둘)으로 채운다
+export function cleanBuild(b) {
+  return Object.fromEntries(Object.keys(CLASSES).map((c) => {
+    const L = skillsOf(c), able = L.filter((k) => SKILLS[k].aux), aux = [...new Set(Array.isArray(b?.[c]?.aux) ? b[c].aux : [])].filter((k) => able.includes(k)).slice(0, 2);
+    for (const k of able) if (aux.length < 2 && !aux.includes(k)) aux.push(k); return [c, { main: L.includes(b?.[c]?.main) ? b[c].main : L[0], aux }];
+  }));
+}
 // 특성: 레벨이 오를 때마다 1점. v = 단계당 증가량
 export const TALENT_MAX = 5;
 export const TALENTS = {
