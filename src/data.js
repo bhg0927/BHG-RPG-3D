@@ -81,6 +81,23 @@ export const VARS = Object.fromEntries(Object.entries({
   ray: [['초점', '쉬지 않고 쏠수록 피해가 올라 3초 뒤 +45%', 2.5, { ramp: [0.45, 0.03] }], ['굴절', '세 갈래로 갈라짐. 피해 15% 감소', 2, { dmg: 0.85 }]],
 }).flatMap(([skill, L]) => L.map(([name, text, mp, o], i) => [`${skill}_${i + 1}`, { skill, name, text: () => text, mp, need: VAR_NEED[i], icon: SKILLS[skill].icon, ...o }])));
 export const runeOf = (id) => (Object.hasOwn(RUNES, id) ? RUNES[id] : Object.hasOwn(VARS, id) ? VARS[id] : null);
+// 핵심 특성: 레벨 KEY_LV 마다 셋 중 하나. 빌드마다 따로 고르고, 전투 중이 아니면 언제든 바꾼다. 실제 동작은 player.js 의 power
+export const KEY_LV = [10, 20], KEY = { solo: 1.25, soloAux: 0.6, link: 1.35, linkT: 4, over: 1.3, overMp: 1.5, glass: 1.2, glassHp: 0.75, hunt: 1.4, huntT: 6, undyingCd: 90 };
+export const KEYS = {
+  solo: { lv: 10, name: '외길', icon: '🎯', text: '주력 피해 25% 증가. 보조와 궁극기 피해 40% 감소' },
+  link: { lv: 10, name: '연계', icon: '🔄', text: '보조 스킬을 쓰면 4초 동안 주력 피해 35% 증가' },
+  over: { lv: 10, name: '과부하', icon: '🔋', text: '룬이 켜져 있으면 주력 피해 30% 증가. 룬이 쓰는 마나 50% 증가' },
+  glass: { lv: 20, name: '유리 대포', icon: '💎', text: '모든 피해 20% 증가. 최대 체력 25% 감소' },
+  undying: { lv: 20, name: '불굴', icon: '🕯️', text: '쓰러질 공격을 버티고 체력 30%를 회복. 90초에 한 번' },
+  hunt: { lv: 20, name: '사냥꾼의 발', icon: '👣', text: '완벽 회피하면 6초 동안 모든 피해 40% 증가. 회피 대기 25% 감소' },
+};
+// 전설 무기의 각인: 그 스킬을 주력으로 쓸 때 동작이 바뀐다
+export const ENGRAVE_COST = 800;
+export const ENGRAVE = {
+  combo: '세 번째 베기에 맞춰 하늘에서 검이 떨어져 주변에 피해 80%', spin: '돌 때마다 주변 적을 끌어당김', wave: '검기가 끝에서 되돌아와 피해의 35%', slam: '내려친 땅이 3초 동안 타오름', dash: '돌진이 끝난 자리에서 폭발해 피해의 30%', throw: '돌아오는 검이 적을 끌고 옴',
+  shot: '세 번째 사격에 적을 쫓는 화살 두 발이 함께 나감', rain: '화살비가 움직이는 적을 따라감. 피해 15% 증가', pierce: '꿰뚫은 적마다 피해 15%씩 증가', fan: '4m 안의 적에게 피해 35% 증가', trap: '터지기 직전 주변 적을 끌어당김', home: '맞힌 화살이 되돌아와 피해의 35%',
+  ball: '맞은 자리에 불씨 셋이 튀어 저마다 피해의 13%', nova: '가장 가까운 적의 자리에서도 터져 피해의 35%', meteor: '떨어진 자리가 3초 동안 타오름', arc: '튈수록 약해지는 대신 20%씩 강해지고, 맞은 적을 감전시킴', lance: '세 번째 창이 두 배로 굵고 강함', ray: '맞은 적이 느려지고, 옆의 적 둘에게 피해의 50%가 번짐',
+};
 export const MULTI = { overlap: 0.25 }, BOOM = { radius: 2.2, max: 3 }; // 폭발은 한 번 공격할 때 최대 max 번
 // 룬을 얻을 확률(정예 몬스터). 보스·상자·결투·시련 5단계마다는 하나씩 확실히 준다
 export const RUNE_DROP = { golem: 0.14, warrior: 0.12, scorpion: 0.1, dragon: 0.4 };
@@ -92,7 +109,7 @@ export const cleanMast = (o) => Object.fromEntries(Object.keys(SKILLS).map((k) =
 // 저장된 등록 내용을 다듬는다. 없거나 잘못된 칸은 기본 구성(기본 공격 + 기존 기술 둘, 룬 없음)으로 채운다. alt = 바꿔 쓰는 두 번째 빌드
 function cleanSet(b, L) {
   const able = L.filter((k) => SKILLS[k].aux), arr = (a) => [...new Set(Array.isArray(a) ? a : [])], aux = arr(b?.aux).filter((k) => able.includes(k)).slice(0, 2), main = L.includes(b?.main) ? b.main : L[0];
-  for (const k of able) if (aux.length < 2 && !aux.includes(k)) aux.push(k); return { main, aux, runes: arr(b?.runes).reduce((a, r) => (runeOf(r) && runeFits(r, main) && !a.some((q) => runeClash(q, r)) ? [...a, r] : a), []).slice(0, RUNE_SLOTS.length) };
+  for (const k of able) if (aux.length < 2 && !aux.includes(k)) aux.push(k); return { main, aux, keys: KEY_LV.map((l) => arr(b?.keys).find((k) => Object.hasOwn(KEYS, k) && KEYS[k].lv === l) || ''), runes: arr(b?.runes).reduce((a, r) => (runeOf(r) && runeFits(r, main) && !a.some((q) => runeClash(q, r)) ? [...a, r] : a), []).slice(0, RUNE_SLOTS.length) };
 }
 export const cleanBuild = (b) => Object.fromEntries(Object.keys(CLASSES).map((c) => { const L = skillsOf(c); return [c, { ...cleanSet(b?.[c], L), n: b?.[c]?.n === 1 ? 1 : 0, alt: cleanSet(b?.[c]?.alt, L) }]; }));
 export const cleanRunes = (o) => Object.fromEntries(Object.keys(RUNES).map((k) => [k, Math.min(RUNE_NEED[2], Math.max(0, Math.floor(Number(o?.[k]) || 0)))]).filter(([, n]) => n));
@@ -109,9 +126,9 @@ export const TALENTS = {
 // 시련의 제단: 마을 북문 밖 제단에서 입장. lvUp = 단계마다 오르는 적 레벨, lvUp2 = 뒤로 갈수록 붙는 추가분
 export const TRIAL = { x: 0, z: 400, r: 17, start: { x: 0, z: 409 }, exit: { x: 0, z: 415.5 }, unlock: 5, lvUp: 0.8, lvUp2: 0.07, exp: 0.15 };
 // 기억의 결투: 쓰러뜨린 보스와 다시 겨룬다. 주인공 레벨(lv)과 단계(1~max)에 맞춰 강해진다
-// 열린 룬 칸 수에 따른 보스 체력 배율. 이야기 보스의 hp 에는 만나는 레벨에 맞춰 이미 곱해 두었다
+// 열린 룬 칸 수에 따른 보스 체력 배율(결투는 핵심 특성마다 5% 더). 이야기 보스의 hp 에는 만나는 레벨에 맞춰 이미 곱해 두었다
 export const RUNE_HP = [1, 1.08, 1.18, 1.3];
-export const DUEL = { max: 10, hp: (lv, r) => 210 * lv ** 1.6 * (1 + 0.22 * (r - 1)) * RUNE_HP[RUNE_SLOTS.filter((l) => lv >= l).length], atk: (lv, r) => (20 + 1.35 * lv) * (1 + 0.12 * (r - 1)), gold: (r) => 150 + 80 * r, legend: (r) => 0.06 + 0.06 * r,
+export const DUEL = { max: 10, hp: (lv, r) => 210 * lv ** 1.6 * (1 + 0.22 * (r - 1)) * RUNE_HP[RUNE_SLOTS.filter((l) => lv >= l).length] * 1.05 ** KEY_LV.filter((l) => lv >= l).length, atk: (lv, r) => (20 + 1.35 * lv) * (1 + 0.12 * (r - 1)), gold: (r) => 150 + 80 * r, legend: (r) => 0.06 + 0.06 * r,
   list: [{ id: 'morben', name: '재의 군주 모르벤', icon: '💀', after: 5 }, { id: 'guardian', name: '파수꾼 그라크', icon: '🛡️', after: 7 }, { id: 'queen', name: '서리 여왕 이스라', icon: '❄️', after: 12, skin: true }, { id: 'ignis', name: '화염룡 이그니스', icon: '🐉', after: 18, skin: 'fire' }] };
 export const inTrial = (p) => p.z > 250;
 export const ALTAR = { x: -5, z: 25 };
@@ -137,14 +154,14 @@ export const ENEMIES = {
 };
 export const BOSS = { name: '재의 군주 모르벤', hp: 3100, atk: 27, exp: 300, speed: 2.7, scale: 2.1 };
 export const GUARDIAN = { name: '납골당 파수꾼 그라크', hp: 5400, atk: 32, exp: 420, speed: 3.1, scale: 2.2 };
-export const QUEEN = { name: '서리 여왕 이스라', hp: 14700, atk: 38, exp: 900, speed: 2.8, scale: 2.25 };
+export const QUEEN = { name: '서리 여왕 이스라', hp: 15300, atk: 38, exp: 900, speed: 2.8, scale: 2.25 };
 export const SNOW = { x: -400, camp: { x: -400, z: 46 }, arena: { x: -400, z: -56, r: 17 }, start: { x: -400, z: 40 }, cart: { x: -392.5, z: 42 } };
 export const SEALS = [{ x: -430, z: 14 }, { x: -368, z: -8 }, { x: -432, z: -30 }];
 export const SNOW_CAMPS = [
   { x: -418, z: 25, lv: 9, mobs: ['wolf', 'wolf', 'rogue'] }, { x: -430, z: 9, lv: 9, mobs: ['spirit', 'minion', 'spirit'] }, { x: -380, z: 2, lv: 10, mobs: ['golem', 'bat', 'rogue'] },
   { x: -368, z: -13, lv: 10, mobs: ['wolf', 'spirit', 'wolf', 'rogue'] }, { x: -432, z: -35, lv: 11, mobs: ['golem', 'mage', 'spirit'] }, { x: -388, z: -30, lv: 11, mobs: ['wolf', 'wolf', 'spirit', 'warrior'] },
 ];
-export const DRAKE = { name: '화염룡 이그니스', hp: 31000, atk: 44, exp: 1600, speed: 3.4, scale: 1.75 };
+export const DRAKE = { name: '화염룡 이그니스', hp: 32500, atk: 44, exp: 1600, speed: 3.4, scale: 1.75 };
 // 잿불 협곡 (z -400 부근에 따로 떨어진 지역)
 export const FIRE = { x: 0, z: -400, camp: { x: 0, z: -354 }, arena: { x: 0, z: -456, r: 17 }, start: { x: 0, z: -360 }, cart: { x: 7.5, z: -358 }, wagon: { x: 8.6, z: 35.4 } };
 export const inFire = (p) => p.z < -250;

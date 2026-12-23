@@ -86,3 +86,5 @@ body:not(.t) .touch,body.t .desk,body.t #skills kbd{display:none}
 @media(max-width:700px) and (orientation:portrait){#tabQuest .runes{grid-template-columns:1fr}}
 .mp.dry i{background:#6d7686}#skills .dry{border-color:#6d7686;filter:saturate(.35)}
 .rh small{display:block;font-weight:400;font-size:13px;color:var(--dim);margin-top:3px}.sk.none i,.sk.none p{opacity:.5}
+#tabQuest .etch{color:#ff9a3d;font-weight:600}
+@media(max-width:430px){#bag [data-tab]{padding-left:6px!important;padding-right:6px!important;font-size:13.5px!important}#gold{font-size:13px!important}#closeBag{padding-left:7px!important;padding-right:7px!important}}
