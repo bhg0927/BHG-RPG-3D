@@ -1,7 +1,12 @@
 // ── 밸런스 수치는 모두 이 파일에서 조정 ──
-// ── 지역 배치 ── 서쪽 서리 고개 · 가운데 들판 · 동쪽 잿불 협곡. 납골당과 시련의 제단은 멀리 떨어진 별도 공간이다
-export const SNOW_AT = { x: -400, z: 0 }, FIRE_AT = { x: 400, z: 0 }, CRYPT_AT = { x: 1000, z: 0 }, TRIAL_AT = { x: 0, z: 1000 };
-export const WEST = -200, EAST = 200, AWAY = 700; // 지역 경계
+// ── 지역 배치 ── 서쪽 서리 고개 · 가운데 들판 · 동쪽 잿불 협곡이 고갯길로 이어진다. 납골당과 시련의 제단은 멀리 떨어진 별도 공간이다
+export const SNOW_AT = { x: -255, z: 0 }, FIRE_AT = { x: 255, z: 0 }, CRYPT_AT = { x: 1000, z: 0 }, TRIAL_AT = { x: 0, z: 1000 };
+export const WEST = -135, EAST = 135, AWAY = 700; // 지역 경계(산줄기 꼭대기)
+// 서리 고개·잿불 협곡의 걸을 수 있는 범위: near~far 는 들판 중심에서 잰 거리
+export const REGION = { near: 160, far: 350, north: -215, south: 65,
+  mesh: (side) => ({ x: side * 260, z: -275 + (116.5 * 410) / 238, w: 250, d: (205 * 410) / 238, nx: 144, nz: 205 }) }; // 들판 지형(410m를 238칸)과 세로 칸을 맞춰 이음새가 벌어지지 않게 한다
+// 관문: stage 단계부터 열린다. open 은 게임이 바꾼다
+export const GATES = { west: { side: -1, z: 16, stage: 8, open: false, color: 0x4f86b8, shut: '눈보라가 고갯길을 막고 있다. 납골당 일을 촌장에게 보고하면 열릴 것 같다' }, east: { side: 1, z: 38, stage: 14, open: false, color: 0xb8432c, shut: '관문 너머에서 뜨거운 바람이 분다. 서리 고개의 일이 끝나면 열릴 것 같다' } };
 export const inTrial = (p) => p.z > AWAY, inDungeon = (x) => x > AWAY, inFire = (p) => p.x > EAST && p.x <= AWAY, inSnow = (x) => x < WEST;
 const put = (o, list) => list.map((q) => ({ ...q, x: q.x + o.x, z: q.z + o.z })), spot = (o, x, z) => ({ x: o.x + x, z: o.z + z });
 export const PLAYER = {
@@ -60,20 +65,22 @@ export const ENEMIES = {
 export const BOSS = { name: '재의 군주 모르벤', hp: 2900, atk: 27, exp: 300, speed: 2.7, scale: 2.1 };
 export const GUARDIAN = { name: '납골당 파수꾼 그라크', hp: 5000, atk: 32, exp: 420, speed: 3.1, scale: 2.2 };
 export const QUEEN = { name: '서리 여왕 이스라', hp: 12500, atk: 38, exp: 900, speed: 2.8, scale: 2.25 };
-export const SNOW = { ...SNOW_AT, camp: spot(SNOW_AT, 0, 46), arena: { ...spot(SNOW_AT, 0, -56), r: 17 }, start: spot(SNOW_AT, 0, 40), cart: spot(SNOW_AT, 7.5, 42) };
-export const SEALS = put(SNOW_AT, [{ x: -30, z: 14 }, { x: 32, z: -8 }, { x: -32, z: -30 }]);
+const SC = spot(SNOW_AT, 64, 24), FC = spot(FIRE_AT, -62, 46);
+export const SNOW = { ...SNOW_AT, camp: SC, arena: { ...spot(SNOW_AT, 0, -185), r: 17 }, start: spot(SC, 0, -6), cart: spot(SC, 7.5, -4), lake: { ...spot(SNOW_AT, -18, 12), r: 21 }, wood: spot(SNOW_AT, -58, -62), tower: spot(SNOW_AT, -68, 42), crystal: spot(SNOW_AT, 54, -136) };
+export const SEALS = put(SNOW_AT, [{ x: -62, z: -10 }, { x: 62, z: -78 }, { x: -60, z: -124 }]);
 export const SNOW_CAMPS = put(SNOW_AT, [
-  { x: -18, z: 25, lv: 9, mobs: ['wolf', 'wolf', 'rogue'] }, { x: -30, z: 9, lv: 9, mobs: ['spirit', 'minion', 'spirit'] }, { x: 20, z: 2, lv: 10, mobs: ['golem', 'bat', 'rogue'] },
-  { x: 32, z: -13, lv: 10, mobs: ['wolf', 'spirit', 'wolf', 'rogue'] }, { x: -32, z: -35, lv: 11, mobs: ['golem', 'mage', 'spirit'] }, { x: 12, z: -30, lv: 11, mobs: ['wolf', 'wolf', 'spirit', 'warrior'] },
+  { x: 34, z: -12, lv: 9, mobs: ['wolf', 'wolf', 'rogue'] }, { x: 78, z: -22, lv: 9, mobs: ['wolf', 'wolf'] }, { x: 16, z: 44, lv: 9, mobs: ['minion', 'rogue', 'minion'] }, { x: -52, z: 34, lv: 9, mobs: ['spirit', 'minion', 'spirit'] }, { x: -60, z: -15, lv: 10, mobs: ['spirit', 'golem', 'spirit'] },
+  { x: 24, z: -48, lv: 10, mobs: ['golem', 'bat', 'rogue'] }, { x: -26, z: -40, lv: 10, mobs: ['wolf', 'wolf', 'wolf'] }, { x: -64, z: -68, lv: 10, mobs: ['wolf', 'spirit', 'wolf'] }, { x: 62, z: -83, lv: 10, mobs: ['wolf', 'spirit', 'wolf', 'rogue'] }, { x: 32, z: -98, lv: 10, mobs: ['warrior', 'rogue', 'minion'] },
+  { x: -22, z: -106, lv: 11, mobs: ['golem', 'spirit'] }, { x: -60, z: -129, lv: 11, mobs: ['golem', 'mage', 'spirit'] }, { x: 54, z: -140, lv: 11, mobs: ['spirit', 'golem', 'spirit'] }, { x: 26, z: -134, lv: 11, mobs: ['wolf', 'wolf', 'spirit', 'warrior'] }, { x: -40, z: -168, lv: 11, mobs: ['warrior', 'mage', 'rogue'] }, { x: 62, z: -184, lv: 12, mobs: ['golem', 'golem'] },
 ]);
 export const DRAKE = { name: '화염룡 이그니스', hp: 24000, atk: 44, exp: 1600, speed: 3.4, scale: 1.75 };
 // 잿불 협곡
-export const FIRE = { ...FIRE_AT, camp: spot(FIRE_AT, 0, 46), arena: { ...spot(FIRE_AT, 0, -56), r: 17 }, start: spot(FIRE_AT, 0, 40), cart: spot(FIRE_AT, 7.5, 42), wagon: { x: 8.6, z: 35.4 } };
-export const VENTS = put(FIRE_AT, [{ x: -31, z: 11 }, { x: 33, z: -4 }, { x: -30, z: -36 }]);
+export const FIRE = { ...FIRE_AT, camp: FC, arena: { ...spot(FIRE_AT, 0, -185), r: 17 }, start: spot(FC, 0, -6), cart: spot(FC, 7.5, -4), wagon: { x: 8.6, z: 35.4 }, pool: { ...spot(FIRE_AT, 48, -56), r: 14 }, peak: { ...spot(FIRE_AT, -62, -130), r: 30, h: 15 }, mine: spot(FIRE_AT, -84, -14), pillars: spot(FIRE_AT, 66, -92) };
+export const VENTS = put(FIRE_AT, [{ x: 55, z: 10 }, { x: -58, z: -58 }, { x: 58, z: -122 }]);
 export const FIRE_CAMPS = put(FIRE_AT, [
-  { x: 17, z: 29, lv: 12, mobs: ['slime', 'beetle', 'minion'] }, { x: -20, z: 26, lv: 12, mobs: ['minion', 'beetle', 'rogue', 'beetle'] }, { x: -31, z: 6, lv: 13, mobs: ['spirit', 'scorpion', 'slime'] },
-  { x: 14, z: 2, lv: 13, mobs: ['scorpion', 'mage', 'warrior'] }, { x: 33, z: -9, lv: 14, mobs: ['spirit', 'beetle', 'spirit'] }, { x: -14, z: -12, lv: 14, mobs: ['scorpion', 'rogue', 'scorpion'] },
-  { x: 26, z: -35, lv: 15, mobs: ['dragon'] }, { x: -30, z: -41, lv: 15, mobs: ['scorpion', 'warrior', 'beetle', 'spirit'] },
+  { x: -30, z: 14, lv: 12, mobs: ['slime', 'beetle', 'minion'] }, { x: -70, z: 6, lv: 12, mobs: ['minion', 'beetle', 'rogue', 'beetle'] }, { x: 6, z: 40, lv: 12, mobs: ['slime', 'slime', 'minion'] }, { x: 20, z: -4, lv: 12, mobs: ['beetle', 'rogue', 'minion'] }, { x: 72, z: 44, lv: 12, mobs: ['slime', 'beetle', 'slime'] }, { x: 56, z: 5, lv: 13, mobs: ['spirit', 'scorpion', 'slime'] },
+  { x: -30, z: -40, lv: 13, mobs: ['scorpion', 'mage', 'warrior'] }, { x: 26, z: -40, lv: 13, mobs: ['scorpion', 'rogue'] }, { x: -59, z: -63, lv: 14, mobs: ['spirit', 'beetle', 'spirit'] }, { x: 80, z: -60, lv: 15, mobs: ['dragon'] }, { x: -24, z: -76, lv: 14, mobs: ['warrior', 'rogue', 'beetle'] },
+  { x: 22, z: -112, lv: 14, mobs: ['scorpion', 'rogue', 'scorpion'] }, { x: 59, z: -127, lv: 15, mobs: ['scorpion', 'warrior', 'beetle', 'spirit'] }, { x: -30, z: -126, lv: 14, mobs: ['spirit', 'slime', 'mage'] }, { x: -34, z: -166, lv: 15, mobs: ['warrior', 'scorpion', 'warrior'] }, { x: 44, z: -172, lv: 15, mobs: ['spirit', 'beetle', 'spirit'] }, { x: -74, z: -186, lv: 16, mobs: ['dragon'] },
 ]);
 // 촌장에게 말을 걸어야 넘어가는 단계
 export const REPORT = [0, 4, 7, 12, 13, 18];
@@ -84,12 +91,14 @@ export const NEST = { x: 86, z: -200 }, FARM = { x: -64, z: 38 }, HILL = { x: 74
 export const WAYPOINTS = [
   { id: 'village', name: '새벽 마을', x: 0, z: 50, at: { x: 0, z: 45 } }, { id: 'bridge', name: '강가 다리', x: -14, z: -46, at: { x: -17, z: -42 }, field: 1 }, { id: 'crypt', name: '납골당 언덕', x: 85, z: -91, at: { x: 86.5, z: -93 }, field: 1 },
   { id: 'forest', name: '숲 어귀', x: -40, z: -92, at: { x: -37, z: -91 }, field: 1 }, { id: 'oldtown', name: '불탄 마을', x: 44, z: -132, at: { x: 47, z: -130 }, field: 1 }, { id: 'ruins', name: '북쪽 폐허 앞', x: 5.5, z: -180, at: { x: 1, z: -178 }, field: 1 },
-  { id: 'snow', name: '서리 야영지', ...SNOW.camp, at: SNOW.start, stage: 9 }, { id: 'fire', name: '협곡 야영지', ...FIRE.camp, at: FIRE.start, stage: 15 },
+  { id: 'snow', name: '서리 야영지', ...SNOW.camp, at: SNOW.start, stage: 9 }, { id: 'ridge', name: '얼음 고갯마루', ...spot(SNOW_AT, 9, -84), at: spot(SNOW_AT, 6, -81), reg: 'snow' }, { id: 'court', name: '얼음 궁정 앞', ...spot(SNOW_AT, 6, -157), at: spot(SNOW_AT, 1, -154), reg: 'snow' },
+  { id: 'fire', name: '협곡 야영지', ...FIRE.camp, at: FIRE.start, stage: 15 }, { id: 'shore', name: '용암 호숫가', ...spot(FIRE_AT, 14, -70), at: spot(FIRE_AT, 10, -67), reg: 'fire' }, { id: 'crater', name: '분화구 앞', ...spot(FIRE_AT, 6, -160), at: spot(FIRE_AT, 1, -157), reg: 'fire' },
 ];
 export const CART = { x: -8, z: 35 };
 export const CRYPT = { x: 80, z: -98 };
 // 상자는 순서로 저장되므로 새 상자는 끝에 덧붙인다. lv = 나오는 장비 수준
-export const CHESTS = [{ x: -78, z: 45, lv: 3 }, { x: 80, z: -2, lv: 4 }, { x: -70, z: -128, lv: 5 }, { x: 67, z: -160.5, lv: 6 }, { x: -74, z: -187, lv: 6 }, { x: 98, z: 74, lv: 4 }, { x: -98, z: -28, lv: 5 }, { x: 98, z: -52, lv: 5 }, { x: 34, z: -224, lv: 7 }];
+export const CHESTS = [{ x: -78, z: 45, lv: 3 }, { x: 80, z: -2, lv: 4 }, { x: -70, z: -128, lv: 5 }, { x: 67, z: -160.5, lv: 6 }, { x: -74, z: -187, lv: 6 }, { x: 98, z: 74, lv: 4 }, { x: -98, z: -28, lv: 5 }, { x: 98, z: -52, lv: 5 }, { x: 34, z: -224, lv: 7 },
+  ...put(SNOW_AT, [{ x: -73, z: 47, lv: 10 }, { x: -78, z: -90, lv: 11 }, { x: 80, z: -150, lv: 12 }, { x: -76, z: -200, lv: 12 }]), ...put(FIRE_AT, [{ x: -62, z: -130, lv: 15 }, { x: 80, z: -92, lv: 14 }, { x: -78, z: -19, lv: 13 }, { x: 80, z: -200, lv: 16 }])];
 export const HERBS = [{ x: -30, z: -4 }, { x: -44, z: -46 }, { x: -92, z: -46 }, { x: 28, z: 10 }, { x: 50, z: -34 }, { x: -6, z: -42 }, { x: 22, z: -24 }, { x: -36, z: 34 }];
 export const CAMPS = [
   // 마을 둘레
@@ -107,7 +116,9 @@ export const START = { x: 0, z: 45 };
 export const VILLAGE = { x: 0, z: 50, r: 21 };
 export const ARENA = { x: 0, z: -205, r: 17 };
 // 이름 있는 장소: 들어서면 이름이 뜨고 지도에 적힌다
-export const PLACES = [{ name: '새벽 마을', ...VILLAGE }, { name: '황금 밀밭', ...FARM, r: 20 }, { name: '바람 언덕', ...HILL, r: 18 }, { name: '거울 호수', ...LAKE, r: 25 }, { name: '속삭이는 숲', ...FOREST, r: 28 }, { name: '납골당 언덕', ...CRYPT, r: 15 }, { name: '불탄 마을', ...OLDTOWN, r: 20 }, { name: '고대 돌무리', ...STONES, r: 15 }, { name: '비룡의 둥지', ...NEST, r: 16 }, { name: '북쪽 폐허', ...ARENA, r: 24 }];
+export const PLACES = [{ name: '새벽 마을', ...VILLAGE }, { name: '황금 밀밭', ...FARM, r: 20 }, { name: '바람 언덕', ...HILL, r: 18 }, { name: '거울 호수', ...LAKE, r: 25 }, { name: '속삭이는 숲', ...FOREST, r: 28 }, { name: '납골당 언덕', ...CRYPT, r: 15 }, { name: '불탄 마을', ...OLDTOWN, r: 20 }, { name: '고대 돌무리', ...STONES, r: 15 }, { name: '비룡의 둥지', ...NEST, r: 16 }, { name: '북쪽 폐허', ...ARENA, r: 24 },
+  { name: '서리 야영지', ...SNOW.camp, r: 13 }, { name: '얼어붙은 호수', ...SNOW.lake, r: 26 }, { name: '눈 덮인 망루', ...SNOW.tower, r: 14 }, { name: '늑대 숲', ...SNOW.wood, r: 24 }, { name: '수정 벌판', ...SNOW.crystal, r: 20 }, { name: '얼음 궁정', ...SNOW.arena, r: 22 },
+  { name: '협곡 야영지', ...FIRE.camp, r: 13 }, { name: '버려진 갱도', ...FIRE.mine, r: 15 }, { name: '용암 호수', ...FIRE.pool, r: 24 }, { name: '재의 봉우리', ...FIRE.peak, r: 24 }, { name: '기둥 바위 숲', ...FIRE.pillars, r: 17 }, { name: '분화구', ...FIRE.arena, r: 22 }];
 export const STAGES = [
   { title: '재의 전조', text: '촌장 에단과 대화하기' },
   { title: '길을 막는 것들', text: '들판의 몬스터 처치', kills: 5 },
@@ -117,14 +128,14 @@ export const STAGES = [
   { title: '왕관의 근원', text: '동쪽 언덕의 납골당으로 들어가기' },
   { title: '왕관의 근원', text: '납골당 파수꾼 그라크 처치' },
   { title: '마지막 보고', text: '촌장 에단에게 보고하기' },
-  { title: '얼어붙은 부름', text: '마을 마차로 서리 고개에 가기' },
+  { title: '얼어붙은 부름', text: '서쪽 관문을 지나 서리 고개로 가기' },
   { title: '얼어붙은 부름', text: '정찰병 세라와 대화하기' },
   { title: '세 개의 봉인', text: '서리 봉인 부수기', seals: 3 },
   { title: '왕관의 주인', text: '얼음 궁정에서 서리 여왕 처치' },
   { title: '새벽의 귀환', text: '촌장 에단에게 돌아가기' },
   { title: '꺼지지 않은 불씨', text: '촌장 에단과 대화하기' },
-  { title: '남쪽의 불길', text: '마을의 붉은 마차로 잿불 협곡에 가기' },
-  { title: '남쪽의 불길', text: '광부 하루와 대화하기' },
+  { title: '동쪽의 불길', text: '동쪽 관문을 지나 잿불 협곡으로 가기' },
+  { title: '동쪽의 불길', text: '광부 하루와 대화하기' },
   { title: '용암 심장', text: '용암 심장 부수기', vents: 3 },
   { title: '최초의 불', text: '분화구에서 화염룡 이그니스 처치' },
   { title: '마지막 귀환', text: '촌장 에단에게 돌아가기' },
@@ -140,14 +151,14 @@ export const TALK = {
     ['납골당은 동쪽 언덕에 있네. 들어가기 전에 대장장이 브란에게 장비를 손보게.'],
     ['납골당 가장 깊은 곳에 파수꾼이 있네. 바닥의 가시를 조심하게.'],
     ['파수꾼까지 멈췄군. 이제야 이 땅의 죽은 자들이 편히 잠들겠어.', '이것은 선대의 유산일세. 자네가 받을 자격이 있네.'],
-    ['왕관에는 서리 문양이 새겨져 있었네. 서쪽 서리 고개… 여왕 이스라의 땅일세.', '문 앞 마차가 자네를 데려다줄 걸세. 그곳에 우리 정찰병 세라가 있네.'],
-    ['서리 고개의 정찰병 세라를 찾아가게. 문 앞에 마차가 있네.'],
+    ['왕관에는 서리 문양이 새겨져 있었네. 서쪽 서리 고개… 여왕 이스라의 땅일세.', '밀밭 너머 서쪽 관문을 열어 두라 일렀네. 고갯길을 지나면 우리 정찰병 세라의 야영지가 보일 걸세.'],
+    ['서리 고개의 정찰병 세라를 찾아가게. 이제 길을 텄으니 문 앞 마차를 타도 되네.'],
     ['서리 봉인 세 개를 부숴야 여왕의 궁정이 열린다더군. 몸조심하게.'],
     ['이제 여왕만 남았네. 이 긴 밤을 끝내 주게.'],
     ['…동쪽 하늘이 밝아 오는군. 자네가 해냈어.', '재의 군주도, 파수꾼도, 여왕도 모두 왕관의 노예였네. 이제 왕관을 녹여 없애세.'],
-    ['왕관을 녹인 불이 꺼지질 않네. 불길이 남쪽 하늘을 가리키고 있어.', '왕관은 잿불 협곡의 화염룡 이그니스가 제 불로 빚은 물건이라네. 그놈이 왕관을 되찾으려 깨어난 걸세.', '문 앞에 붉은 마차를 대 두었네. 협곡에 남은 광부 하루를 찾아가게.'],
-    ['협곡으로 가는 붉은 마차는 문 안쪽 오른편에 있네. 용암은 절대 밟지 말게.'],
-    ['협곡 야영지에서 광부 하루를 찾게.'],
+    ['왕관을 녹인 불이 꺼지질 않네. 불길이 동쪽 하늘을 가리키고 있어.', '왕관은 잿불 협곡의 화염룡 이그니스가 제 불로 빚은 물건이라네. 그놈이 왕관을 되찾으려 깨어난 걸세.', '동쪽 관문을 열어 두라 일렀네. 고갯길 너머 협곡에 남은 광부 하루를 찾아가게.'],
+    ['북문을 나서 동쪽 길을 따라가면 관문이 나오네. 용암은 절대 밟지 말게.'],
+    ['협곡 야영지에서 광부 하루를 찾게. 문 안쪽 붉은 마차를 타면 금방일세.'],
     ['용암 심장 셋이 용에게 힘을 대고 있다더군. 건드리면 수호자들이 깨어날 걸세.'],
     ['이그니스가 하늘로 솟으면 붉은 원에서 벗어나게. 내려앉은 직후가 기회일세.'],
     ['불길이 잦아들었네! 왕관을 빚은 불까지 자네가 꺼뜨렸군.', '이제 정말로 끝일세. 마을 모두가 자네를 기다리고 있네.'],
@@ -173,6 +184,6 @@ export const SIDE = [
 ];
 export const STORY = {
   intro: ['오래전, 새벽 마을의 사람들은 죽은 자를 부리던 왕관을 땅속 깊이 묻었다.', '백 년이 흐른 어느 밤, 북쪽 폐허에 보랏빛 불이 켜지고 뼈들이 일어섰다.', '길을 잃고 쓰러진 당신을 마을 사람들이 거두었다. 그리고 오늘, 당신이 눈을 떴다.'],
-  end: ['왕관은 대장간의 불 속에서 천천히 녹아내렸다. 들판의 뼈들은 비로소 흙으로 돌아갔다.', '서리 고개에는 백 년 만에 봄비가 내렸다. 세라는 천막을 걷고 집으로 돌아왔다.', '사람들은 더 이상 밤을 두려워하지 않았다. 새벽이 오리라는 것을 알았으므로.', '그러나 그날 밤, 왕관을 삼킨 대장간의 불은 꺼지지 않았다.\n불길은 남쪽을 향해 몸을 기울이고 있었다.'],
+  end: ['왕관은 대장간의 불 속에서 천천히 녹아내렸다. 들판의 뼈들은 비로소 흙으로 돌아갔다.', '서리 고개에는 백 년 만에 봄비가 내렸다. 세라는 천막을 걷고 집으로 돌아왔다.', '사람들은 더 이상 밤을 두려워하지 않았다. 새벽이 오리라는 것을 알았으므로.', '그러나 그날 밤, 왕관을 삼킨 대장간의 불은 꺼지지 않았다.\n불길은 동쪽을 향해 몸을 기울이고 있었다.'],
   end2: ['이그니스가 쓰러지자 협곡의 용암은 검은 돌로 굳어 갔다.', '광부들은 갱도를 다시 열었고, 대장간의 불은 평범한 불로 돌아왔다.', '왕관을 빚은 불도, 왕관을 쓴 자도 이제 없다. 남은 것은 새벽뿐이었다.', '잿빛 왕관 — 끝.\n플레이해 주셔서 고맙습니다.\n\n해골 KayKit (Kay Lousberg) · 건물·던전·몬스터 Quaternius · 엔진 Three.js'],
 };

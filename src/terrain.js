@@ -1,6 +1,7 @@
 // 넓은 지형을 다루는 공용 도구: 구역 단위 지형, 보이지 않는 구역 숨기기, 구역별 충돌 목록
 import * as THREE from 'three';
 import { vmat } from './geo.js';
+import { clamp } from './util.js';
 
 // ── 구역 숨기기 ── 화면 밖은 엔진이 알아서 빼므로, 여기서는 안개에 완전히 가려진 구역과 far 보다 먼 구역을 숨긴다
 const cells = [], V = new THREE.Vector3();
@@ -37,4 +38,22 @@ export class Grid {
   // reach: 이 거리 안에 있는 것까지 찾는다. 충돌에서는 움직이는 쪽의 반지름보다 커야 한다
   constructor(items, reach = 4) { this.map = new Map(); for (const o of items) { const r = (o.r ?? Math.hypot(o.hx, o.hz)) + reach; for (let i = Math.floor((o.x - r) / SIZE); i <= Math.floor((o.x + r) / SIZE); i++) for (let j = Math.floor((o.z - r) / SIZE); j <= Math.floor((o.z + r) / SIZE); j++) { const k = i * 65536 + j; if (!this.map.has(k)) this.map.set(k, []); this.map.get(k).push(o); } } }
   near(x, z) { return this.map.get(Math.floor(x / SIZE) * 65536 + Math.floor(z / SIZE)) || NONE; }
+}
+
+// ── 길 ── 꺾은선 목록에서 가장 가까운 길까지의 거리(14m까지만 잰다)
+export function roadNet(lines) {
+  const segs = new Grid(lines.flatMap((l) => l.slice(1).map((b, i) => { const a = l[i], dx = b[0] - a[0], dz = b[1] - a[1], q = Math.hypot(dx, dz); return { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, r: q / 2, ax: a[0], az: a[1], dx, dz, q: q * q }; })), 14);
+  return (x, z) => { let d = 14; for (const s of segs.near(x, z)) { const t = clamp(((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.q, 0, 1); d = Math.min(d, Math.hypot(x - s.ax - s.dx * t, z - s.az - s.dz * t)); } return d; };
+}
+
+// ── 지도 그림 ── 실제 땅 색과 높이로 지역마다 한 번만 그린다
+export const MAPS = [];
+export function drawMap(o, height, paint, liquid, trees, leaf) {
+  const k = 0.8, w = Math.round(o.w * k), d = Math.round(o.d * k), cv = document.createElement('canvas'), c = cv.getContext('2d'), im = c.createImageData(w, d), q = new THREE.Color(); cv.width = w; cv.height = d; let i = 0, up = [];
+  for (let b = 0; b < d; b++) { const row = []; for (let a = 0; a < w; a++) {
+    const x = o.x + (a + 0.5) / k, z = o.z + (b + 0.5) / k, h = (row[a] = height(x, z)), f = liquid(x, z, h); if (f) q.set(f); else { paint(q, x, z); q.multiplyScalar(clamp(1 + (h - (a && b ? up[a - 1] : h)) * -0.3, 0.6, 1.4)); }
+    const v = q.getHex(); im.data[i++] = v >> 16; im.data[i++] = (v >> 8) & 255; im.data[i++] = v & 255; im.data[i++] = 255;
+  } up = row; }
+  c.putImageData(im, 0, 0); c.fillStyle = leaf; for (const t of trees) { c.beginPath(); c.arc((t.x - o.x) * k, (t.z - o.z) * k, 1.3, 0, 7); c.fill(); }
+  MAPS.push({ ...o, img: cv }); return { c, k };
 }

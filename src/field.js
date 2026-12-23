@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, smooth, lerp, clamp } from './util.js';
-import { FIELD as F, VILLAGE, ARENA, CRYPT, LAKE, FARM, HILL, FOREST, OLDTOWN, STONES, CAMPS } from './data.js';
+import { FIELD as F, VILLAGE, ARENA, CRYPT, LAKE, FARM, HILL, FOREST, OLDTOWN, STONES, CAMPS, GATES } from './data.js';
 import { at, box, cyl, tinted, vmat, seeThrough } from './geo.js';
 import { prop, size } from './props.js';
-import { Grid, buildTerrain, addCell } from './terrain.js';
+import { buildTerrain, addCell, roadNet, drawMap } from './terrain.js';
+import { cut, passRoad, passDist } from './pass.js';
 
 const D = (x, z, o) => Math.hypot(x - o.x, z - o.z);
 export const edge = (x, z) => Math.max(Math.abs(x) - F.x + 1, z - F.south + 1, F.north + 1 - z); // 0보다 크면 들판을 두른 산
@@ -19,9 +20,9 @@ export const ROADS = [main,
   [[50, -17], [62, -10], [70, -6]], // 바람 언덕
   [[pathX(4), 4], [-20, 16], [-40, 26], [-50, 34]], [[-50, 30], [-56, 4], [-50, -32], [pathX(-44), -44]], // 밀밭 · 호숫가
   [[pathX(-84), -84], [-38, -98], [-56, -112], [-62, -138], [-70, -168]], // 숲 → 돌무리
+  [[-50, 32], [-58, 20], [-80, 15], ...passRoad(GATES.west)], [[pathX(16), 16], [28, 15], [52, 30], [76, 40], ...passRoad(GATES.east)], // 서쪽·동쪽 관문
 ];
-const segs = new Grid(ROADS.flatMap((l) => l.slice(1).map((b, i) => { const a = l[i], dx = b[0] - a[0], dz = b[1] - a[1], q = Math.hypot(dx, dz); return { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, r: q / 2, ax: a[0], az: a[1], dx, dz, q: q * q }; })), 14);
-export function roadDist(x, z) { let d = 14; for (const s of segs.near(x, z)) { const t = clamp(((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.q, 0, 1); d = Math.min(d, Math.hypot(x - s.ax - s.dx * t, z - s.az - s.dz * t)); } return d; }
+export const roadDist = roadNet(ROADS);
 
 // ── 강과 다리 ── 얕아서 걸어 건널 수 있지만 느려진다
 const LEVEL = -0.35;
@@ -35,21 +36,21 @@ const water = (x, z) => riverDist(x, z) < 5 || D(x, z, LAKE) < LAKE.r;
 export const wet = (p) => water(p.x, p.z) && fieldHeight(p.x, p.z) < LEVEL - 0.15;
 
 // ── 땅 높이 ──
-const HILLS = [{ ...HILL, r: 32, h: 11 }, { x: -92, z: 2, r: 26, h: 8 }, { x: -32, z: -158, r: 22, h: 6 }, { x: 34, z: -112, r: 18, h: 4.5 }, { x: 98, z: -140, r: 24, h: 7 }, { x: -98, z: -140, r: 22, h: 6 }, { x: 44, z: 64, r: 22, h: 5 }];
+const HILLS = [{ ...HILL, r: 32, h: 11 }, { x: -92, z: -18, r: 23, h: 7 }, { x: -32, z: -158, r: 22, h: 6 }, { x: 34, z: -112, r: 18, h: 4.5 }, { x: 98, z: -140, r: 24, h: 7 }, { x: -98, z: -140, r: 22, h: 6 }, { x: 44, z: 64, r: 22, h: 5 }];
 export function groundHeight(x, z) {
   let h = 1.5 * Math.sin(x * 0.055 + 1) * Math.cos(z * 0.05) + 0.7 * Math.sin(x * 0.12 + z * 0.08) + 0.6 + 2.4 * Math.max(0, Math.sin(x * 0.034 + 2) * Math.cos(z * 0.029));
   h *= smooth(21, 34, D(x, z, VILLAGE)) * smooth(20, 31, D(x, z, ARENA)) * smooth(6, 14, D(x, z, CRYPT)) * smooth(18, 30, D(x, z, FARM)) * smooth(17, 28, D(x, z, OLDTOWN)) * smooth(11, 20, D(x, z, STONES));
   h *= lerp(0.25, 1, smooth(3, 13, roadDist(x, z)));
   for (const q of HILLS) { const d = D(x, z, q); if (d < q.r) h += q.h * smooth(q.r, q.r * 0.2, d); }
   const r = riverDist(x, z), p = D(x, z, LAKE); h = h * smooth(6, 17, r) * smooth(LAKE.r + 1, LAKE.r + 9, p) - Math.max(1.05 * smooth(5.2, 3.4, r), 1.4 * smooth(LAKE.r + 0.5, LAKE.r - 4, p));
-  const e = edge(x, z); if (e > -4) h += smooth(-4, 26, e) * 17 * (0.8 + 0.2 * Math.sin(x * 0.2) * Math.cos(z * 0.23));
+  const e = edge(x, z); if (e > -4) h += smooth(-4, 26, e) * 17 * (0.8 + 0.2 * Math.sin(x * 0.2) * Math.cos(z * 0.23)) * cut(x, z);
   return h;
 }
 export const fieldHeight = (x, z) => Math.max(groundHeight(x, z), deck(x, z));
 
 // ── 땅 색 ── 지도 그림에도 같은 색을 쓴다
 const t = new THREE.Color();
-function paint(c, x, z) {
+export function fieldPaint(c, x, z) {
   c.set(0x6f9a45).lerp(t.set(0x8fae4e), 0.5 + 0.5 * Math.sin(x * 0.09) * Math.cos(z * 0.07));
   c.lerp(t.set(0x4f7a3c), (1 - smooth(22, 36, D(x, z, FOREST))) * 0.7);
   c.lerp(t.set(0x5a574f), smooth(-118, -172, z) * 0.85);
@@ -61,14 +62,15 @@ function paint(c, x, z) {
   c.lerp(t.set(0x4a4550), 1 - smooth(15.5, 18, D(x, z, ARENA)));
   c.lerp(t.set(0xc2ac78), Math.max(1 - smooth(5, 7.2, riverDist(x, z)), 1 - smooth(LAKE.r, LAKE.r + 2.8, D(x, z, LAKE))));
   for (const k of CAMPS) c.lerp(t.set(0x85754f), (1 - smooth(2.5, 5, D(x, z, k))) * 0.8);
-  c.lerp(t.set(0x77746c), smooth(9, 20, edge(x, z)));
+  c.lerp(t.set(0x77746c), smooth(9, 20, edge(x, z)) * smooth(2.5, 5, passDist(x, z)));
 }
 
-export function buildField(scene, circles, boxes) {
+// height·paint: 산줄기에서 옆 지역과 섞인 땅 높이와 색
+export function buildField(scene, circles, boxes, height, paint) {
   const R = rng(5), cz = (F.north + F.south) / 2;
-  buildTerrain(scene, { x: 0, z: cz, w: F.x * 2 + 80, d: F.south - F.north + 80, nx: 174, nz: 238 }, groundHeight, (c, x, z) => { paint(c, x, z); c.multiplyScalar(0.93 + R() * 0.12); });
+  buildTerrain(scene, { x: 0, z: cz, w: 270, d: F.south - F.north + 80, nx: 156, nz: 238 }, height, (c, x, z) => { paint(c, x, z); c.multiplyScalar(0.93 + R() * 0.12); });
   // 물: 들판을 벗어나면 산비탈을 타고 내려오는 물줄기로 보인다
-  const W = F.x * 2 + 80, N = 170, pos = [], col = [], foam = new THREE.Color(0xc4e6ee), deep = new THREE.Color(0x3d8fa8); const V = (i, s) => { const x = -W / 2 + (W * i) / N, z = riverZ(x), k = smooth(0, 14, Math.abs(x) - F.x); return [x, Math.max(LEVEL - 0.01, groundHeight(x, z) + 0.6 - k * 0.3), z + s * lerp(5.4, 2.4, k)]; };
+  const W = 268, N = 152, pos = [], col = [], foam = new THREE.Color(0xc4e6ee), deep = new THREE.Color(0x3d8fa8); const V = (i, s) => { const x = -W / 2 + (W * i) / N, z = riverZ(x), k = smooth(0, 14, Math.abs(x) - F.x); return [x, Math.max(LEVEL - 0.01, groundHeight(x, z) + 0.6 - k * 0.3), z + s * lerp(5.4, 2.4, k)]; };
   for (let i = 0; i < N; i++) { const a = V(i, -1), b = V(i, 1), c = V(i + 1, -1), d = V(i + 1, 1); if (D((a[0] + c[0]) / 2, (a[2] + b[2]) / 2, LAKE) > LAKE.r - 1.5) { pos.push(...a, ...b, ...c, ...b, ...d, ...c); t.copy(deep).lerp(foam, smooth(0, 14, Math.abs(a[0]) - F.x) * (i % 2 ? 0.85 : 0.6)); for (let k = 0; k < 6; k++) col.push(t.r, t.g, t.b); } }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); rg.computeVertexNormals(); const rm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.82 });
   const wm = new THREE.MeshStandardMaterial({ color: 0x3d8fa8, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.82 }), lake = new THREE.Mesh(new THREE.CircleGeometry(LAKE.r + 0.6, 48).rotateX(-Math.PI / 2), wm);
@@ -107,15 +109,8 @@ export function buildField(scene, circles, boxes) {
     p.push(cyl(2.2, 2.5, 0.5, 9, 0x65636d, x, 0.1, z), cyl(1.4, 1.6, 0.5, 9, 0x7d7a86, x, 0.5, z)); circles.push({ x, z, r: 2.3 }); put(p); }
 }
 
-// ── 지도 그림 ── 실제 땅 색과 높이로 한 번만 그린다
-export const MAP = { x: -F.x - 15, z: F.north - 12, w: F.x * 2 + 30, d: F.south - F.north + 24, img: null };
-export function drawFieldMap(trees) {
-  const k = 0.8, w = Math.round(MAP.w * k), d = Math.round(MAP.d * k), cv = document.createElement('canvas'), c = cv.getContext('2d'), im = c.createImageData(w, d), q = new THREE.Color(); cv.width = w; cv.height = d; let i = 0;
-  for (let b = 0; b < d; b++) for (let a = 0; a < w; a++) {
-    const x = MAP.x + (a + 0.5) / k, z = MAP.z + (b + 0.5) / k, h = groundHeight(x, z); if (h < LEVEL && water(x, z)) q.set(0x4d96ad); else { paint(q, x, z); q.multiplyScalar(clamp(1 + (h - groundHeight(x + 2, z + 2)) * 0.22, 0.6, 1.4)); }
-    const v = q.getHex(); im.data[i++] = v >> 16; im.data[i++] = (v >> 8) & 255; im.data[i++] = v & 255; im.data[i++] = 255;
-  }
-  c.putImageData(im, 0, 0); c.fillStyle = 'rgba(38,66,34,.55)'; for (const o of trees) { c.beginPath(); c.arc((o.x - MAP.x) * k, (o.z - MAP.z) * k, 1.3, 0, 7); c.fill(); }
-  c.fillStyle = '#8a6742'; for (const b of BRIDGES) { c.save(); c.translate((b.x - MAP.x) * k, (b.z - MAP.z) * k); c.rotate(-b.ry); c.fillRect(-WIDE * k, -SPAN * k, WIDE * 2 * k, SPAN * 2 * k); c.restore(); }
-  MAP.img = cv;
+// ── 지도 그림 ──
+export function drawFieldMap(trees, height, paint) {
+  const o = { x: -135, z: F.north - 12, w: 270, d: F.south - F.north + 24, name: '새벽 들판' }, { c, k } = drawMap(o, height, paint, (x, z, h) => (h < LEVEL && water(x, z) ? 0x4d96ad : 0), trees, 'rgba(38,66,34,.55)');
+  c.fillStyle = '#8a6742'; for (const b of BRIDGES) { c.save(); c.translate((b.x - o.x) * k, (b.z - o.z) * k); c.rotate(-b.ry); c.fillRect(-WIDE * k, -SPAN * k, WIDE * 2 * k, SPAN * 2 * k); c.restore(); }
 }
