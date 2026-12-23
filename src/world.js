@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, smooth, lerp, clamp } from './util.js';
-import { VILLAGE, ARENA, POND, CAMPS, CRYPT, CHESTS, CART, SNOW, NEST, ALTAR, TRIAL, inTrial, FIRE, WAYPOINTS, inFire } from './data.js';
+import { VILLAGE, ARENA, POND, CAMPS, CRYPT, CHESTS, CART, SNOW, NEST, ALTAR, TRIAL, inTrial, FIRE, WAYPOINTS, inFire, STAR, inStar } from './data.js';
 import { wind, camDist, std, tinted, at, box, cyl, vmat, seeThrough, flame } from './geo.js';
 import { inSnow, snowHeight, buildSnow } from './snow.js';
 import { fireHeight, buildFire } from './fire.js';
+import { starClamp, buildStar, starGate } from './star.js';
 import { prop, raw, size, cart } from './props.js';
 import { inDungeon, dungeonCollide, dungeonWall } from './dungeon.js';
 
@@ -12,7 +13,7 @@ export const pathX = (z) => 11 * Math.sin(z * 0.07) * Math.sin(Math.PI * clamp((
 const edge = (x, z) => Math.max(Math.abs(x) - 54, z - 72, -z - 90);
 
 export function heightAt(x, z) {
-  if (z < -250) return fireHeight(x, z); if (z > 250 || inDungeon(x)) return 0; if (inSnow(x)) return snowHeight(x, z);
+  if (z < -700) return 0; if (z < -250) return fireHeight(x, z); if (z > 250 || inDungeon(x)) return 0; if (inSnow(x)) return snowHeight(x, z);
   let h = 1.5 * Math.sin(x * 0.055 + 1) * Math.cos(z * 0.05) + 0.7 * Math.sin(x * 0.12 + z * 0.08) + 0.6;
   h *= smooth(21, 34, Math.hypot(x - VILLAGE.x, z - VILLAGE.z));
   h *= smooth(20, 31, Math.hypot(x - ARENA.x, z - ARENA.z));
@@ -43,10 +44,10 @@ export function collide(p, r) {
       p.x = b.x + lx * b.c + lz * b.s; p.z = b.z - lx * b.s + lz * b.c;
     }
   }
-  if (inFire(p)) { p.x = clamp(p.x, FIRE.x - 49, FIRE.x + 49); p.z = clamp(p.z, FIRE.z - 78, FIRE.z + 62); } else if (inSnow(p.x)) { p.x = clamp(p.x, SNOW.x - 49, SNOW.x + 49); p.z = clamp(p.z, -78, 62); } else { p.x = clamp(p.x, -55, 55); p.z = clamp(p.z, -91, 73); }
+  if (inStar(p)) starClamp(p, r); else if (inFire(p)) { p.x = clamp(p.x, FIRE.x - 49, FIRE.x + 49); p.z = clamp(p.z, FIRE.z - 78, FIRE.z + 62); } else if (inSnow(p.x)) { p.x = clamp(p.x, SNOW.x - 49, SNOW.x + 49); p.z = clamp(p.z, -78, 62); } else { p.x = clamp(p.x, -55, 55); p.z = clamp(p.z, -91, 73); }
 }
 export function insideBuilding(x, y, z) {
-  if (z > 250) return false; if (inDungeon(x)) return y < 3 && dungeonWall(x, z);
+  if (z > 250 || z < -700) return false; if (inDungeon(x)) return y < 3 && dungeonWall(x, z);
   for (const b of boxes) {
     if (y > b.h) continue;
     const dx = x - b.x, dz = z - b.z;
@@ -204,7 +205,7 @@ function flora(scene, mobile) {
     tufts.push({ x, z, ry: R() * 6, s: 0.7 + R() * 0.8, c: new THREE.Color(z < -45 ? 0x77705c : 0x86ad4a).multiplyScalar(0.85 + R() * 0.35) });
     if (z > -30 && R() < 0.09) flowers.push({ x: x + 0.3, z, s: 0.8 + R() * 0.5, c: new THREE.Color([0xf4e27a, 0xf3f0e8, 0xd77ba0, 0x8c9be0][Math.floor(R() * 4)]) });
   }
-  for (const l of [pines, oaks, dead, rocks, tufts, flowers, circles]) for (let i = l.length - 1; i >= 0; i--) if ([ALTAR, ...WAYPOINTS.filter((w) => w.field).flatMap((w) => [w, { x: w.at.x, z: w.at.z + 7, r: 8 }])].some((q) => Math.hypot(l[i].x - q.x, l[i].z - q.z) < (q.r || 4))) l.splice(i, 1); // 제단·이정표 자리와 도착 시점의 카메라 자리 비우기
+  for (const l of [pines, oaks, dead, rocks, tufts, flowers, circles]) for (let i = l.length - 1; i >= 0; i--) if ([ALTAR, STAR.gate, ...WAYPOINTS.filter((w) => w.field).flatMap((w) => [w, { x: w.at.x, z: w.at.z + 7, r: 8 }])].some((q) => Math.hypot(l[i].x - q.x, l[i].z - q.z) < (q.r || 4))) l.splice(i, 1); // 제단·이정표 자리와 도착 시점의 카메라 자리 비우기
   const bark = 0x70502f;
   const trunkP = mergeGeometries([cyl(0.2, 0.34, 2, 6, bark, 0, 1, 0)]), trunkO = mergeGeometries([cyl(0.22, 0.38, 2.6, 6, bark, 0, 1.3, 0), cyl(0.09, 0.15, 1.3, 5, bark, 0.45, 2.3, 0, 0, 0, -0.8)]);
   const pine = mergeGeometries([[1.9, 2.3, 2.3], [1.5, 2.1, 3.6], [1.05, 1.9, 4.8]].map(([r, h, y], i) => at(new THREE.ConeGeometry(r, h, 7).toNonIndexed(), 0, y, 0, 0, i, 0)));
@@ -225,7 +226,8 @@ export function buildWorld(root, mobile) {
   sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -26; sc.right = sc.top = 26; sc.near = 1; sc.far = 95; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
   root.add(hemi, sun, sun.target); const sunP = new THREE.Vector3(22, 42, 18), sunX = new THREE.Vector3(0, 1, 0).cross(sunP).normalize(), sunY = sunP.clone().cross(sunX).normalize();
   ground(scene); village(scene, anim); forge(scene); arena(scene, anim); crypt(scene); nest(scene); const grass = flora(scene, mobile); altar(scene, anim); beacons(scene, anim);
-  const snow = buildSnow(root, circles, boxes, instances), gorge = buildFire(root, circles, boxes, instances), icy = new THREE.Color(0xcfdfec), storm = new THREE.Color(0x7f93b5);
+  const snow = buildSnow(root, circles, boxes, instances), gorge = buildFire(root, circles, boxes, instances), sky = buildStar(root, circles, instances), gate = starGate(STAR.gate.x, STAR.gate.z, -0.5), icy = new THREE.Color(0xcfdfec), storm = new THREE.Color(0x7f93b5);
+  gate.group.visible = false; gate.group.position.y = heightAt(STAR.gate.x, STAR.gate.z); scene.add(gate.group); anim.push(gate.tick);
   // 모닥불
   const logs = []; for (let i = 0; i < 5; i++) logs.push(cyl(0.12, 0.14, 1.3, 6, 0x5b3d27, 0, 0.2, 50, 1.35, i * 1.26, 0)); for (let i = 0; i < 9; i++) logs.push(at(tinted(new THREE.DodecahedronGeometry(0.24, 0), 0x86817a), Math.cos(i * 0.7) * 0.95, 0.1, 50 + Math.sin(i * 0.7) * 0.95));
   const fire = new THREE.Mesh(mergeGeometries(logs), vmat()); fire.castShadow = true; scene.add(fire); circles.push({ x: 0, z: 50, r: 0.9 }); flame(scene, anim, 0, 0.1, 50, 1.1, 0xff8a2b, 22);
@@ -234,10 +236,11 @@ export function buildWorld(root, mobile) {
   const cloudM = new THREE.MeshBasicMaterial({ color: 0xf4f7f6, fog: false, transparent: true, opacity: 0.85 }), clouds = instances(scene, new THREE.IcosahedronGeometry(1, 1), cloudM, cl, false);
   const day = new THREE.Color(0xc9dbe0), dusk = new THREE.Color(0x4b4259), dark = new THREE.Color(0x120f1b), sunD = new THREE.Color(0xffe3b8), sunN = new THREE.Color(0xb7a0e8); let gloom = 0;
   return {
-    sun, detail(k) { sun.castShadow = k < 2; for (const m of grass) m.visible = k < 1; }, // 0 전부, 1 풀 끔, 2 풀·그림자 끔
+    sun, gate: gate.group, detail(k) { sun.castShadow = k < 2; for (const m of grass) m.visible = k < 1; }, // 0 전부, 1 풀 끔, 2 풀·그림자 끔
     update(t, dt, pos, cd) {
-      wind.value = t; camDist.value = cd; const under = inDungeon(pos.x); const cold = inSnow(pos.x), trial = inTrial(pos), hot = inFire(pos); gorge.group.visible = hot; scene.visible = !under && !cold && !trial && !hot; snow.group.visible = cold;
+      wind.value = t; camDist.value = cd; const under = inDungeon(pos.x); const cold = inSnow(pos.x), trial = inTrial(pos), hot = inFire(pos), star = inStar(pos); gorge.group.visible = hot; sky.group.visible = star; scene.visible = !under && !cold && !trial && !hot && !star; snow.group.visible = cold;
       /* 그림자 한 칸 단위로 옮겨 걸을 때 그림자 가장자리가 떨리지 않게 한다 */ const px = 52 / sun.shadow.mapSize.x, P = sun.target.position.set(pos.x, 0, pos.z), a = P.dot(sunX), b = P.dot(sunY); P.addScaledVector(sunX, Math.round(a / px) * px - a).addScaledVector(sunY, Math.round(b / px) * px - b); sun.position.copy(P).add(sunP);
+      if (star) { sky.update(t, dt, pos); root.fog.color.set(0x16122e); root.background.copy(root.fog.color); root.fog.near = 40; root.fog.far = 130; sun.color.set(0xcfc4ff); sun.intensity = 2.5; hemi.intensity = 2.1; return; }
       if (hot) { const w = smooth(FIRE.z - 20, FIRE.z - 48, pos.z); gorge.update(t, dt, pos); root.fog.color.set(0x6b3a34).lerp(dark, w * 0.45); root.background.copy(root.fog.color); root.fog.near = lerp(28, 22, w); root.fog.far = lerp(95, 78, w); sun.color.set(0xffc09a); sun.intensity = 2.6; hemi.intensity = 2; return; }
       if (trial) { root.fog.color.set(0x1d1838); root.background.copy(root.fog.color); root.fog.near = 34; root.fog.far = 95; sun.color.set(0xc9c0ff); sun.intensity = 2.3; hemi.intensity = 1.9; return; }
       if (under) { root.fog.color.copy(dark); root.background.copy(dark); root.fog.near = 20; root.fog.far = 52; sun.color.set(0x9aa0e0); sun.intensity = 1.7; hemi.intensity = 1.9; return; }

@@ -1,6 +1,6 @@
 # 잿빛 왕관 (BHG-RPG-3D)
 
-브라우저에서 실행되는 싱글플레이 3D 액션 RPG입니다. 검사·궁수·마법사 중 하나로 새벽 마을, 들판, 지하 납골당, 서리 고개, 잿불 협곡을 탐험합니다.
+브라우저에서 실행되는 싱글플레이 3D 액션 RPG입니다. 검사·궁수·마법사 중 하나로 새벽 마을, 들판, 지하 납골당, 서리 고개, 잿불 협곡, 밤하늘의 별무덤을 탐험합니다.
 
 ## 실행
 `index.html`을 내려받아 더블클릭하면 됩니다. 설치나 인터넷 연결이 필요 없는 단일 파일입니다.
@@ -48,7 +48,7 @@ npm run build
 | `src/data.js` | **능력치, 난이도, 직업, 특성, 몬스터 배치, 의뢰, 대사** |
 | `src/items.js` | **장비 능력치, 등급 확률, 가격** |
 | `src/player.js` / `src/enemy.js` | 주인공 / 몬스터·보스 동작 |
-| `src/world.js` / `src/dungeon.js` / `src/snow.js` / `src/fire.js` | 마을·들판 / 납골당 / 서리 고개 / 잿불 협곡 |
+| `src/world.js` / `src/dungeon.js` / `src/snow.js` / `src/fire.js` / `src/star.js` | 마을·들판 / 납골당 / 서리 고개 / 잿불 협곡 / 별무덤 |
 | `src/save.js` | 저장 백업(코드·파일), 불러온 내용 검사 |
 | `src/wilds.js` | 지역 전용 몬스터(늑대·골렘·전갈·딱정벌레)의 모양과 공격 |
 | `src/phone.js` | 휴대폰 기능(전체 화면, 진동, 버튼 크기, 시점 자동 회전, 홈 화면 앱) |
@@ -61,7 +61,7 @@ npm run build
 | `src/characters.js` / `src/props.js` | 캐릭터 / 건물·소품 모델 |
 | `src/main.js` | 게임 진행, 카메라, 저장 |
 
-`npm test`는 봇이 들판, 납골당, 서리 고개, 새 몬스터, 시련의 제단, 잿불 협곡을 차례로 플레이하는 자동 테스트입니다. (Playwright 필요)
+`npm test`는 봇이 들판, 납골당, 서리 고개, 새 몬스터, 시련의 제단, 잿불 협곡, 별무덤을 차례로 플레이하는 자동 테스트입니다. (Playwright 필요)
 
 ## 에셋
 - 해골 모델·애니메이션: [KayKit Skeletons](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0), Kay Lousberg, CC0 (`assets/LICENSE-KayKit.txt`)

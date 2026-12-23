@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { makeSkeleton, makeArrow } from './characters.js';
 import { WildActor, WILD, BUSY, dropMark } from './wilds.js';
-import { ENEMIES, BOSS, GUARDIAN, QUEEN, DRAKE, FIRE, SNOW, ARENA, VILLAGE } from './data.js';
+import { ENEMIES, BOSS, GUARDIAN, QUEEN, DRAKE, KING, FIRE, STAR, SNOW, ARENA, VILLAGE } from './data.js';
 import { collide, heightAt } from './world.js';
 import { dist2, turnTo, rand, clamp } from './util.js';
 import { burst, telegraph, telegraphLine, telegraphRing, ring, pillar } from './fx.js';
@@ -10,14 +10,14 @@ import { sfx } from './audio.js';
 import { banner } from './ui.js';
 
 // 모닥불이 있는 마을과 야영지에는 적이 들어오지 않는다
-export const safeZone = (p) => Math.hypot(p.x - VILLAGE.x, p.z - VILLAGE.z) < 18 || [SNOW, FIRE].some((s) => Math.hypot(p.x - s.camp.x, p.z - s.camp.z) < 11);
+export const safeZone = (p) => Math.hypot(p.x - VILLAGE.x, p.z - VILLAGE.z) < 18 || [SNOW, FIRE, STAR].some((s) => Math.hypot(p.x - s.camp.x, p.z - s.camp.z) < 11);
 
 export class Enemy {
-  // skin: true = 서리, 'fire' = 잿불
+  // skin: true = 서리, 'fire' = 잿불, 'star' = 별빛
   constructor(g, kind, lv, home, skin = false) {
-    const frost = skin === true, hot = (this.hot = skin === 'fire'); this.frost = frost; this.g = g; this.kind = kind; this.lv = lv; this.home = home; this.W = WILD[kind]; this.def = this.W ? ENEMIES[kind] : frost && kind !== 'spirit' ? { ...ENEMIES[kind], name: '서리 ' + ENEMIES[kind].name.split(' ').pop() } : hot ? { ...ENEMIES[kind], name: kind === 'spirit' ? '불꽃 정령' : '잿불 ' + ENEMIES[kind].name.split(' ').pop() } : ENEMIES[kind]; this.r = this.def.r || 0.55 * this.def.scale;
+    const frost = skin === true, hot = (this.hot = skin === 'fire'); this.frost = frost; this.g = g; this.kind = kind; this.lv = lv; this.home = home; this.W = WILD[kind]; this.def = this.W ? ENEMIES[kind] : frost && kind !== 'spirit' ? { ...ENEMIES[kind], name: '서리 ' + ENEMIES[kind].name.split(' ').pop() } : hot ? { ...ENEMIES[kind], name: kind === 'spirit' ? '불꽃 정령' : '잿불 ' + ENEMIES[kind].name.split(' ').pop() } : skin === 'star' ? { ...ENEMIES[kind], name: '별빛 ' + ENEMIES[kind].name.split(' ').pop() } : ENEMIES[kind]; this.r = this.def.r || 0.55 * this.def.scale;
     this.maxHp = Math.round(this.def.hp * (1 + 0.24 * (lv - 1))); this.atk = this.def.atk * (1 + 0.15 * (lv - 1)); this.exp = Math.round(this.def.exp * (1 + 0.18 * (lv - 1)));
-    this.actor = this.W ? new WildActor(kind) : makeSkeleton(kind, frost ? 0xffffff : hot ? 0xffa030 : 0x66ccff, frost ? 0x9fd0ff : hot ? 0xff9468 : 0); this.actor.root.scale.setScalar(this.def.scale); this.pos = this.actor.root.position; g.scene.add(this.actor.root); this.spawn(false);
+    this.actor = this.W ? new WildActor(kind) : makeSkeleton(kind, frost ? 0xffffff : hot ? 0xffa030 : skin === 'star' ? 0xffe08a : 0x66ccff, frost ? 0x9fd0ff : hot ? 0xff9468 : skin === 'star' ? 0xa89cf0 : 0); this.actor.root.scale.setScalar(this.def.scale); this.pos = this.actor.root.position; g.scene.add(this.actor.root); this.spawn(false);
   }
   spawn(rise) { this.blown = false; if (this.W) dropMark(this); const a = rand(6.28), d = rand(0.6, 2.6); this.pos.set(this.home.x + Math.sin(a) * d, 0, this.home.z + Math.cos(a) * d); this.pos.y = heightAt(this.pos.x, this.pos.z); this.yaw = rand(6.28); this.hp = this.maxHp; this.dead = false; this.cool = 0.8; this.kx = this.kz = 0; this.actor.root.visible = true; this.set(rise ? 'rise' : 'idle'); if (rise) this.actor.play('Skeletons_Awaken_Floor', { once: true, restart: true, fade: 0 }); }
   set(s) { this.state = s; this.t = 0; }
@@ -78,20 +78,22 @@ const BOSSES = {
   guardian: { def: GUARDIAN, arena: CRYPT_ARENA, model: 'warrior', eye: 0xff5030, near: ['slam', 'whirl', 'quake', 'slam'], far: ['charge', 'charge', 'quake', 'whirl'], waves: [['minion', 'mage'], ['warrior', 'mage']], lv: 8, hint: '붉은 길이 보이면 옆으로 구르세요', wait: 9, idle: 'Idle_Combat' },
   queen: { def: QUEEN, arena: SNOW.arena, model: 'mage', eye: 0xffffff, tint: 0x8fd0ff, near: ['slam', 'quake', 'spiral', 'fan'], far: ['fan', 'rain', 'spiral', 'rain'], waves: [['spirit', 'spirit'], ['spirit', 'warrior', 'spirit']], lv: 11, hint: '얼음에 맞으면 느려집니다. 소용돌이는 틈 사이로 피하세요', wait: 11, idle: 'Idle', need: 11 },
   ignis: { def: DRAKE, arena: FIRE.arena, model: 'dragon', eye: 0, r: 2.1, glow: 0x4a0c00, near: ['slam', 'breath', 'quake', 'dive'], far: ['breath', 'dive', 'rain', 'fan'], waves: [['bat', 'spirit', 'bat'], ['spirit', 'warrior', 'spirit']], lv: 16, hint: '날아오르면 붉은 원에서 벗어나고, 내려앉은 뒤를 노리세요', wait: 9, idle: 'Idle', need: 17 },
+  belian: { def: KING, arena: STAR.arena, model: 'warrior', eye: 0xffe08a, tint: 0x8a7fc8, crown: true, glow: 0x0c0620, near: ['slam', 'beam', 'pull', 'whirl'], far: ['blink', 'beam', 'charge', 'spiral', 'pull'], waves: [['shade', 'shade'], ['sentinel', 'shade', 'sentinel']], lv: 21, hint: '빛줄기는 굴러서 넘고, 끌려갈 때는 바깥으로 달리세요', wait: 9, idle: 'Idle_Combat', need: 23 },
 };
+const beamG = new THREE.BoxGeometry(0.7, 0.7, 18).translate(0, 0, 9), beamM = new THREE.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending });
 export class Boss {
   constructor(g, id = 'morben') {
     const c = (this.cfg = BOSSES[id]), BOSS = c.def; this.id = id;
-    this.g = g; this.boss = true; this.def = BOSS; this.kind = 'boss'; this.lv = c.lv; this.dmg = 1; this.maxHp = BOSS.hp; this.exp = BOSS.exp; this.r = c.r || 1.2; this.actor = makeSkeleton(c.model, c.eye, c.tint); this.skins = this.actor.mats.filter((m) => m.map || c.glow); this.pools = []; this.actor.root.scale.setScalar(BOSS.scale); this.pos = this.actor.root.position; g.scene.add(this.actor.root); this.resetPhaseLook(); this.reset();
+    this.g = g; this.boss = true; this.def = BOSS; this.kind = 'boss'; this.lv = c.lv; this.dmg = 1; this.maxHp = BOSS.hp; this.exp = BOSS.exp; this.r = c.r || 1.2; this.actor = makeSkeleton(c.model, c.eye, c.tint); this.skins = this.actor.mats.filter((m) => m.map || c.glow); this.pools = []; this.actor.root.scale.setScalar(BOSS.scale); this.pos = this.actor.root.position; g.scene.add(this.actor.root); if (c.crown) this.actor.crown(); this.beams = [0, 1].map(() => { const m = new THREE.Mesh(beamG, beamM); m.visible = false; if (id === 'belian') g.scene.add(m); return m; }); this.resetPhaseLook(); this.reset();
   }
   // 납골당은 다시 도전할 수 있으므로 주인공 레벨에 맞춰 강해진다
   scaleTo(lv) { const k = Math.max(0, lv - 6); this.maxHp = Math.round(this.def.hp * (1 + 0.16 * k)); this.dmg = 1 + 0.09 * k; this.exp = Math.round(this.def.exp * (1 + 0.15 * k)); }
-  reset() { const A = this.cfg.arena, z = A.z - this.cfg.wait; this.pos.set(A.x, heightAt(A.x, z), z); this.yaw = 0; this.hp = this.maxHp; this.dead = false; this.active = false; this.phase = 1; this.waves = 0; this.cool = 1.6; this.last = ''; this.air = false; this.pools = []; this.set('sleep'); this.actor.root.visible = true; this.actor.root.rotation.y = 0; this.actor.play(this.cfg.idle); }
+  reset() { const A = this.cfg.arena, z = A.z - this.cfg.wait; this.pos.set(A.x, heightAt(A.x, z), z); this.yaw = 0; this.hp = this.maxHp; this.dead = false; this.active = false; this.phase = 1; this.waves = 0; for (const m of this.beams) m.visible = false; this.cool = 1.6; this.last = ''; this.air = this.hide = false; this.pools = []; this.set('sleep'); this.actor.root.visible = true; this.actor.root.rotation.y = 0; this.actor.play(this.cfg.idle); }
   set(s) { this.state = s; this.t = 0; this.step = 0; }
   hurt(dmg) {
     if (this.dead || !this.active || this.air) return; this.hp -= dmg; this.actor.hitFlash(0xffffff, 0.08);
-    if (this.hp <= 0) { this.dead = true; this.active = false; this.set('dead'); this.actor.play('Death_C_Skeletons', { once: true, speed: 0.8 }); this.g.bossKilled(this); }
-    else if (this.phase === 1 && this.hp < this.maxHp * 0.5) { this.phase = 2; banner({ morben: '재의 군주가 분노한다', guardian: '파수꾼의 갑옷이 달아오른다', queen: '눈보라가 거세진다', ignis: '이그니스의 심장이 타오른다' }[this.id], '공격이 더 빠르고 넓어집니다', 2000); sfx('boom'); ring(this.pos.x, this.pos.z, 14, 0xc060ff, 0.9); for (const m of this.skins) { m.userData.e.set({ morben: 0x3a0a50, guardian: 0x5a1404, queen: 0x0a4a80, ignis: 0xb03000 }[this.id]); m.userData.i = 0.7; m.emissive.copy(m.userData.e); } }
+    if (this.hp <= 0) { this.dead = true; this.active = false; for (const m of this.beams) m.visible = false; this.set('dead'); this.actor.play('Death_C_Skeletons', { once: true, speed: 0.8 }); this.g.bossKilled(this); }
+    else if (this.phase === 1 && this.hp < this.maxHp * 0.5) { this.phase = 2; banner({ morben: '재의 군주가 분노한다', guardian: '파수꾼의 갑옷이 달아오른다', queen: '눈보라가 거세진다', ignis: '이그니스의 심장이 타오른다', belian: '왕관에서 별빛이 쏟아진다' }[this.id], '공격이 더 빠르고 넓어집니다', 2000); sfx('boom'); ring(this.pos.x, this.pos.z, 14, 0xc060ff, 0.9); for (const m of this.skins) { m.userData.e.set({ morben: 0x3a0a50, guardian: 0x5a1404, queen: 0x0a4a80, ignis: 0xb03000, belian: 0x4a30c0 }[this.id]); m.userData.i = 0.7; m.emissive.copy(m.userData.e); } }
   }
   pick() {
     const d = dist2(this.pos, this.g.player.pos), f = this.hp / this.maxHp;
@@ -130,7 +132,20 @@ export class Boss {
         else if (this.air) this.pos.y = 22 * Math.max(0, 1 - ((this.t - up) / w) ** 3); if (this.t > up + w + 1.7) end(0.7); break; }
       case 'spiral': { // 회전하는 얼음 소용돌이
         if (this.step === 0) { this.step = 1; A.play('Spellcast_Raise', { once: true, restart: true, speed: 0.6 }); sfx('cast'); this.spin = rand(6.28); this.dir = Math.random() < 0.5 ? 1 : -1; } const n = Math.floor((this.t - 0.8) / 0.13), arms = this.phase === 2 ? 4 : 3;
-        if (n >= 0 && n < 22 && this.step <= n + 1) { this.step = n + 2; this.spin += 0.2 * this.dir; for (let i = 0; i < arms; i++) g.shoot({ x: this.pos.x, y: 1.2, z: this.pos.z, yaw: this.spin + (i * 6.283) / arms, speed: 7.5, dmg: BOSS.atk * 0.6, life: 2.4, kind: 'orb', ice: true }); if (n % 3 === 0) sfx('ice'); } if (this.t > 4.4) end(1); break; }
+        if (n >= 0 && n < 22 && this.step <= n + 1) { this.step = n + 2; this.spin += 0.2 * this.dir; for (let i = 0; i < arms; i++) g.shoot({ x: this.pos.x, y: 1.2, z: this.pos.z, yaw: this.spin + (i * 6.283) / arms, speed: 7.5, dmg: BOSS.atk * 0.6, life: 2.4, kind: 'orb', ice: this.id === 'queen' }); if (n % 3 === 0) sfx('ice'); } if (this.t > 4.4) end(1); break; }
+      case 'beam': { // 별빛 줄기: 예고선 뒤 옆으로 쓸어 온다. 구르면 넘는다
+        const w = 1.1 / sp, n = this.phase === 2 ? 2 : 1, T = 2.6; if (this.step === 0) { this.step = 1; this.dir = Math.random() < 0.5 ? 1 : -1; this.spin = to - this.dir * 0.75; this.yaw = this.spin; A.play('Spellcasting', { speed: 0.9 }); sfx('cast'); for (let i = 0; i < n; i++) telegraphLine(this.pos.x, this.pos.z, this.spin + i * Math.PI, 18, 1.2, w, () => {}); }
+        const s = this.t - w, on = s > 0 && s < T; if (on) { if (this.step === 1) { this.step = 2; sfx('perfect'); g.shake(0.3); } this.spin += this.dir * 0.95 * sp * dt; this.yaw = this.spin; }
+        this.beams.forEach((m, i) => { m.visible = on && i < n; if (!m.visible) return; const a = this.spin + i * Math.PI; m.position.set(this.pos.x, 1.2, this.pos.z); m.rotation.y = a; m.scale.x = m.scale.y = 1 + Math.sin(this.t * 40) * 0.2; const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z, f = dx * Math.sin(a) + dz * Math.cos(a), q = Math.abs(dx * Math.cos(a) - dz * Math.sin(a)); if (f > 0 && f < 18 && q < 0.8) p.hurt(BOSS.atk * 0.85, this.pos); });
+        if (s > T) A.play(this.cfg.idle, { fade: 0.3 }); if (s > T + 1.4) end(0.7); break; }
+      case 'blink': { // 사라졌다가 주인공 자리에 내리친다
+        const n = this.phase === 2 ? 3 : 2, w = 0.8 / sp, r = 3.6; if (this.step === 0) { this.step = 1; this.t = 0; this.cut = 0; }
+        if (this.cut < n && this.t > this.cut * (w + 0.45)) { this.cut++; const x = p.pos.x, z = p.pos.z; this.air = this.hide = true; A.root.visible = false; sfx('wave'); burst(this.pos.x, 1.5, this.pos.z, 0xb39cff, 24, { speed: 7 }); telegraph(x, z, r, w, () => { if (!this.active) return; this.pos.x = x; this.pos.z = z; this.yaw = Math.atan2(p.pos.x - x, p.pos.z - z); this.air = this.hide = false; A.root.visible = true; A.play('2H_Melee_Attack_Chop', { once: true, restart: true, speed: 1.8, at: 0.5, fade: 0 }); sfx('boom'); g.shake(0.4); ring(x, z, r + 1, 0xc9b8ff, 0.35); burst(x, 0.4, z, 0xffe6a0, 22, { speed: 8 }); if (dist2(p.pos, { x, z }) < r) p.hurt(BOSS.atk * 1.1, this.pos); }); }
+        if (this.t > n * (w + 0.45) + 1.5) end(0.6); break; }
+      case 'pull': { // 별 무덤: 끌어당긴 뒤 터진다
+        const w = 2.1 / (this.phase === 2 ? 1.15 : 1), r = this.phase === 2 ? 7.6 : 6.8; if (this.step === 0) { this.step = 1; A.play('Spellcast_Raise', { once: true, restart: true, speed: 0.55 }); sfx('cast'); telegraph(this.pos.x, this.pos.z, r, w, () => { if (!this.active) return; sfx('boom'); g.shake(0.8); ring(this.pos.x, this.pos.z, r + 2, 0xc9b8ff, 0.5); burst(this.pos.x, 1, this.pos.z, 0xffe6a0, 50, { speed: 12, size: 0.2 }); if (dist2(p.pos, this.pos) < r) p.hurt(BOSS.atk * 1.45, this.pos); }); }
+        if (this.t < w) { if (!p.dead && d > 1.5 && d < 15 && p.state !== 'dodge') { p.pos.x -= Math.sin(to) * 3.6 * dt; p.pos.z -= Math.cos(to) * 3.6 * dt; } if (Math.floor(this.t / 0.12) + 2 > this.step) { this.step++; const a = rand(6.28), k = rand(5, 11); burst(this.pos.x + Math.sin(a) * k, 1, this.pos.z + Math.cos(a) * k, 0xb39cff, 2, { speed: 1 }); } }
+        if (this.t > w + 1.5) end(0.7); break; }
       case 'charge': { // 직선 예고 뒤 돌진
         const w = 0.85 / sp; if (this.step === 0) { this.step = 1; this.yaw = to; this.hitOnce = false; A.play('Taunt', { once: true, restart: true, speed: 1.2 }); telegraphLine(this.pos.x, this.pos.z, this.yaw, 17, 3.6, w, () => {}); sfx('cast'); }
         if (this.t > w && this.t < w + 0.6) { if (this.step === 1) { this.step = 2; A.play('Running_A', { speed: 2 }); sfx('spin'); } this.pos.x += Math.sin(this.yaw) * 27 * dt; this.pos.z += Math.cos(this.yaw) * 27 * dt; g.shake(0.15); if (!this.hitOnce && dist2(this.pos, p.pos) < 2.4) { this.hitOnce = true; p.hurt(BOSS.atk * 1.2, this.pos); } }
@@ -146,7 +161,7 @@ export class Boss {
     const l = Math.hypot(this.pos.x - ARENA.x, this.pos.z - ARENA.z); if (l > 13) { this.pos.x = ARENA.x + ((this.pos.x - ARENA.x) * 13) / l; this.pos.z = ARENA.z + ((this.pos.z - ARENA.z) * 13) / l; }
     collide(this.pos, this.r); A.root.rotation.y = this.yaw; A.update(dt);
   }
-  dispose() { this.actor.dispose(); }
+  dispose() { this.actor.dispose(); for (const m of this.beams) m.removeFromParent(); }
   resetPhaseLook() { for (const m of this.skins) { m.userData.e.set(this.cfg.glow || 0); m.userData.i = 1; m.emissive.copy(m.userData.e); } }
 }
 

@@ -23,6 +23,8 @@ const TIPS = [
   ['golem', '골렘은 앞쪽 공격을 막습니다. 뒤로 돌거나, 땅을 내려친 직후를 노리세요', (g) => near(g, 'golem')],
   ['beetle', '딱정벌레는 쓰러뜨려도 곧 터집니다. 적 무리 가까이에서 터뜨리면 함께 날아갑니다', (g) => near(g, 'beetle')],
   ['scorpion', '전갈은 땅속으로 다가옵니다. 붉은 원이 보이면 바로 피하세요', (g) => near(g, 'scorpion')],
+  ['shade', '별그림자가 사라지면 곧 등 뒤에 나타납니다. 붉은 원에서 굴러 벗어나세요', (g) => near(g, 'shade')],
+  ['sentinel', '파수기가 조준할 때 때리면 공격이 끊깁니다. 멀면 붉은 선 밖으로 비키세요', (g) => near(g, 'sentinel')],
   ['map', k('M으로 전체 지도를 열면 마을로 바로 돌아갈 수 있습니다', '🎒 → 지도에서 마을로 바로 돌아갈 수 있습니다'), (g) => g.st.stage >= 2],
   ['ult', k('궁극기가 열렸습니다. 3번 키로 사용하세요', '궁극기가 열렸습니다. 금색 테두리 버튼으로 사용하세요'), (g) => g.player.lv >= PLAYER.ultLevel],
 ];
@@ -30,7 +32,7 @@ export const guide = {
   text: '', left: 0, step: -1,
   init(g) { this.g = g; $('#guide button').onclick = () => { g.st.tut = STEPS.length; this.say(''); sfx('ui'); }; },
   // 이미 진행한 저장에서는 새 도움말(완벽 회피)만 보여 준다
-  load() { const st = this.g.st; st.tips ||= {}; st.tut ??= st.stage > 0 ? STEPS.length : 0; if (st.stage > 1) for (const [id] of TIPS) if (!['dodge', 'map', 'wolf', 'golem', 'beetle', 'scorpion'].includes(id)) st.tips[id] = 1; this.step = -1; this.left = 0; this.say(''); },
+  load() { const st = this.g.st; st.tips ||= {}; st.tut ??= st.stage > 0 ? STEPS.length : 0; if (st.stage > 1) for (const [id] of TIPS) if (!['dodge', 'map', 'wolf', 'golem', 'beetle', 'scorpion', 'shade', 'sentinel'].includes(id)) st.tips[id] = 1; this.step = -1; this.left = 0; this.say(''); },
   say(t, skip = false) { if (t !== this.text) { this.text = t; $('#guide span').textContent = t; show('#guide', !!t); } show('#guide button', skip); },
   update(dt) {
     const g = this.g, st = g.st;

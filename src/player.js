@@ -1,6 +1,6 @@
 import { makeHuman } from './characters.js';
 import { buzz } from './phone.js';
-import { PLAYER, CLASSES, COMBO, TALENTS, TALENT_MAX, START, VILLAGE, SNOW, FIRE, DIFF, PERFECT, expNeed } from './data.js';
+import { PLAYER, CLASSES, COMBO, TALENTS, TALENT_MAX, START, VILLAGE, SNOW, FIRE, STAR, DIFF, PERFECT, expNeed } from './data.js';
 import { collide, heightAt } from './world.js';
 import { input, moveVec } from './input.js';
 import { turnTo, dist2, rand, angDiff, damp } from './util.js';
@@ -76,7 +76,7 @@ export class Player {
     const A = this.actor, P = input.pressed; this.t += dt; this.inv -= dt; this.focus = Math.max(0, (this.focus || 0) - dt); this.sinceHit += dt; for (const c of Object.values(this.cds)) c.left = Math.max(0, c.left - dt);
     if (this.dead) { A.update(dt); return; } this.mp = Math.min(this.maxMp, this.mp + PLAYER.mpRegen * this.C.mp * (1 + this.bonus('regen')) * dt);
     if (this.storm > 0 && (this.stormT -= dt) <= 0) { this.stormT = 0.13; this.storm--; const l = this.g.targets().filter((e) => dist2(e.pos, this.pos) < 20), e = l[Math.floor(rand(l.length))]; sfx('shot'); this.fire({ kind: 'bolt', yaw: e ? Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z) : this.yaw + rand(-0.5, 0.5), speed: 30, life: 0.75, mult: this.stormM, size: 0.8, pierce: true }); } this.slow = Math.max(0, (this.slow || 0) - dt);
-    const camp = Math.min(Math.hypot(this.pos.x - VILLAGE.x, this.pos.z - VILLAGE.z), ...[SNOW, FIRE].map((s) => Math.hypot(this.pos.x - s.camp.x, this.pos.z - s.camp.z))); if (camp < 18 && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * (camp < 5 ? 0.2 : 0.05) * dt);
+    const camp = Math.min(Math.hypot(this.pos.x - VILLAGE.x, this.pos.z - VILLAGE.z), ...[SNOW, FIRE, STAR].map((s) => Math.hypot(this.pos.x - s.camp.x, this.pos.z - s.camp.z))); if (camp < 18 && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * (camp < 5 ? 0.2 : 0.05) * dt);
     for (const k of ['spin', 'wave', 'ult', 'attack', 'dodge']) if (P.has(k)) { this.buffer = k; this.bt = 0.35; } if (P.has('potion')) this.potion(); if (this.buffer && (this.bt -= dt) < 0) this.buffer = null;
     const cancel = (this.state === 'attack' && this.t > COMBO[this.combo].hit + 0.05) || (this.state === 'wave' && this.t > 0.3) || (this.state === 'shoot' && this.fired), free = this.state === 'move' || this.state === 'hit';
     if (this.buffer === 'dodge' && this.state !== 'dodge' && this.cds.dodge.left <= 0) { this.buffer = null; this.dodge(); }

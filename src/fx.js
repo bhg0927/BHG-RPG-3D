@@ -32,6 +32,8 @@ export function telegraph(x, z, r, time, onEnd) {
 // 하늘에서 떨어지는 투사체(화살비·유성)
 export function falling(x, z, color, size, time, onEnd) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(size), new THREE.MeshBasicMaterial({ color })); m.scale.y = 2.4; const y = heightAt(x, z); m.position.set(x + 4, y + 13, z); scene.add(m); live.push({ mesh: m, life: time, t: 0, tick: (k) => m.position.set(x + 4 * (1 - k), y + 13 * (1 - k), z), onEnd }); }
 export function area(x, z, r, color, time) { const m = new THREE.Mesh(new THREE.RingGeometry(r * 0.93, r, 40).rotateX(-Math.PI / 2), basic(color, 0.8)); m.position.set(x, heightAt(x, z) + 0.2, z); add(m, time, (k) => { m.material.opacity = 0.8 * (1 - k * 0.6); }); }
+// 순식간에 지나가는 빛줄기
+export function ray(x, y, z, yaw, len, color) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, len).translate(0, 0, len / 2), basic(color, 0.95)); m.position.set(x, y, z); m.rotation.y = yaw; add(m, 0.3, (k) => { m.scale.x = m.scale.y = 1 - k; m.material.opacity = 0.95 * (1 - k); }); }
 // 직선 돌진 예고
 export function telegraphLine(x, z, yaw, len, w, time, onEnd) {
   const g = new THREE.Group(); g.position.set(x, heightAt(x, z) + 0.17, z); g.rotation.y = yaw; const q = (o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len).rotateX(-Math.PI / 2).translate(0, 0, len / 2), new THREE.MeshBasicMaterial({ color: 0xff3a22, transparent: true, opacity: o, depthWrite: false })); g.add(m); return m; };

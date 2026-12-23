@@ -30,7 +30,7 @@ export class Trial {
   // 단계별 적 구성. 난이도는 여기와 data.js 의 TRIAL 에서 조정한다
   mobs(w) {
     if (w % 5 === 0) return [...Array(Math.min(3, w / 5)).fill('dragon'), 'mage', 'rogue'];
-    const pool = ['slime', 'minion', 'bat', ...(w > 2 ? ['rogue', 'minion'] : []), ...(w > 5 ? ['warrior', 'mage', 'wolf', 'beetle'] : []), ...(w > 7 ? ['spirit', 'warrior', 'scorpion', 'golem'] : [])];
+    const pool = ['slime', 'minion', 'bat', ...(w > 2 ? ['rogue', 'minion'] : []), ...(w > 5 ? ['warrior', 'mage', 'wolf', 'beetle'] : []), ...(w > 7 ? ['spirit', 'warrior', 'scorpion', 'golem'] : []), ...(w > 10 ? ['shade', 'sentinel', 'shade'] : [])];
     return Array.from({ length: Math.min(9, 3 + Math.floor(w / 2)) }, () => pool[Math.floor(rand(pool.length))]);
   }
   spawn(g) {
