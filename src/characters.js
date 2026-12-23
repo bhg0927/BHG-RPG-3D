@@ -77,6 +77,8 @@ export class Actor {
   }
   // 지금 동작이 한 바퀴에서 얼마나 진행됐는지(0~1). 걷기와 달리기를 발맞춰 바꿀 때 쓴다
   phase() { const a = this.acts[this.cur]; return a ? a.time / a.getClip().duration : 0; }
+  // 왕관: 머리뼈에 붙인다
+  crown() { const h = this.model.getObjectByName('head'); if (!h) return; const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xf0c050, emissive: 0x6a4000, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.4, flatShading: true }); g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.43, 0.16, 12, 1, true), m)); m.side = THREE.DoubleSide; for (let i = 0; i < 8; i++) { const s = new THREE.Mesh(new THREE.ConeGeometry(0.1, i % 2 ? 0.26 : 0.44, 4), m), a = i * 0.7854; s.position.set(Math.sin(a) * 0.45, i % 2 ? 0.18 : 0.27, Math.cos(a) * 0.45); g.add(s); } g.position.y = 0.95; g.traverse((o) => { o.castShadow = !!o.isMesh; }); h.add(g); }
   hitFlash(c = 0xffffff, t = 0.12) { this.flash = t; this.flashColor = c; }
   update(dt) {
     this.mixer.update(dt);

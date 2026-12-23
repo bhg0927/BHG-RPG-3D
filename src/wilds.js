@@ -3,16 +3,16 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Actor } from './characters.js';
 import { box, cyl, tinted, at, vmat } from './geo.js';
-import { heightAt } from './world.js';
+import { heightAt, collide } from './world.js';
 import { dist2, turnTo, rand, damp } from './util.js';
-import { burst, telegraph, telegraphLine, cancelFx, ring } from './fx.js';
+import { burst, telegraph, telegraphLine, cancelFx, ring, ray } from './fx.js';
 import { sfx } from './audio.js';
 
 // ── 모양: 부위별 도형은 한 번만 만들어 모두가 나눠 쓴다 ──
 const oct = (r, c, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => at(tinted(new THREE.OctahedronGeometry(r).scale(sx, sy, sz), c), x, y, z, rx, ry, rz);
 const ico = (r, c, x, y, z, sx = 1, sy = 1, sz = 1) => at(tinted(new THREE.IcosahedronGeometry(r, 1).scale(sx, sy, sz), c), x, y, z);
 const cone = (r, h, c, x, y, z, rx = 0, ry = 0, rz = 0) => at(tinted(new THREE.ConeGeometry(r, h, 5), c), x, y, z, rx, ry, rz);
-const F = 0xdfe9f5, F2 = 0x6d8ab0, D = 0x33405a, I1 = 0x9fd6f5, I2 = 0x6fa8d8, R1 = 0x6f7f96, S1 = 0x6b3a3a, S2 = 0xa4523a, HOT = 0xff8a2c;
+const F = 0xdfe9f5, F2 = 0x6d8ab0, D = 0x33405a, I1 = 0x9fd6f5, I2 = 0x6fa8d8, R1 = 0x6f7f96, S1 = 0x6b3a3a, S2 = 0xa4523a, HOT = 0xff8a2c, V1 = 0x3a3266, V2 = 0x5a4f92, PL = 0xcfc6ff, ST = 0xffe08a;
 // 각 부위 = [기준점 x, y, z, 도형들, 빛나는 부위인가]
 const SHAPES = {
   wolf: () => ({
@@ -40,6 +40,17 @@ const SHAPES = {
     ar: [-0.42, 0.5, 0.42, [box(0.16, 0.16, 0.5, S1, -0.14, 0, 0.2, 0, -0.5), ico(0.24, S2, -0.32, 0, 0.55, 0.8, 0.7, 1.2), cone(0.08, 0.36, S1, -0.23, 0, 0.88, 1.57), cone(0.08, 0.36, S1, -0.42, 0, 0.88, 1.57)]],
     ...legs(3, 0.42, 0.5, 0.66, S1),
   }),
+  shade: () => ({
+    body: [0, 1.15, 0, [cone(0.52, 1.5, V1, 0, -0.1, 0), cone(0.4, 0.9, V2, 0, 0.35, 0.02), oct(0.34, V1, 0, 0.78, 0, 1, 1.15, 1), cone(0.26, 0.6, V1, 0, 1.1, -0.12, -0.5)]],
+    eyes: [0, 1.15, 0, [box(0.09, 0.05, 0.04, ST, 0.11, 0.78, 0.29), box(0.09, 0.05, 0.04, ST, -0.11, 0.78, 0.29), oct(0.1, ST, 0, 0.35, 0.36)], 1],
+    al: [0.42, 1.5, 0.05, [oct(0.14, V2, 0.06, -0.15, 0.08, 1, 1.8, 1), box(0.05, 0.14, 0.95, PL, 0.1, -0.4, 0.55), cone(0.08, 0.3, PL, 0.1, -0.4, 1.15, 1.57)]],
+    ar: [-0.42, 1.5, 0.05, [oct(0.14, V2, -0.06, -0.15, 0.08, 1, 1.8, 1), box(0.05, 0.14, 0.95, PL, -0.1, -0.4, 0.55), cone(0.08, 0.3, PL, -0.1, -0.4, 1.15, 1.57)]],
+  }),
+  sentinel: () => ({
+    body: [0, 1.7, 0, [oct(0.62, V2, 0, 0, 0, 1, 1.25, 1), oct(0.2, 0xe8c06a, 0, 1, 0, 1, 1.6, 1), oct(0.2, 0xe8c06a, 0, -1, 0, 1, 1.6, 1)]],
+    core: [0, 1.7, 0, [ico(0.27, ST, 0, 0, 0.42)], 1],
+    orbit: [0, 1.7, 0, [0, 1, 2, 3].map((i) => box(0.2, 0.62, 0.1, 0xe8c06a, Math.sin(i * 1.571) * 1.05, 0, Math.cos(i * 1.571) * 1.05, 0, i * 1.571))],
+  }),
   beetle: () => ({
     body: [0, 0.5, 0, [ico(0.5, S1, 0, 0.12, -0.12, 1, 0.8, 1.15), ico(0.27, S2, 0, 0, 0.5, 1.1, 0.8, 0.9), cone(0.07, 0.42, 0xd9b48a, 0, 0.18, 0.74, 0.9), box(0.05, 0.05, 0.3, S2, 0.14, 0.12, 0.8, -0.4, 0.4), box(0.05, 0.05, 0.3, S2, -0.14, 0.12, 0.8, -0.4, -0.4)]],
     core: [0, 0.62, -0.12, [box(0.06, 0.06, 1.0, HOT, 0, 0.4, -0.02), box(0.7, 0.06, 0.06, HOT, 0, 0.35, 0.18), box(0.7, 0.06, 0.06, HOT, 0, 0.35, -0.22), ico(0.1, HOT, 0.12, -0.06, 0.8), ico(0.1, HOT, -0.12, -0.06, 0.8)], 1],
@@ -50,7 +61,7 @@ function legs(n, x, y, len, c) { const o = {}; for (const [k, s] of [['bl', 1], 
 const geos = {};
 export class WildActor extends Actor {
   constructor(kind) {
-    const G = (geos[kind] ||= Object.fromEntries(Object.entries(SHAPES[kind]()).map(([k, [x, y, z, l, glow]]) => [k, { p: [x, y, z], glow, g: mergeGeometries(l) }]))), g = new THREE.Group(), P = {}, body = vmat(), glow = vmat(); glow.emissive.set(kind === 'wolf' || kind === 'golem' ? 0x3fa8e0 : 0xff6a10); glow.emissiveIntensity = 0.9;
+    const G = (geos[kind] ||= Object.fromEntries(Object.entries(SHAPES[kind]()).map(([k, [x, y, z, l, glow]]) => [k, { p: [x, y, z], glow, g: mergeGeometries(l) }]))), g = new THREE.Group(), P = {}, body = vmat(), glow = vmat(); glow.emissive.set(kind === 'shade' || kind === 'sentinel' ? 0xc08a30 : kind === 'wolf' || kind === 'golem' ? 0x3fa8e0 : 0xff6a10); glow.emissiveIntensity = 0.9;
     for (const [k, o] of Object.entries(G)) { const m = (P[k] = new THREE.Mesh(o.g, o.glow ? glow : body)); m.position.set(...o.p); m.userData.y = o.p[1]; g.add(m); }
     super(g); this.kind = kind; this.P = P; this.t = rand(9); this.act = ''; this.mv = 0; this.k = 1; this.sink = 0; this.name = 'Idle';
   }
@@ -58,6 +69,7 @@ export class WildActor extends Actor {
   update(dt) {
     super.update(dt); this.t += dt; const P = this.P, a = this.act, t = this.t, dead = /Death/.test(this.name), run = /Run/.test(this.name), walk = run || /Walk/.test(this.name), S = (o, q, v, k = 14) => { o[q] = damp(o[q], v, k, dt); };
     this.mv = damp(this.mv, walk && !a ? 1 : 0, 10, dt); this.k = Math.min(1, this.k + dt * 0.8); const w = t * (this.kind === 'golem' ? 5 : run ? 15 : 8), M = this.model, sw = Math.sin(w) * this.mv, br = Math.sin(t * 2.6) * 0.03; let px = 0, pz = 0, y = 0;
+    const float = this.kind === 'shade' || this.kind === 'sentinel';
     if (dead) { pz = this.kind === 'golem' ? 0 : 1.5; px = this.kind === 'golem' ? -1.35 : 0; y = this.kind === 'golem' ? 0.3 : 0.25; }
     if (this.kind === 'wolf') {
       const leap = a === 'leap', cr = a === 'crouch'; P.fl.rotation.x = leap ? -1.1 : cr ? -0.5 : sw * 0.8; P.fr.rotation.x = leap ? -0.9 : cr ? -0.35 : -sw * 0.8; P.bl.rotation.x = leap ? 1.1 : cr ? 0.5 : -sw * 0.8; P.br.rotation.x = leap ? 0.9 : cr ? 0.35 : sw * 0.8;
@@ -67,9 +79,13 @@ export class WildActor extends Actor {
     } else if (this.kind === 'scorpion') {
       const st = a === 'sting' ? -0.75 : a === 'stung' ? 1.15 : a === 'tired' ? 0.5 : br * 2; for (const k of ['tail', 'sting']) S(P[k].rotation, 'x', st, a === 'stung' ? 30 : 9); P.al.rotation.y = -(P.ar.rotation.y = a === 'sting' ? -0.4 : Math.sin(t * 3) * 0.12); P.bl.rotation.y = sw * 0.35; P.br.rotation.y = sw * 0.35; P.bl.rotation.z = Math.abs(sw) * 0.12; P.br.rotation.z = -Math.abs(sw) * 0.12;
       if (a === 'dig') P.body.rotation.z = Math.sin(t * 40) * 0.05; else P.body.rotation.z = 0;
+    } else if (float) {
+      if (!dead) { y = Math.sin(t * 2.2) * 0.12; px = this.mv * 0.22; }
+      if (this.kind === 'shade') { const up = a === 'strike'; for (const [k, s] of [['al', 1], ['ar', -1]]) { S(P[k].rotation, 'x', up ? -2.2 : a === 'tired' ? 0.9 : 0.25 + br, a === 'tired' ? 30 : 10); S(P[k].rotation, 'y', up ? 0.5 * s : 0.1 * s); } this.fd = damp(this.fd ?? 1, a === 'fade' ? 0.02 : 1, 12, dt); }
+      else { P.orbit.rotation.y += dt * (a === 'aim' ? 9 : a === 'tired' ? 0.4 : 1.6); S(P.core.scale, 'x', a === 'aim' ? 1.7 : 1); P.core.scale.y = P.core.scale.z = P.core.scale.x; }
     } else { const f = a === 'fuse' ? 1 + 0.22 * Math.abs(Math.sin(t * 22)) : 1; for (const k of ['body', 'core']) P[k].scale.setScalar(f); P.bl.rotation.y = sw * 0.5; P.br.rotation.y = sw * 0.5; if (!dead) y = Math.abs(Math.sin(w)) * 0.06 * this.mv; }
     this.sink = damp(this.sink, a === 'dig' || a === 'under' ? 1 : 0, a === 'up' ? 22 : 9, dt); y -= this.sink * 1.9;
-    S(M.rotation, 'x', px, dead ? 6 : 14); S(M.rotation, 'z', pz, 8); S(M.position, 'y', y, 18); M.scale.setScalar(this.k);
+    S(M.rotation, 'x', px, dead ? 6 : 14); S(M.rotation, 'z', pz, 8); S(M.position, 'y', y, 18); M.scale.setScalar(this.k * (this.fd ?? 1));
   }
 }
 
@@ -108,6 +124,19 @@ export const WILD = {
       else if (e.state === 'erupt') { if (e.t > 0.75) { sfx('boom'); e.g.shake(0.25); e.actor.act = 'up'; ring(e.pos.x, e.pos.z, 2.5, 0xff9a3d, 0.3); burst(e.pos.x, e.pos.y + 0.3, e.pos.z, HOT, 20, { speed: 7 }); if (dist2(p.pos, e.pos) < 2.5) p.hurt(e.atk * 1.25, e.pos); tired(e, 1.5); e.actor.act = 'up'; } }
     },
   },
+  // 별그림자: 사라졌다가 등 뒤에 나타나 주위를 벤다
+  shade: {
+    start(e) { e.set('fade'); e.actor.act = 'fade'; sfx('wave'); burst(e.pos.x, e.pos.y + 1, e.pos.z, 0xb39cff, 12, { speed: 4 }); },
+    tick(e, dt, p) {
+      if (e.state === 'fade') { if (e.t > 0.5) { const a = p.yaw + Math.PI + rand(-0.5, 0.5); e.pos.x = p.pos.x + Math.sin(a) * 1.9; e.pos.z = p.pos.z + Math.cos(a) * 1.9; collide(e.pos, e.r); e.pos.y = heightAt(e.pos.x, e.pos.z); e.yaw = Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z); e.set('strike'); e.actor.act = 'strike'; e.mark = telegraph(e.pos.x, e.pos.z, 2.6, 0.7); sfx('cast'); } }
+      else if (e.state === 'strike' && e.t > 0.7) { sfx('swing'); ring(e.pos.x, e.pos.z, 2.6, 0xc9b8ff, 0.25, 0.9); if (dist2(p.pos, e.pos) < 2.6) p.hurt(e.atk * 1.15, e.pos); tired(e, 1.5); }
+    },
+  },
+  // 별 파수기: 가는 선으로 조준한 뒤 빛줄기를 쏜다. 맞으면 조준이 풀린다
+  sentinel: {
+    start(e, to) { e.yaw = to; e.aim = to; e.set('aim'); e.actor.act = 'aim'; e.mark = telegraphLine(e.pos.x, e.pos.z, to, 15, 1.3, 0.95); sfx('cast'); },
+    tick(e, dt, p) { if (e.state !== 'aim' || e.t < 0.95) return; const dx = p.pos.x - e.pos.x, dz = p.pos.z - e.pos.z, f = dx * Math.sin(e.aim) + dz * Math.cos(e.aim), q = Math.abs(dx * Math.cos(e.aim) - dz * Math.sin(e.aim)); ray(e.pos.x, e.pos.y + 1.4, e.pos.z, e.aim, 15, 0xffe6a0); sfx('ice'); if (f > 0 && f < 15 && q < 0.95) p.hurt(e.atk * 1.1, e.pos); tired(e, 1.2); },
+  },
   // 폭탄 딱정벌레: 달려와 터진다. 쓰러뜨려도 잠시 뒤 터지므로 적 무리 속에서 터뜨리면 이득
   beetle: {
     start(e) { e.set('fuse'); e.actor.act = 'fuse'; e.mark = telegraph(e.pos.x, e.pos.z, e.def.blast, 1.0); sfx('cast'); },
@@ -115,6 +144,6 @@ export const WILD = {
     death(e) { if (!e.blown) { e.actor.act = 'fuse'; e.mark = telegraph(e.pos.x, e.pos.z, e.def.blast, 0.7, () => { e.blown = true; boom(e); }); } },
   },
 };
-export const HIDDEN = (e) => e.state === 'under' || e.state === 'erupt'; // 땅속에서는 맞지 않는다
-export const BUSY = ['leap', 'dig', 'under', 'erupt', 'fuse', 'raise', 'sting', 'crouch', 'spent'];
+export const HIDDEN = (e) => e.state === 'under' || e.state === 'erupt' || e.state === 'fade'; // 땅속에서는 맞지 않는다
+export const BUSY = ['leap', 'dig', 'under', 'erupt', 'fuse', 'raise', 'sting', 'crouch', 'fade', 'strike', 'aim', 'spent'];
 export function dropMark(e) { cancelFx(e.mark); e.mark = null; if (e.actor?.act !== undefined) e.actor.act = ''; }

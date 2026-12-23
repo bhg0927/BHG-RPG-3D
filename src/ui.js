@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { PLACES, SNOW, SEALS, STAGES, PLAYER, TRIAL, inTrial, FIRE, VENTS, inFire, inSnow, inDungeon, CRYPT_AT } from './data.js';
+import { ISLES, BRIDGES } from './star.js';
+import { PLACES, SNOW, SEALS, STAGES, PLAYER, TRIAL, inTrial, FIRE, VENTS, inFire, inSnow, inDungeon, CRYPT_AT, STAR, inStar } from './data.js';
 import { MAPS } from './terrain.js';
 export const $ = (s) => document.querySelector(s); export const show = (s, v) => $(s).classList.toggle('hide', !v);
 const over = $('#over'), o2 = over.getContext('2d'), map = $('#map').getContext('2d'), v = new THREE.Vector3(), nums = []; let bt, tt, W, H;
@@ -15,14 +16,14 @@ export function hud(p, st, cds, boss, side = '', trial = null) {
   set('side', side, (x) => { $('#side').textContent = x; }); 
   const bar = (s, a, b) => set(s, Math.ceil(a) + '/' + b, (t) => { $(s + ' i').style.transform = `scaleX(${Math.max(0, a / b)})`; const sp = $(s + ' span'); if (sp) sp.textContent = t; });
   bar('.hp', p.hp, p.maxHp); bar('.mp', p.mp, p.maxMp); set('xp', p.exp / p.need, (x) => { $('.xp i').style.transform = `scaleX(${x})`; }); set('lv', p.lv, (x) => { $('#lv').textContent = x; }); set('pot', p.potions, (x) => { $('#pot').textContent = x; });
-  const q = STAGES[st.stage]; set('q', trial ? `${trial.title()}|${trial.text()}` : q.title + '|' + q.text + (q.kills ? ` (${Math.min(st.kills, q.kills)}/${q.kills})` : q.level ? ` (현재 ${p.lv})` : q.seals ? ` (${(st.seals || []).length}/3)` : q.vents ? ` (${(st.vents || []).length}/3)` : ''), (x) => { const [a, b] = x.split('|'); $('#quest b').textContent = a; $('#quest span').textContent = b; });
+  const q = STAGES[st.stage]; set('q', trial ? `${trial.title()}|${trial.text()}` : q.title + '|' + q.text + (q.kills ? ` (${Math.min(st.kills, q.kills)}/${q.kills})` : q.level ? ` (현재 ${p.lv})` : q.seals ? ` (${(st.seals || []).length}/3)` : q.lamps ? ` (${(st.lamps || []).length}/3)` : q.vents ? ` (${(st.vents || []).length}/3)` : ''), (x) => { const [a, b] = x.split('|'); $('#quest b').textContent = a; $('#quest span').textContent = b; });
   for (const [k, c] of Object.entries(cds)) set('cd' + k, Math.round((c.left / c.max) * 50) * 2, (x) => { $(`[data-a=${k}] i`).style.setProperty('--p', x + '%'); });
   for (const k of ['spin', 'wave', 'ult']) set('low' + k, p.mp < p.sk[k].mp, (x) => $(`[data-a=${k}]`).classList.toggle('low', x));
   set('boss', !!boss, (x) => show('#boss', x)); if (boss) { set('bn', boss.def.name, (x) => { $('#boss b').textContent = x; }); set('bh', Math.max(0, boss.hp / boss.maxHp), (x) => { $('#boss i').style.transform = `scaleX(${x})`; }); }
 }
 const proj = (cam, x, y, z) => { v.set(x, y, z).project(cam); return v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 ? [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H] : null; };
 function text(t, x, y, size, color, w = 700) { o2.font = `${w} ${size}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; o2.textAlign = 'center'; o2.lineWidth = 4; o2.lineJoin = 'round'; o2.strokeStyle = 'rgba(20,14,24,.85)'; o2.strokeText(t, x, y); o2.fillStyle = color; o2.fillText(t, x, y); }
-const WARN = ['crouch', 'raise', 'sting', 'erupt', 'fuse'];
+const WARN = ['crouch', 'raise', 'sting', 'erupt', 'fuse', 'strike', 'aim'];
 export function overlay(cam, dt, enemies, npcs, pos, stage) {
   o2.clearRect(0, 0, W, H);
   for (const e of enemies) {
@@ -38,6 +39,7 @@ function paintMap(c, S, ctr, k, lim, p, yaw, enemies, npcs, goal, dun, marks, wp
   const R = S / k / 2 + 4, H = S / 2; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#5f7f45'; c.fillRect(0, 0, S, S); c.translate(H, H); c.scale(k, k); c.translate(-ctr.x, -ctr.z);
   const dot = (x, z, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, z, r, 0, 7); c.fill(); }, back = (col) => { c.fillStyle = col; c.fillRect(ctr.x - R, ctr.z - R, R * 2, R * 2); };
   if (inTrial(p)) { back('#17131f'); dot(TRIAL.x, TRIAL.z, TRIAL.r, '#5b5470'); dot(TRIAL.exit.x, TRIAL.exit.z, 1.8, '#a9c8ff'); }
+  else if (inStar(p)) { back('#17132c'); c.strokeStyle = '#6b6590'; c.lineWidth = 4.6; for (const q of BRIDGES) { c.beginPath(); c.moveTo(q.a.x, q.a.z); c.lineTo(q.b.x, q.b.z); c.stroke(); } for (const s of ISLES) dot(s.x, s.z, s.r, '#6b6590'); dot(STAR.camp.x, STAR.camp.z, 7, '#a98d62'); dot(STAR.arena.x, STAR.arena.z, 15, '#3f3a5a'); dot(STAR.exit.x, STAR.exit.z, 1.8, '#a9c8ff'); }
   else if (inDungeon(p.x)) { back('#17131f'); dun.drawMap(c); }
   else { back('#77746c'); for (const m of MAPS) if (Math.abs(m.x + m.w / 2 - ctr.x) < m.w / 2 + R) c.drawImage(m.img, m.x, m.z, m.w, m.d); }
   for (const w of wps) dot(w.x, w.z, 2, '#7cc4ff'); for (const m of marks) dot(m.x, m.z, 1.7, m.c);
@@ -48,7 +50,7 @@ function paintMap(c, S, ctr, k, lim, p, yaw, enemies, npcs, goal, dun, marks, wp
 }
 export const minimap = (p, yaw, enemies, npcs, goal, dun, marks, wps) => paintMap(map, 300, p, 3.1, 128, p, yaw, enemies, npcs, goal, dun, marks, wps);
 export function bigMap(cv, p, yaw, enemies, npcs, goal, dun, marks, wps) {
-  const M = MAPS.find((m) => m.name === (inFire(p) ? '잿불 협곡' : inSnow(p.x) ? '서리 고개' : '새벽 들판')), area = inTrial(p) ? [TRIAL, 60, '시련의 제단'] : inDungeon(p.x) ? [{ x: CRYPT_AT.x + 6, z: -58 }, 160, '잊힌 납골당'] : [{ x: M.x + M.w / 2, z: M.z + M.d / 2 }, M.d, M.name];
+  const M = MAPS.find((m) => m.name === (inFire(p) ? '잿불 협곡' : inSnow(p.x) ? '서리 고개' : '새벽 들판')), area = inTrial(p) ? [TRIAL, 60, '시련의 제단'] : inStar(p) ? [{ x: STAR.x, z: STAR.z - 13 }, 164, '별무덤'] : inDungeon(p.x) ? [{ x: CRYPT_AT.x + 6, z: -58 }, 160, '잊힌 납골당'] : [{ x: M.x + M.w / 2, z: M.z + M.d / 2 }, M.d, M.name];
   const S = cv.width, c = cv.getContext('2d'), k = S / area[1], [q] = area; paintMap(c, S, q, k, S * 0.47, p, yaw, enemies, npcs, goal, dun, marks, wps); c.setTransform(1, 0, 0, 1, 0, 0); c.font = `700 ${S / 28}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = 'rgba(20,14,24,.9)';
   if (area[2] === M.name) for (const o of PLACES) if (Math.abs(o.x - q.x) < M.w / 2 && !wps.some((w) => Math.hypot(w.x - o.x, w.z - o.z) < 22)) { const x = (o.x - q.x) * k + S / 2, y = (o.z - q.z) * k + S / 2; c.strokeText(o.name, x, y); c.fillStyle = '#f3e6c8'; c.fillText(o.name, x, y); }
   for (const w of wps) { const x = (w.x - q.x) * k + S / 2, y = (w.z - q.z) * k + S / 2; if (x < 0 || y < 0 || x > S || y > S) continue; c.strokeText(w.name, x, y - 14); c.fillStyle = '#d7ecff'; c.fillText(w.name, x, y - 14); } return area[2];

@@ -40,7 +40,7 @@ export const TALENTS = {
 export const TRIAL = { ...TRIAL_AT, r: 17, start: spot(TRIAL_AT, 0, 9), exit: spot(TRIAL_AT, 0, 15.5), unlock: 5, lvUp: 0.8, lvUp2: 0.07, exp: 0.15 };
 // 기억의 결투: 쓰러뜨린 보스와 다시 겨룬다. 주인공 레벨(lv)과 단계(1~max)에 맞춰 강해진다
 export const DUEL = { max: 10, hp: (lv, r) => 210 * lv ** 1.6 * (1 + 0.22 * (r - 1)), atk: (lv, r) => (20 + 1.35 * lv) * (1 + 0.12 * (r - 1)), gold: (r) => 150 + 80 * r, legend: (r) => 0.06 + 0.06 * r,
-  list: [{ id: 'morben', name: '재의 군주 모르벤', icon: '💀', after: 5 }, { id: 'guardian', name: '파수꾼 그라크', icon: '🛡️', after: 7 }, { id: 'queen', name: '서리 여왕 이스라', icon: '❄️', after: 12, skin: true }, { id: 'ignis', name: '화염룡 이그니스', icon: '🐉', after: 18, skin: 'fire' }] };
+  list: [{ id: 'morben', name: '재의 군주 모르벤', icon: '💀', after: 5 }, { id: 'guardian', name: '파수꾼 그라크', icon: '🛡️', after: 7 }, { id: 'queen', name: '서리 여왕 이스라', icon: '❄️', after: 12, skin: true }, { id: 'ignis', name: '화염룡 이그니스', icon: '🐉', after: 18, skin: 'fire' }, { id: 'belian', name: '잿빛 왕 벨리안', icon: '👑', after: 24, skin: 'star' }] };
 export const ALTAR = { x: -5, z: 25 };
 export const COMBO = [
   { anim: '1H_Melee_Attack_Slice_Diagonal', dur: 0.5, hit: 0.2, speed: 1.75, mult: 1.0, range: 3.1, arc: 1.25 },
@@ -60,6 +60,8 @@ export const ENEMIES = {
   golem: { wild: true, name: '얼음 골렘', hp: 290, atk: 21, exp: 72, speed: 2.1, range: 9, sight: 14, windup: 1.15, cool: [0.9, 1.6], scale: 1, r: 1.1, h: 3.9, poise: true, blood: 0x9fd6f5 },
   scorpion: { wild: true, name: '용암 전갈', hp: 125, atk: 14, exp: 42, speed: 3.6, range: 8, sight: 15, windup: 0.65, cool: [1.2, 2.2], scale: 1.15, r: 0.8, h: 2.2, poise: true, blood: 0xff8a2c },
   beetle: { wild: true, name: '폭탄 딱정벌레', hp: 48, atk: 12, exp: 20, speed: 4.8, range: 2, sight: 15, windup: 1, cool: [0, 0], scale: 1, r: 0.6, h: 1.8, poise: true, blast: 3.2, blood: 0xff8a2c },
+  shade: { wild: true, name: '별그림자', hp: 105, atk: 14, exp: 22, speed: 4.6, range: 8, sight: 16, windup: 0.65, cool: [1.4, 2.6], scale: 1.1, h: 2.5, blood: 0xb39cff },
+  sentinel: { wild: true, name: '별 파수기', hp: 130, atk: 17, exp: 26, speed: 3, range: 13, sight: 17, windup: 1, cool: [1.8, 2.8], scale: 1.1, r: 0.8, h: 3, ranged: true, blood: 0xffe08a },
   spirit: { name: '얼음 정령', hp: 88, atk: 12, exp: 40, speed: 3.6, range: 7.5, sight: 15, windup: 0.95, cool: [2.0, 3.0], scale: 1, ranged: true },
 };
 export const BOSS = { name: '재의 군주 모르벤', hp: 2900, atk: 27, exp: 300, speed: 2.7, scale: 2.1 };
@@ -82,8 +84,19 @@ export const FIRE_CAMPS = put(FIRE_AT, [
   { x: -30, z: -40, lv: 13, mobs: ['scorpion', 'mage', 'warrior'] }, { x: 26, z: -40, lv: 13, mobs: ['scorpion', 'rogue'] }, { x: -59, z: -63, lv: 14, mobs: ['spirit', 'beetle', 'spirit'] }, { x: 80, z: -60, lv: 15, mobs: ['dragon'] }, { x: -24, z: -76, lv: 14, mobs: ['warrior', 'rogue', 'beetle'] },
   { x: 22, z: -112, lv: 14, mobs: ['scorpion', 'rogue', 'scorpion'] }, { x: 59, z: -127, lv: 15, mobs: ['scorpion', 'warrior', 'beetle', 'spirit'] }, { x: -30, z: -126, lv: 14, mobs: ['spirit', 'slime', 'mage'] }, { x: -34, z: -166, lv: 15, mobs: ['warrior', 'scorpion', 'warrior'] }, { x: 44, z: -172, lv: 15, mobs: ['spirit', 'beetle', 'spirit'] }, { x: -74, z: -186, lv: 16, mobs: ['dragon'] },
 ]);
+// 별무덤 (z -900 부근). 섬과 다리의 배치는 src/star.js
+export const KING = { name: '잿빛 왕 벨리안', hp: 46000, atk: 58, exp: 1900, speed: 3.2, scale: 2.3 };
+export const STAR = { x: 0, z: -900, camp: { x: 0, z: -854 }, arena: { x: 0, z: -966, r: 17 }, start: { x: 0, z: -860 }, exit: { x: 8, z: -850 }, gate: { x: 6.5, z: 26 } };
+export const inStar = (p) => p.z < -AWAY;
+// 별의 등대: 켜는 동안(time초) 빛(r) 안에 머물러야 한다
+export const LAMP = { time: 18, r: 6.5 };
+export const LAMPS = [{ x: -32, z: -898 }, { x: 32, z: -906 }, { x: -28, z: -938 }];
+export const STAR_CAMPS = [
+  { x: 5, z: -886, lv: 18, mobs: ['shade', 'rogue', 'shade'] }, { x: -7, z: -891, lv: 18, mobs: ['sentinel', 'minion', 'minion'] }, { x: 0, z: -926, lv: 19, mobs: ['warrior', 'sentinel', 'shade'] },
+  { x: 26, z: -939, lv: 20, mobs: ['sentinel', 'mage', 'sentinel', 'shade'] },
+];
 // 촌장에게 말을 걸어야 넘어가는 단계
-export const REPORT = [0, 4, 7, 12, 13, 18];
+export const REPORT = [0, 4, 7, 12, 13, 18, 19, 24];
 // ── 새벽 들판 배치 ── x: 동서로 걸을 수 있는 한계(±), north/south: 남북 한계
 export const FIELD = { x: 110, north: -235, south: 95 };
 export const NEST = { x: 86, z: -200 }, FARM = { x: -64, z: 38 }, HILL = { x: 74, z: 0 }, LAKE = { x: -72, z: -69, r: 17 }, FOREST = { x: -62, z: -120 }, OLDTOWN = { x: 60, z: -150 }, STONES = { x: -74, z: -182 };
@@ -93,6 +106,7 @@ export const WAYPOINTS = [
   { id: 'forest', name: '숲 어귀', x: -40, z: -92, at: { x: -37, z: -91 }, field: 1 }, { id: 'oldtown', name: '불탄 마을', x: 44, z: -132, at: { x: 47, z: -130 }, field: 1 }, { id: 'ruins', name: '북쪽 폐허 앞', x: 5.5, z: -180, at: { x: 1, z: -178 }, field: 1 },
   { id: 'snow', name: '서리 야영지', ...SNOW.camp, at: SNOW.start, stage: 9 }, { id: 'ridge', name: '얼음 고갯마루', ...spot(SNOW_AT, 9, -84), at: spot(SNOW_AT, 6, -81), reg: 'snow' }, { id: 'court', name: '얼음 궁정 앞', ...spot(SNOW_AT, 6, -157), at: spot(SNOW_AT, 1, -154), reg: 'snow' },
   { id: 'fire', name: '협곡 야영지', ...FIRE.camp, at: FIRE.start, stage: 15 }, { id: 'shore', name: '용암 호숫가', ...spot(FIRE_AT, 14, -70), at: spot(FIRE_AT, 10, -67), reg: 'fire' }, { id: 'crater', name: '분화구 앞', ...spot(FIRE_AT, 6, -160), at: spot(FIRE_AT, 1, -157), reg: 'fire' },
+  { id: 'star', name: '별무덤 야영지', ...STAR.camp, at: STAR.start, stage: 21 },
 ];
 export const CART = { x: -8, z: 35 };
 export const CRYPT = { x: 80, z: -98 };
@@ -139,6 +153,12 @@ export const STAGES = [
   { title: '용암 심장', text: '용암 심장 부수기', vents: 3 },
   { title: '최초의 불', text: '분화구에서 화염룡 이그니스 처치' },
   { title: '마지막 귀환', text: '촌장 에단에게 돌아가기' },
+  { title: '사라지는 별', text: '촌장 에단과 대화하기' },
+  { title: '별의 문', text: '마을 북문 밖 별의 문으로 들어가기' },
+  { title: '별의 문', text: '별지기 노아와 대화하기' },
+  { title: '꺼진 등대', text: '별의 등대 밝히기', lamps: 3 },
+  { title: '잿빛 왕관', text: '빈 옥좌에서 잿빛 왕 벨리안 처치' },
+  { title: '긴 밤의 끝', text: '촌장 에단에게 돌아가기' },
   { title: '새벽을 지킨 자', text: '시련의 제단에서 보스와 다시 겨룰 수 있습니다' },
 ];
 export const TALK = {
@@ -162,12 +182,19 @@ export const TALK = {
     ['용암 심장 셋이 용에게 힘을 대고 있다더군. 건드리면 수호자들이 깨어날 걸세.'],
     ['이그니스가 하늘로 솟으면 붉은 원에서 벗어나게. 내려앉은 직후가 기회일세.'],
     ['불길이 잦아들었네! 왕관을 빚은 불까지 자네가 꺼뜨렸군.', '이제 정말로 끝일세. 마을 모두가 자네를 기다리고 있네.'],
-    ['새벽 마을은 언제나 자네의 집일세. 납골당이나 서리 고개에 다시 가 보는 것도 좋겠지.'],
+    ['쉬고 있었는데 미안하네. 밤하늘을 보았나? 별이 하나씩 꺼지고 있어.', '왕관은 녹았고 빚은 불도 꺼졌지. 하지만 왕관에는 처음부터 주인이 있었네. 하늘에 갇힌 잿빛 왕… 그자가 별빛을 먹고 깨어나는 중일세.', '북문 밖, 시련의 제단 맞은편에 별의 문이 열렸네. 그 너머에 별지기가 산다고 들었네.'],
+    ['별의 문은 북문 밖, 시련의 제단 맞은편에 있네. 권장 레벨은 19일세.'],
+    ['별지기 노아를 찾아가게. 문을 나서면 바로 보일 걸세.'],
+    ['등대를 밝히려면 그 빛 안에서 버텨야 한다더군. 물러서지 말게.'],
+    ['벨리안이 마지막일세. 그자의 빛줄기는 구르면 넘을 수 있네.'],
+    ['하늘을 보게! 별이 모두 돌아왔어. 자네가 해냈네, 정말로 해냈어.', '왕관도, 빚은 불도, 주인도 이제 없네. 마을 사람들이 모두 나와 있네. 함께 가세.'],
+    ['새벽 마을은 언제나 자네의 집일세. 시련의 제단에서 솜씨를 갈고닦아도 좋겠지.'],
   ],
   healer: [['다친 곳을 보여 주세요. …자, 됐어요. 물약도 채워 뒀답니다.']],
   guard: [['길을 벗어나면 해골 무리가 있소. 사수는 거리를 두니 먼저 처리하는 게 좋소.', '투사는 웬만한 공격에 움찔하지 않소. 크게 휘두를 때 옆으로 구르시오.']],
   scout: [['여기까지 잘 왔어요. 모닥불 곁에 있으면 안전해요.']],
   miner: [['용암은 밟으면 데이지만, 구르면 짧은 줄기는 넘을 수 있어요. 급하면 돌다리로 건너세요.']],
+  keeper: [['섬 밖으로 떨어질 걱정은 마세요. 별빛이 발밑을 붙잡아 준답니다.', '파수기의 가는 선이 보이면 옆으로 비키세요. 때리면 조준이 흐트러져요.']],
   smith: [['장비를 팔거나 강화하고 싶으면 맡겨 주시오.']],
 };
 // 의뢰: kill=처치 대상, drop=해당 적이 떨어뜨리는 물건, herb=들판에서 채집
@@ -181,9 +208,12 @@ export const SIDE = [
   { id: 'golems', npc: 'scout', title: '길을 막은 얼음', text: '얼음 골렘 처치', need: 2, kill: 'golem', after: 10, gold: 260, exp: 460, rarity: 2, slot: 'ring', start: ['얼음 골렘 둘이 길목을 막고 있어요. 앞에서 때리면 얼음 갑옷에 막히니 조심하세요.'], mid: '골렘이 땅을 내려친 직후가 기회예요. 가슴의 핵이 드러나요.', done: ['길이 열렸네요! 골렘의 핵으로 만든 반지예요.'] },
   { id: 'stings', npc: 'miner', title: '땅속의 독침', text: '용암 전갈 처치', need: 4, kill: 'scorpion', after: 16, gold: 480, exp: 800, rarity: 2, slot: 'armor', start: ['용암 전갈들이 갱도 밑을 파고 다녀요. 넷만 잡아 주세요.'], mid: '흙먼지가 멈추면 바로 피하세요. 그 자리에서 솟아올라요.', done: ['이제 바닥이 조용하네요. 전갈 껍질로 덧댄 갑옷이에요.'] },
   { id: 'mages', npc: 'healer', title: '지하의 저주', text: '납골당의 해골 주술사 처치', need: 4, kill: 'mage', after: 5, gold: 160, exp: 260, rarity: 2, slot: 'ring', start: ['납골당에서 저주가 새어 나와요. 주술사 넷을 쓰러뜨리면 멈출 거예요.'], mid: '주술사는 납골당 안쪽 방에 있어요.', done: ['저주가 걷혔어요! 오래 간직해 온 반지를 드릴게요.'] },
+  { id: 'shades', npc: 'keeper', title: '등 뒤의 그림자', text: '별그림자 처치', need: 4, kill: 'shade', after: 22, gold: 600, exp: 700, rarity: 2, slot: 'armor', start: ['별그림자들이 꺼진 별을 주워 먹고 있어요. 넷만 쫓아 주시겠어요?', '사라졌다 싶으면 등 뒤에 있어요. 바로 구르세요.'], mid: '별그림자는 큰 섬마다 숨어 있어요.', done: ['별 몇 개가 다시 깜빡이네요. 별빛으로 짠 갑옷이에요.'] },
+  { id: 'eyes', npc: 'keeper', title: '눈먼 파수기', text: '별 파수기 처치', need: 4, kill: 'sentinel', after: 22, gold: 680, exp: 800, rarity: 3, slot: 'ring', start: ['옛날에는 저를 지켜 주던 파수기들인데, 이제는 아무나 쏘아요. 넷만 편히 쉬게 해 주세요.'], mid: '파수기는 멀리서 쏘니 기둥 뒤로 돌아 다가가세요.', done: ['고마워요. 가장 오래된 파수기의 눈으로 만든 반지예요. 소중히 써 주세요.'] },
 ];
 export const STORY = {
   intro: ['오래전, 새벽 마을의 사람들은 죽은 자를 부리던 왕관을 땅속 깊이 묻었다.', '백 년이 흐른 어느 밤, 북쪽 폐허에 보랏빛 불이 켜지고 뼈들이 일어섰다.', '길을 잃고 쓰러진 당신을 마을 사람들이 거두었다. 그리고 오늘, 당신이 눈을 떴다.'],
   end: ['왕관은 대장간의 불 속에서 천천히 녹아내렸다. 들판의 뼈들은 비로소 흙으로 돌아갔다.', '서리 고개에는 백 년 만에 봄비가 내렸다. 세라는 천막을 걷고 집으로 돌아왔다.', '사람들은 더 이상 밤을 두려워하지 않았다. 새벽이 오리라는 것을 알았으므로.', '그러나 그날 밤, 왕관을 삼킨 대장간의 불은 꺼지지 않았다.\n불길은 동쪽을 향해 몸을 기울이고 있었다.'],
-  end2: ['이그니스가 쓰러지자 협곡의 용암은 검은 돌로 굳어 갔다.', '광부들은 갱도를 다시 열었고, 대장간의 불은 평범한 불로 돌아왔다.', '왕관을 빚은 불도, 왕관을 쓴 자도 이제 없다. 남은 것은 새벽뿐이었다.', '잿빛 왕관 — 끝.\n플레이해 주셔서 고맙습니다.\n\n해골 KayKit (Kay Lousberg) · 건물·던전·몬스터 Quaternius · 엔진 Three.js'],
+  end2: ['이그니스가 쓰러지자 협곡의 용암은 검은 돌로 굳어 갔다.', '광부들은 갱도를 다시 열었고, 대장간의 불은 평범한 불로 돌아왔다.', '왕관을 빚은 불도, 왕관을 쓴 자도 이제 없다. 사람들은 그렇게 믿었다.', '그날 밤, 촌장은 하늘을 올려다보다 걸음을 멈추었다.\n별 하나가 소리 없이 꺼졌다.'],
+  end3: ['벨리안이 무너지자, 그가 삼킨 별들이 하나씩 하늘로 돌아갔다.', '노아는 등대 셋에 불을 나누어 붙였다. 이제 별지기는 혼자가 아니었다.', '마을 사람들은 밤새 잠들지 않고 하늘을 보았다. 처음으로, 밤이 아름답다고 말하면서.', '그리고 새벽이 왔다. 누구의 왕관도 필요 없는 새벽이.', '잿빛 왕관 — 끝.\n플레이해 주셔서 고맙습니다.\n\n해골 KayKit (Kay Lousberg) · 건물·던전·몬스터 Quaternius · 엔진 Three.js'],
 };
