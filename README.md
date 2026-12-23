@@ -11,11 +11,11 @@
 | 이동 | W A S D / 방향키 | 왼쪽 화면 끌기 |
 | 시점 | 마우스 (잠금이 안 되면 우클릭 드래그) | 오른쪽 화면 끌기 |
 | 공격 (누르고 있으면 연속) | 좌클릭 / J | 큰 버튼 |
-| 회피 | Space | 💨 |
+| 회피 | Space | 발 모양 버튼 |
 | 기술 (직업마다 다름) | 1 / 2 | 작은 버튼 2개 |
 | 궁극기 (레벨 5부터) | 3 | 금색 테두리 버튼 |
-| 가방 / 특성 / 의뢰 | I / T / Q | 🎒 |
-| 물약 / 대화 | R / F | 🧪 / 화면 버튼 |
+| 가방 / 특성 / 의뢰 | I / T / Q | 가방 버튼 |
+| 물약 / 대화 | R / F | 물약 버튼 / 화면 버튼 |
 | 말 타고 내리기 (첫 보스를 쓰러뜨린 뒤) | G | 🐎 |
 | 확대·축소 / 일시 정지 | 휠 / Esc, P | - / Ⅱ |
 
@@ -34,7 +34,7 @@
 | 돌발 전투 | 돌아다니다 보면 습격, 위험에 빠진 상인, 달아나는 황금 슬라임을 만납니다 |
 | 지도 안개 | 가 본 곳만 지도에 드러납니다. 탐험 기록은 의뢰 화면에서 봅니다 |
 
-전체 지도는 `M` 키(휴대폰은 🎒 → 지도)로 엽니다. 마을은 전투 중만 아니면 어디서나, 다른 지점은 모닥불 옆에서 빠르게 이동할 수 있습니다. 대장간에서는 같은 등급 장비 3개를 한 단계 높은 장비 1개로 합성합니다.
+전체 지도는 `M` 키(휴대폰은 가방 버튼 → 지도)로 엽니다. 마을은 전투 중만 아니면 어디서나, 다른 지점은 모닥불 옆에서 빠르게 이동할 수 있습니다. 대장간에서는 같은 등급 장비 3개를 한 단계 높은 장비 1개로 합성합니다.
 
 저장은 브라우저에 보관됩니다. 다른 기기로 옮기거나 백업하려면 일시 정지 → **저장 백업·옮기기**에서 코드나 파일로 내보내고, 새 기기의 첫 화면에서 **저장 불러오기**를 누르세요.
 
@@ -71,6 +71,10 @@ npm run build
 | `src/explore.js` | 야영지 점령, 숨은 보물, 돌발 전투, 필드 보스, 말타기, 지도 안개 |
 | `src/forts.js` / `src/horse.js` | 목책·보물 / 말의 모양과 움직임 |
 | `src/altar.js` | 시련의 제단 화면(끝없는 시련 · 기억의 결투)과 기록 |
+| `src/style.css` | 화면 색·크기·배치. 창·버튼 색은 맨 위 `:root`에서 한 번에 바꿉니다 |
+| `src/icons.js` | 장비·기술·단추 그림. 장비는 단계가 모양을, 등급이 색을 정합니다 |
+| `src/portrait.js` | 대화창 초상화와 가방의 주인공 그림(3D 인물을 찍어서 사용) |
+| `assets/fonts/` | 글꼴 원본. 빌드할 때 게임에 나오는 글자만 골라 넣습니다 |
 | `src/guide.js` | 조작 안내와 도움말 |
 | `src/trial.js` | 시련의 제단 (단계별 적 구성, 보상) |
 | `src/panel.js` / `src/options.js` | 가방·대장간·특성·의뢰 화면 / 설정 |
@@ -83,5 +87,6 @@ npm run build
 ## 에셋
 - 해골 모델·애니메이션: [KayKit Skeletons](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0), Kay Lousberg, CC0 (`assets/LICENSE-KayKit.txt`)
 - 마을 건물·던전·슬라임·박쥐·비룡: [Quaternius](https://quaternius.com) Medieval Village / Modular Dungeon / Animated Monster Pack, CC0 (`assets/LICENSE-Quaternius.txt`)
+- 글꼴: [Pretendard](https://github.com/orioncactus/pretendard)와 [고운바탕](https://github.com/yangheeryu/Gowun-Batang)에서 필요한 글자만 추린 것, SIL OFL 1.1 (`assets/LICENSE-Pretendard.txt`, `assets/LICENSE-GowunBatang.txt`)
 - 3D 엔진: [Three.js](https://threejs.org), MIT
-- 주인공·NPC·지형·폐허·효과음·배경음악: 코드로 직접 제작
+- 주인공·NPC·지형·폐허·효과음·배경음악·화면 아이콘: 코드로 직접 제작
