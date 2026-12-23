@@ -55,12 +55,12 @@ export const explore = {
   dig(i) { const g = this.g, t = TREASURES[i]; g.st.dig.push(i); sfx('quest'); burst(t.x, heightAt(t.x, t.z) + 0.4, t.z, 0x8a6a48, 22, { speed: 5 }); burst(t.x, heightAt(t.x, t.z) + 0.8, t.z, 0xffd977, 26, { speed: 5 }); g.gold(30 + t.lv * 22, t); g.dropItem(roll(t.lv + 1, Math.random() < 0.3 ? 2 : 1), { x: t.x + 1.6, z: t.z }); banner('숨은 보물', `${g.st.dig.length}/${TREASURES.length}`, 2000); g.save(); },
   // ── 돌발 전투 ── 싸우지 않고 돌아다닌 시간만 센다
   roam(dt) {
-    const g = this.g, p = g.player.pos, st = g.st; if (this.event) return this.play(dt);
+    const g = this.g, p = g.player.pos, st = g.st; if (this.event) return g.vent || g.boss.active ? this.stop() : this.play(dt); // 이야기 전투가 시작되면 돌발 전투는 끝난다
     if (this.quiet || st.stage < 1 || g.player.lv < 2 || !(g.inField || g.cold || g.hot) || g.boss.active || g.vent || g.fighting() || g.player.speed < 3) return; if (Math.abs(p.x) > FIELD.x - 6 && Math.abs(p.x) < REGION.near + 6) return;
     if (dist2(p, VILLAGE) < 38 || [SNOW.camp, FIRE.camp].some((c) => dist2(c, p) < 28) || ARENAS.some((a) => dist2(a, p) < 45) || CHAMPS.some((c) => dist2(c, p) < 35) || FORTS.some((c) => dist2(c, p) < 22)) return;
     if ((this.wait -= dt) > 0) return; const L = ['ambush', 'merchant', 'gold'].filter((k) => k !== this.last); this.start(L[Math.floor(rand(L.length))]);
   },
-  add(kind, x, z, lv, o) { const g = this.g, e = new Enemy(g, kind, lv, { x, z }, g.hot ? 'fire' : g.cold, false, o); e.temp = true; e.spawn(!o); e.pos.set(x, heightAt(x, z), z); g.enemies.push(e); return e; },
+  add(kind, x, z, lv, o) { const g = this.g, e = new Enemy(g, kind, lv, { x, z }, g.hot ? 'fire' : g.cold, false, o); e.temp = e.guest = true; /* guest: 용암 심장의 수호자로 세지 않는다 */ e.spawn(!o); e.pos.set(x, heightAt(x, z), z); g.enemies.push(e); return e; },
   around(c, r0, r1, a) { for (let n = 0; n < 24; n++) { const b = a + (n % 2 ? 1 : -1) * n * 0.26, r = rand(r0, r1), x = c.x + Math.sin(b) * r, z = c.z + Math.cos(b) * r; if (open(x, z)) return { x, z }; } return null; },
   start(type) {
     const g = this.g, p = g.player, c = ALL.reduce((a, b) => (dist2(a, p.pos) < dist2(b, p.pos) ? a : b)), lv = c.lv, mobs = c.mobs.filter((k) => !['dragon', 'golem', 'beetle'].includes(k)); while (mobs.length < 3) mobs.push(g.cold ? 'wolf' : 'minion'); this.wait = 6;
