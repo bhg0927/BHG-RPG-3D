@@ -17,13 +17,13 @@ const pool = new Map(), KEEP = 6;
 
 export class Enemy {
   // skin: true = 서리, 'fire' = 잿불, 'star' = 별빛. lazy: 모델 없이 자리만 잡아 두고 주인공이 다가오면 wake() 로 만든다
-  constructor(g, kind, lv, home, skin = false, lazy = false) {
-    const frost = skin === true, hot = (this.hot = skin === 'fire'); this.frost = frost; this.star = skin === 'star'; this.g = g; this.kind = kind; this.lv = lv; this.home = home; this.W = WILD[kind]; this.def = this.W ? ENEMIES[kind] : frost && kind !== 'spirit' ? { ...ENEMIES[kind], name: '서리 ' + ENEMIES[kind].name.split(' ').pop() } : hot ? { ...ENEMIES[kind], name: kind === 'spirit' ? '불꽃 정령' : '잿불 ' + ENEMIES[kind].name.split(' ').pop() } : skin === 'star' ? { ...ENEMIES[kind], name: '별빛 ' + ENEMIES[kind].name.split(' ').pop() } : ENEMIES[kind]; this.r = this.def.r || 0.55 * this.def.scale;
+  constructor(g, kind, lv, home, skin = false, lazy = false, o = {}) {
+    const frost = skin === true, hot = (this.hot = skin === 'fire'); this.frost = frost; this.star = skin === 'star'; this.g = g; this.kind = kind; this.lv = lv; this.home = home; this.W = WILD[kind]; this.def = this.W ? ENEMIES[kind] : frost && kind !== 'spirit' ? { ...ENEMIES[kind], name: '서리 ' + ENEMIES[kind].name.split(' ').pop() } : hot ? { ...ENEMIES[kind], name: kind === 'spirit' ? '불꽃 정령' : '잿불 ' + ENEMIES[kind].name.split(' ').pop() } : skin === 'star' ? { ...ENEMIES[kind], name: '별빛 ' + ENEMIES[kind].name.split(' ').pop() } : ENEMIES[kind]; if (o.def) this.def = { ...this.def, ...o.def }; this.fort = o.fort ?? -1; this.champ = o.champ ?? -1; this.flee = !!o.flee; this.tint = o.tint; this.r = this.def.r || 0.55 * this.def.scale;
     this.maxHp = Math.round(this.def.hp * (1 + 0.24 * (lv - 1))); this.atk = this.def.atk * (1 + 0.15 * (lv - 1)); this.exp = Math.round(this.def.exp * (1 + 0.18 * (lv - 1)));
-    this.look = kind + skin; this.actor = null; this.pos = new THREE.Vector3(); if (!lazy) this.wake(); this.spawn(false);
+    this.maxHp = o.hp || Math.round(this.maxHp * (o.k || 1)); this.atk = o.atk || this.atk; this.exp = o.exp || Math.round(this.exp * (o.k || 1)); this.look = kind + skin + (o.tint || ''); this.actor = null; this.pos = new THREE.Vector3(); if (!lazy) this.wake(); this.spawn(false);
   }
   wake() {
-    const { frost, hot, kind } = this, A = (this.actor = pool.get(this.look)?.pop() || (this.W ? new WildActor(kind) : makeSkeleton(kind, frost ? 0xffffff : hot ? 0xffa030 : this.star ? 0xffe08a : 0x66ccff, frost ? 0x9fd0ff : hot ? 0xff9468 : this.star ? 0xa89cf0 : 0)));
+    const { frost, hot, kind } = this, A = (this.actor = pool.get(this.look)?.pop() || (this.W ? new WildActor(kind) : makeSkeleton(kind, frost ? 0xffffff : hot ? 0xffa030 : this.star ? 0xffe08a : 0x66ccff, frost ? 0x9fd0ff : hot ? 0xff9468 : this.star ? 0xa89cf0 : this.tint || 0)));
     A.root.scale.setScalar(this.def.scale); A.root.position.copy(this.pos); this.pos = A.root.position; A.root.rotation.y = this.yaw || 0; A.root.visible = true; if (A.k !== undefined) A.k = 1; if (A.sink !== undefined) A.sink = 0; if (A.fd !== undefined) A.fd = 1; A.play('Idle', { fade: 0 }); this.g.scene.add(A.root);
   }
   // 모델을 거둬들인다. 살아 있으면 제자리로 돌아가 쉬는 것으로 친다
@@ -47,7 +47,8 @@ export class Enemy {
     if (!this.actor) { this.t += dt; return; } // 모델이 없을 때는 다시 나타날 시간만 센다
     const p = this.g.player, d = dist2(this.pos, p.pos), A = this.actor, to = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z); this.t += dt; this.cool -= dt; const alive = !p.dead && !safeZone(p.pos);
     const hd = Math.hypot(this.home.x - this.pos.x, this.home.z - this.pos.z);
-    if (this.W && BUSY.includes(this.state)) { if (this.state === 'spent') { A.play('Idle'); if (this.t > this.rest) { A.act = ''; this.set('chase'); } } else { A.play('Idle'); this.W.tick(this, dt, p, to); if (this.dead) return; } }
+    if (this.champ >= 0) this.stomp(dt, p, d); if (this.flee && !['hit', 'dead'].includes(this.state)) this.run(dt, p, d, to);
+    else if (this.W && BUSY.includes(this.state)) { if (this.state === 'spent') { A.play('Idle'); if (this.t > this.rest) { A.act = ''; this.set('chase'); } } else { A.play('Idle'); this.W.tick(this, dt, p, to); if (this.dead) return; } }
     else switch (this.state) {
       case 'idle': A.play('Idle'); if (alive && d < this.def.sight) { this.set('chase'); this.g.alert(this); } else if (this.t > 3.5 + (this.home.x % 3)) this.set('wander'); break;
       case 'wander': if (this.t < 0.05) this.wy = hd > 3 ? Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z) : rand(6.28); A.play('Walking_D_Skeletons'); this.walk(this.wy, 1, dt); if (alive && d < this.def.sight) this.set('chase'); else if (this.t > 2) this.set('idle'); break;
@@ -81,6 +82,14 @@ export class Enemy {
     this.pos.x += this.kx * dt; this.pos.z += this.kz * dt; const f = Math.exp(-9 * dt); this.kx *= f; this.kz *= f;
     if (this.state !== 'idle' || Math.abs(this.kx) > 0.05) collide(this.pos, this.r);
     this.pos.y = heightAt(this.pos.x, this.pos.z); A.root.rotation.y = this.yaw; if (this.punch > 0) { this.punch = Math.max(0, this.punch - dt * 6); const k = this.punch * 0.22, s = this.def.scale; A.root.scale.set(s * (1 + k), s * (1 - k), s * (1 + k)); } if (d < 45) A.update(dt);
+  }
+  // 달아나기(황금 슬라임): 막히면 옆으로 튼다
+  run(dt, p, d, to) { const A = this.actor; if (d > 15) { A.play('Idle'); return; } A.play('Running_A', { speed: 1.6 }); if ((this.turnT = (this.turnT || 0) - dt) <= 0) { this.turnT = rand(0.5, 1.1); const m = this.was ? dist2(this.was, this.pos) : 9; this.veer = m < 1 ? rand(1.2, 2) * (Math.random() < 0.5 ? 1 : -1) : rand(-0.6, 0.6); this.was = { x: this.pos.x, z: this.pos.z }; } this.walk(to + Math.PI + (this.veer || 0), this.def.speed, dt); }
+  // 필드 보스의 큰 공격: 가까우면 제자리 내려찍기, 멀면 주인공 둘레 세 곳. 붉은 원이 다 차면 터진다
+  stomp(dt, p, d) {
+    if (['idle', 'wander', 'return', 'rise', 'dead'].includes(this.state) || p.dead) { this.big = 3; return; } if ((this.big -= dt) > 0) return; this.big = this.hp < this.maxHp / 2 ? 3.8 : 5.4; sfx('cast');
+    const hit = (x, z, r, t) => telegraph(x, z, r, t, () => { if (this.dead || !this.actor) return; sfx('boom'); this.g.shake(0.4); ring(x, z, r + 0.6, this.def.blood, 0.4); burst(x, heightAt(x, z) + 0.4, z, this.def.blood, 24, { speed: 8, size: 0.16 }); if (dist2(p.pos, { x, z }) < r) p.hurt(this.atk * 1.4, this.pos, this.frost); });
+    if (d < 7.5) hit(this.pos.x, this.pos.z, 6.4, 1.15); else for (let i = 0; i < 3; i++) { const a = rand(6.28), r = i ? rand(3.5, 6) : 0; hit(p.pos.x + Math.sin(a) * r, p.pos.z + Math.cos(a) * r, 3.1, 1 + i * 0.25); }
   }
   dispose() { if (this.W) dropMark(this); this.actor?.dispose(); }
 }

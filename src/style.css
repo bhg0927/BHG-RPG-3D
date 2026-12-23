@@ -84,3 +84,5 @@ body:not(.t) .touch,body.t .desk,body.t #skills kbd{display:none}
 @media(max-height:520px){.t #opts{grid-template-columns:repeat(3,1fr);width:min(640px,94vw)}.t #opts button{font-size:14px;padding:8px 4px}}
 /* 휴대폰: 큰 제목이 떠 있는 동안에는 도움말을 잠시 숨겨 겹치지 않게 한다 */
 #guide{transition:opacity .3s}@media(max-height:520px),(max-width:700px){body:has(#banner.on) #guide{opacity:0}}
+
+.t [data-a=ride]{right:0;bottom:166px}#skills [data-a=ride]{border-color:#c9a35a}

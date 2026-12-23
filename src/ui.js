@@ -35,13 +35,13 @@ export function overlay(cam, dt, enemies, npcs, pos, stage) {
   for (let i = nums.length - 1; i >= 0; i--) { const n = nums[i]; n.t += dt; if (n.t > 0.85) { nums.splice(i, 1); continue; } const s = proj(cam, n.x, n.y + n.t * 1.4, n.z); if (!s) continue; o2.globalAlpha = Math.min(1, (0.85 - n.t) * 4); text(n.text, s[0], s[1], (n.big ? 30 : 21) * (1 + Math.max(0, 0.12 - n.t) * 4), n.color, 800); o2.globalAlpha = 1; }
 }
 // ctr=그림 중심, k=배율, lim=목표 표시를 가장자리에 묶는 거리
-function paintMap(c, S, ctr, k, lim, p, yaw, enemies, npcs, goal, dun, marks, wps) {
+function paintMap(c, S, ctr, k, lim, p, yaw, enemies, npcs, goal, dun, marks, wps, ex) {
   const R = S / k / 2 + 4, H = S / 2; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#5f7f45'; c.fillRect(0, 0, S, S); c.translate(H, H); c.scale(k, k); c.translate(-ctr.x, -ctr.z);
   const dot = (x, z, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, z, r, 0, 7); c.fill(); }, back = (col) => { c.fillStyle = col; c.fillRect(ctr.x - R, ctr.z - R, R * 2, R * 2); };
   if (inTrial(p)) { back('#17131f'); dot(TRIAL.x, TRIAL.z, TRIAL.r, '#5b5470'); dot(TRIAL.exit.x, TRIAL.exit.z, 1.8, '#a9c8ff'); }
   else if (inStar(p)) { back('#17132c'); c.strokeStyle = '#6b6590'; c.lineWidth = 4.6; for (const q of BRIDGES) { c.beginPath(); c.moveTo(q.a.x, q.a.z); c.lineTo(q.b.x, q.b.z); c.stroke(); } for (const s of ISLES) dot(s.x, s.z, s.r, '#6b6590'); dot(STAR.camp.x, STAR.camp.z, 7, '#a98d62'); dot(STAR.arena.x, STAR.arena.z, 15, '#3f3a5a'); dot(STAR.exit.x, STAR.exit.z, 1.8, '#a9c8ff'); }
   else if (inDungeon(p.x)) { back('#17131f'); dun.drawMap(c); }
-  else { back('#77746c'); for (const m of MAPS) if (Math.abs(m.x + m.w / 2 - ctr.x) < m.w / 2 + R) c.drawImage(m.img, m.x, m.z, m.w, m.d); }
+  else { back('#77746c'); for (const m of MAPS) if (Math.abs(m.x + m.w / 2 - ctr.x) < m.w / 2 + R) c.drawImage(m.img, m.x, m.z, m.w, m.d); ex?.cover(c); }
   for (const w of wps) dot(w.x, w.z, 2, '#7cc4ff'); for (const m of marks) dot(m.x, m.z, 1.7, m.c);
   for (const e of enemies) if (!e.dead) dot(e.pos.x, e.pos.z, e.boss ? 3 : 1.5, e.boss ? '#b56bff' : '#e8503f'); for (const n of npcs) dot(n.x, n.z, 1.6, '#ffe2a0');
   c.setTransform(1, 0, 0, 1, H, H);
@@ -49,9 +49,10 @@ function paintMap(c, S, ctr, k, lim, p, yaw, enemies, npcs, goal, dun, marks, wp
   c.translate((p.x - ctr.x) * k, (p.z - ctr.z) * k); c.rotate(Math.PI - yaw); c.fillStyle = '#fff'; c.strokeStyle = '#222'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -14); c.lineTo(10, 11); c.lineTo(0, 5); c.lineTo(-10, 11); c.closePath(); c.stroke(); c.fill();
 }
 export const minimap = (p, yaw, enemies, npcs, goal, dun, marks, wps) => paintMap(map, 300, p, 3.1, 128, p, yaw, enemies, npcs, goal, dun, marks, wps);
-export function bigMap(cv, p, yaw, enemies, npcs, goal, dun, marks, wps) {
+export function bigMap(cv, p, yaw, enemies, npcs, goal, dun, marks, wps, ex) {
+  enemies = enemies.filter((e) => ex.seen(e.pos)); npcs = npcs.filter((n) => ex.seen(n));
   const M = MAPS.find((m) => m.name === (inFire(p) ? '잿불 협곡' : inSnow(p.x) ? '서리 고개' : '새벽 들판')), area = inTrial(p) ? [TRIAL, 60, '시련의 제단'] : inStar(p) ? [{ x: STAR.x, z: STAR.z - 13 }, 164, '별무덤'] : inDungeon(p.x) ? [{ x: CRYPT_AT.x + 6, z: -58 }, 160, '잊힌 납골당'] : [{ x: M.x + M.w / 2, z: M.z + M.d / 2 }, M.d, M.name];
-  const S = cv.width, c = cv.getContext('2d'), k = S / area[1], [q] = area; paintMap(c, S, q, k, S * 0.47, p, yaw, enemies, npcs, goal, dun, marks, wps); c.setTransform(1, 0, 0, 1, 0, 0); c.font = `700 ${S / 28}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = 'rgba(20,14,24,.9)';
-  if (area[2] === M.name) for (const o of PLACES) if (Math.abs(o.x - q.x) < M.w / 2 && !wps.some((w) => Math.hypot(w.x - o.x, w.z - o.z) < 22)) { const x = (o.x - q.x) * k + S / 2, y = (o.z - q.z) * k + S / 2; c.strokeText(o.name, x, y); c.fillStyle = '#f3e6c8'; c.fillText(o.name, x, y); }
+  const S = cv.width, c = cv.getContext('2d'), k = S / area[1], [q] = area; paintMap(c, S, q, k, S * 0.47, p, yaw, enemies, npcs, goal, dun, marks, wps, ex); c.setTransform(1, 0, 0, 1, 0, 0); c.font = `700 ${S / 28}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = 'rgba(20,14,24,.9)';
+  if (area[2] === M.name) for (const o of [...PLACES, ...marks.filter((m) => m.n).map((m) => ({ ...m, name: m.n, small: 1 }))]) if (ex.seen(o) && Math.abs(o.x - q.x) < M.w / 2 && !wps.some((w) => Math.hypot(w.x - o.x, w.z - o.z) < 22)) { const x = (o.x - q.x) * k + S / 2, y = (o.z - q.z) * k + S / 2; c.font = `${o.small ? 600 : 700} ${S / (o.small ? 38 : 28)}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; const v = o.small ? y + 17 : y; c.strokeText(o.name, x, v); c.fillStyle = o.small ? o.c : '#f3e6c8'; c.fillText(o.name, x, v); } c.font = `700 ${S / 28}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`;
   for (const w of wps) { const x = (w.x - q.x) * k + S / 2, y = (w.z - q.z) * k + S / 2; if (x < 0 || y < 0 || x > S || y > S) continue; c.strokeText(w.name, x, y - 14); c.fillStyle = '#d7ecff'; c.fillText(w.name, x, y - 14); } return area[2];
 }

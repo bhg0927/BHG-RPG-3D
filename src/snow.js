@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, tinted, at, vmat, std, seeThrough, flame } from './geo.js';
 import { cart, prop, size } from './props.js';
 import { rng, smooth, lerp } from './util.js';
-import { SNOW as S, SEALS, SNOW_CAMPS, REGION, WEST, GATES, CHESTS, WAYPOINTS } from './data.js';
+import { SNOW as S, SEALS, SNOW_CAMPS, REGION, WEST, GATES, CHESTS, WAYPOINTS, CLEAR } from './data.js';
 import { buildTerrain, roadNet, drawMap, Grid } from './terrain.js';
 import { cut, passRoad, passDist } from './pass.js';
 const camp = S.camp, ar = S.arena, LAKE = S.lake, HX = (REGION.far - REGION.near) / 2, D = (x, z, o) => Math.hypot(x - o.x, z - o.z);
@@ -13,6 +13,7 @@ const L = (l) => l.map(([x, z]) => [x + S.x, z]);
 const roads = [[...passRoad(GATES.west), ...L([[84, 9], [62, 10], [40, 2], [18, -16], [12, -40], [18, -66], [4, -88], [-6, -112], [4, -136], [0, -166]])],
   L([[40, 2], [18, 22], [10, 34], [-20, 42], [-58, 40]]), L([[-46, 41], [-52, 14], [-60, -6]]), L([[18, -66], [40, -74], [58, -76]]), L([[-6, -112], [-30, -118], [-54, -122]]), L([[4, -136], [30, -140], [52, -138]])];
 const road = roadNet(roads), flat = new Grid([{ ...camp, a: 11, b: 22 }, { ...ar, a: 20, b: 30 }, { ...LAKE, a: LAKE.r, b: LAKE.r + 8 }, { ...S.tower, a: 7, b: 14 }, ...SEALS.map((q) => ({ x: q.x, z: q.z, a: 4, b: 10 }))].map((q) => ({ ...q, r: q.b })));
+export const snowRoad = road;
 const HILLS = [{ x: -78, z: -36, r: 24, h: 8 }, { x: 80, z: -52, r: 24, h: 9 }, { x: -28, z: -78, r: 20, h: 6 }, { x: 50, z: -108, r: 18, h: 5 }, { x: 40, z: 48, r: 18, h: 5 }, { x: -80, z: -150, r: 22, h: 8 }, { x: 50, z: -204, r: 20, h: 6 }].map((q) => ({ ...q, x: q.x + S.x }));
 export function snowHeight(x, z) {
   const u = x - S.x - 400; let h = 2.1 * Math.sin(u * 0.055) * Math.cos(z * 0.05 + 1) + 0.8 * Math.sin(u * 0.15 + z * 0.1) + 1 + 2.6 * Math.max(0, Math.sin(u * 0.03 + 1) * Math.cos(z * 0.034));
@@ -45,7 +46,7 @@ export function buildSnow(root, circles, boxes, instances, height, paint) {
   const m = new THREE.Mesh(mergeGeometries(P), vmat()); m.castShadow = m.receiveShadow = true; g.add(m);
   flame(g, anim, cx, 0.1, cz, 1.1, 0xff8a2b, 22); for (const x of [-10, 10]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.35, 1.2, 7), std(0x4a5f80)); b.position.set(ar.x + x, 0.6, ar.z + 2); g.add(b); circles.push({ x: ar.x + x, z: ar.z + 2, r: 0.6 }); flame(g, anim, ar.x + x, 1.2, ar.z + 2, 1, 0x6fd0ff, 26); }
   // 숲 · 바위 · 얼음 결정
-  const keep = new Grid([{ ...camp, r: 14 }, { ...ar, r: 21 }, { ...LAKE, r: LAKE.r + 1 }, { ...S.tower, r: 13 }, ...[...SEALS, ...SNOW_CAMPS].map((q) => ({ x: q.x, z: q.z, r: 6 })), ...CHESTS.map((q) => ({ x: q.x, z: q.z, r: 3 })), ...WAYPOINTS.filter((w) => w.reg === 'snow').flatMap((w) => [{ x: w.x, z: w.z, r: 4 }, { x: w.at.x, z: w.at.z + 7, r: 8 }])]);
+  const keep = new Grid([...CLEAR, { ...camp, r: 14 }, { ...ar, r: 21 }, { ...LAKE, r: LAKE.r + 1 }, { ...S.tower, r: 13 }, ...[...SEALS, ...SNOW_CAMPS].map((q) => ({ x: q.x, z: q.z, r: 6 })), ...CHESTS.map((q) => ({ x: q.x, z: q.z, r: 3 })), ...WAYPOINTS.filter((w) => w.reg === 'snow').flatMap((w) => [{ x: w.x, z: w.z, r: 4 }, { x: w.at.x, z: w.at.z + 7, r: 8 }])]);
   const pines = [], rocks = [], crys = [], free = (x, z, k) => road(x, z) > 3.4 + k && passDist(x, z) > 8 && !keep.near(x, z).some((q) => D(x, z, q) < q.r + k), spread = (k) => [S.x + (R() - 0.5) * (HX * 2 + k), (REGION.north + REGION.south) / 2 + (R() - 0.5) * (REGION.south - REGION.north + k)];
   for (let i = 0; i < 4200; i++) { const [x, z] = spread(22); if (!free(x, z, 1) || R() > (edge(x, z) > -7 ? 0.65 : D(x, z, S.wood) < 28 ? 0.75 : D(x, z, S.crystal) < 20 ? 0.02 : 0.12)) continue; const s = 0.85 + R() * 0.75; pines.push({ x, z, s, ry: R() * 6, y: snowHeight(x, z) - 0.08 }); circles.push({ x, z, r: 0.45 * s }); }
   for (let i = 0; i < 430; i++) { const [x, z] = spread(0); if (!free(x, z, 0)) continue; const s = 0.4 + R() * R() * 1.5; if (R() < 0.7) rocks.push({ x, z, s, rx: R(), ry: R() * 6, y: snowHeight(x, z) }); else crys.push({ x, z, s: s * 0.8, ry: R() * 6, rz: (R() - 0.5) * 0.4, y: snowHeight(x, z) + s * 0.5 }); if (s > 0.6) circles.push({ x, z, r: s * 0.9 }); }

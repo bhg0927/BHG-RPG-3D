@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, smooth, lerp, clamp } from './util.js';
-import { FIELD, FARM, HILL, LAKE, FOREST, OLDTOWN, STONES, HERBS, VILLAGE, ARENA, CAMPS, CRYPT, CHESTS, CART, NEST, ALTAR, TRIAL, inTrial, FIRE, WAYPOINTS, inDungeon, EAST, AWAY, STAR, inStar } from './data.js';
+import { FIELD, FARM, HILL, LAKE, FOREST, OLDTOWN, STONES, HERBS, VILLAGE, ARENA, CAMPS, CRYPT, CHESTS, CART, NEST, ALTAR, TRIAL, inTrial, FIRE, WAYPOINTS, inDungeon, EAST, AWAY, STAR, inStar, CLEAR } from './data.js';
 import { wind, camDist, std, tinted, at, box, cyl, vmat, seeThrough, flame } from './geo.js';
-import { snowHeight, snowPaint, buildSnow } from './snow.js';
-import { fireHeight, firePaint, buildFire } from './fire.js';
+import { snowRoad, snowHeight, snowPaint, buildSnow } from './snow.js';
+import { fireRoad, lavaAt, fireHeight, firePaint, buildFire } from './fire.js';
 import { starClamp, buildStar, starGate } from './star.js';
+import { buildForts } from './forts.js';
 import { confine, buildGates, passDist } from './pass.js';
 import { prop, raw, size, cart } from './props.js';
 import { dungeonCollide, dungeonWall } from './dungeon.js';
@@ -156,7 +157,7 @@ function beacons(scene, anim, reg) {
 function flora(scene, mobile) {
   const R = rng(21), pines = [], oaks = [], dead = [], rocks = [], tufts = [], flowers = [];
   // 나무와 바위를 두지 않는 자리
-  const keep = new Grid([{ ...VILLAGE, r: 23 }, { ...ARENA, r: 21 }, { ...CRYPT, r: 8 }, { ...FARM, r: 22 }, { ...OLDTOWN, r: 20 }, { ...HILL, r: 12 }, { ...STONES, r: 13 }, { ...LAKE, r: LAKE.r + 2 }, { x: -27, z: 45, r: 7 }, ...CAMPS.map((c) => ({ ...c, r: 6 })), ...CHESTS.map((c) => ({ ...c, r: 3 })), ...HERBS.map((c) => ({ ...c, r: 1.5 }))]);
+  const keep = new Grid([{ ...VILLAGE, r: 23 }, { ...ARENA, r: 21 }, { ...CRYPT, r: 8 }, { ...FARM, r: 22 }, { ...OLDTOWN, r: 20 }, { ...HILL, r: 12 }, { ...STONES, r: 13 }, { ...LAKE, r: LAKE.r + 2 }, { x: -27, z: 45, r: 7 }, ...CLEAR, ...CAMPS.map((c) => ({ ...c, r: 6 })), ...CHESTS.map((c) => ({ ...c, r: 3 })), ...HERBS.map((c) => ({ ...c, r: 1.5 }))]);
   const free = (x, z, m = 0) => roadDist(x, z) > 3.6 + m && riverDist(x, z) > 6.5 + m && passDist(x, z) > 9 && !keep.near(x, z).some((c) => Math.hypot(c.x - x, c.z - z) < c.r + m), W = FIELD.x * 2, L = FIELD.south - FIELD.north, mid = (FIELD.south + FIELD.north) / 2;
   const put = (x, z) => {
     const s = 0.8 + R() * 0.65, t = { x, z, ry: R() * 6.28, s };
@@ -200,6 +201,7 @@ export function buildWorld(root, mobile) {
   buildField(scene, circles, boxes, ground, paint); const gates = buildGates(scene, boxes, heightAt); village(scene, anim); forge(scene); arena(scene, anim); crypt(scene); nest(scene); const grass = flora(scene, mobile); altar(scene, anim); beacons(scene, anim, 'field');
   const snow = buildSnow(root, circles, boxes, instances, ground, paint), gorge = buildFire(root, circles, boxes, instances, ground, paint); beacons(snow.group, snow.anim, 'snow'); beacons(gorge.group, gorge.anim, 'fire');
   const isles = buildStar(root, circles, instances), gate = starGate(STAR.gate.x, STAR.gate.z, -0.5); gate.group.visible = false; gate.group.position.y = heightAt(STAR.gate.x, STAR.gate.z); scene.add(gate.group); anim.push(gate.tick);
+  buildForts(scene, anim, circles, 'field', heightAt, (x, z) => roadDist(x, z) > 2.6 && riverDist(x, z) > 6); buildForts(snow.group, snow.anim, circles, 'snow', heightAt, (x, z) => snowRoad(x, z) > 2.6); buildForts(gorge.group, gorge.anim, circles, 'fire', heightAt, (x, z) => fireRoad(x, z) > 2.6 && !lavaAt({ x, z }));
   // 모닥불
   const logs = []; for (let i = 0; i < 5; i++) logs.push(cyl(0.12, 0.14, 1.3, 6, 0x5b3d27, 0, 0.2, 50, 1.35, i * 1.26, 0)); for (let i = 0; i < 9; i++) logs.push(at(tinted(new THREE.DodecahedronGeometry(0.24, 0), 0x86817a), Math.cos(i * 0.7) * 0.95, 0.1, 50 + Math.sin(i * 0.7) * 0.95));
   const fire = new THREE.Mesh(mergeGeometries(logs), vmat()); fire.castShadow = true; scene.add(fire); circles.push({ x: 0, z: 50, r: 0.9 }); flame(scene, anim, 0, 0.1, 50, 1.1, 0xff8a2b, 22);

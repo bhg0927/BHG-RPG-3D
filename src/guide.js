@@ -1,7 +1,7 @@
 // 처음 하는 사람을 위한 조작 안내와, 상황에 맞춰 한 번씩만 뜨는 도움말
 import { $, show } from './ui.js';
 import { input, isTouch } from './input.js';
-import { PLAYER } from './data.js';
+import { PLAYER, FORTS, TREASURES, RIDE_STAGE } from './data.js';
 import { angDiff, dist2 } from './util.js';
 import { sfx } from './audio.js';
 const k = (pc, touch) => (isTouch ? touch : pc);
@@ -26,6 +26,9 @@ const TIPS = [
   ['scorpion', '전갈은 땅속으로 다가옵니다. 붉은 원이 보이면 바로 피하세요', (g) => near(g, 'scorpion')],
   ['shade', '별그림자가 사라지면 곧 등 뒤에 나타납니다. 붉은 원에서 굴러 벗어나세요', (g) => near(g, 'shade')],
   ['sentinel', '파수기가 조준할 때 때리면 공격이 끊깁니다. 멀면 붉은 선 밖으로 비키세요', (g) => near(g, 'sentinel')],
+  ['fort', '깃발이 꽂힌 야영지입니다. 적을 모두 쓰러뜨리면 되찾아 보상을 받고, 모닥불에서 쉴 수 있습니다', (g) => FORTS.some((f, i) => !g.explore.mine(i) && dist2(f, g.player.pos) < 20)],
+  ['dig', '땅에서 무언가 반짝입니다. 가까이 가서 파헤쳐 보세요', (g) => TREASURES.some((t, i) => !g.explore.has('dig', i) && dist2(t, g.player.pos) < 26)],
+  ['horse', k('말을 빌렸습니다. G로 타고 내립니다. 공격하면 저절로 내립니다', '말을 빌렸습니다. 🐎 버튼으로 타고 내립니다. 공격하면 저절로 내립니다'), (g) => g.st.stage >= RIDE_STAGE && g.inField && !g.fighting()],
   ['map', k('M으로 전체 지도를 열면 마을로 바로 돌아갈 수 있습니다', '🎒 → 지도에서 마을로 바로 돌아갈 수 있습니다'), (g) => g.st.stage >= 2],
   ['ult', k('궁극기가 열렸습니다. 3번 키로 사용하세요', '궁극기가 열렸습니다. 금색 테두리 버튼으로 사용하세요'), (g) => g.player.lv >= PLAYER.ultLevel],
 ];
@@ -33,7 +36,7 @@ export const guide = {
   text: '', left: 0, step: -1,
   init(g) { this.g = g; $('#guide button').onclick = () => { g.st.tut = STEPS.length; this.say(''); sfx('ui'); }; },
   // 이미 진행한 저장에서는 새 도움말(완벽 회피)만 보여 준다
-  load() { const st = this.g.st; st.tips ||= {}; st.tut ??= st.stage > 0 ? STEPS.length : 0; if (st.stage > 1) for (const [id] of TIPS) if (!['dodge', 'map', 'sprint', 'wolf', 'golem', 'beetle', 'scorpion', 'shade', 'sentinel'].includes(id)) st.tips[id] = 1; this.step = -1; this.left = 0; this.say(''); },
+  load() { const st = this.g.st; st.tips ||= {}; st.tut ??= st.stage > 0 ? STEPS.length : 0; if (st.stage > 1) for (const [id] of TIPS) if (!['dodge', 'map', 'sprint', 'wolf', 'golem', 'beetle', 'scorpion', 'shade', 'sentinel', 'horse', 'fort', 'dig'].includes(id)) st.tips[id] = 1; this.step = -1; this.left = 0; this.say(''); },
   say(t, skip = false) { if (t !== this.text) { this.text = t; $('#guide span').textContent = t; show('#guide', !!t); } show('#guide button', skip); },
   update(dt) {
     const g = this.g, st = g.st;

@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, tinted, at, vmat, std, seeThrough, flame } from './geo.js';
 import { prop, cart } from './props.js';
 import { rng, smooth, lerp } from './util.js';
-import { FIRE as F, VENTS, FIRE_CAMPS, REGION, EAST, GATES, CHESTS, WAYPOINTS } from './data.js';
+import { FIRE as F, VENTS, FIRE_CAMPS, REGION, EAST, GATES, CHESTS, WAYPOINTS, CLEAR } from './data.js';
 import { buildTerrain, roadNet, drawMap, Grid } from './terrain.js';
 import { cut, passRoad, passDist } from './pass.js';
 const camp = F.camp, ar = F.arena, POOL = F.pool, PEAK = F.peak, HX = (REGION.far - REGION.near) / 2, D = (x, z, o) => Math.hypot(x - o.x, z - o.z);
@@ -13,6 +13,7 @@ const L = (l) => l.map(([x, z]) => [x + F.x, z]);
 const roads = [[...passRoad(GATES.east), ...L([[-82, 34], [-60, 32], [-40, 24], [-14, 10], [-6, -16], [6, -46], [6, -78], [-4, -98], [-10, -122], [-2, -146], [0, -168]])],
   L([[-14, 10], [16, 16], [36, 14], [52, 13]]), L([[6, -46], [-22, -52], [-52, -56]]), L([[-10, -122], [18, -126], [52, -120]]), L([[-60, 32], [-66, 16], [-76, -8]]), L([[-10, -122], [-30, -138], [-46, -132], [-58, -130]]), L([[16, 16], [34, -14], [56, -34], [72, -56], [72, -84]])];
 const road = roadNet(roads);
+export const fireRoad = road;
 // 협곡을 가로지르는 용암 줄기. 길과 만나는 곳은 돌다리로 남긴다
 const RIVERS = [[-22, 0.06, 3.5], [-94, 0.05, 2.2], [-142, 0.055, 4]], riverZ = ([o, k, p], x) => F.z + o + 6 * Math.sin((x - F.x) * k + p);
 function lavaDepth(x, z) {
@@ -54,7 +55,7 @@ export function buildFire(root, circles, boxes, instances, height, paint) {
   const m = new THREE.Mesh(mergeGeometries(P), seeThrough(vmat(), 0)); m.castShadow = m.receiveShadow = true; g.add(m);
   flame(g, anim, cx, 0.1, cz, 1.1, 0xff8a2b, 22); for (const x of [-11, 11]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.35, 1.2, 7), std(0x3a2d30)); b.position.set(ar.x + x, 0.6, ar.z + 3); g.add(b); circles.push({ x: ar.x + x, z: ar.z + 3, r: 0.6 }); flame(g, anim, ar.x + x, 1.2, ar.z + 3, 1.2, 0xff6a20, 30); }
   // 주상절리 · 바위 · 불탄 나무 · 불꽃 수정
-  const keep = new Grid([{ ...camp, r: 13 }, { ...ar, r: 22 }, { ...F.mine, r: 11 }, { ...PEAK, r: 9 }, ...[...VENTS, ...FIRE_CAMPS].map((q) => ({ x: q.x, z: q.z, r: 6 })), ...CHESTS.map((q) => ({ x: q.x, z: q.z, r: 3 })), ...WAYPOINTS.filter((w) => w.reg === 'fire').flatMap((w) => [{ x: w.x, z: w.z, r: 4 }, { x: w.at.x, z: w.at.z + 7, r: 8 }])]);
+  const keep = new Grid([...CLEAR, { ...camp, r: 13 }, { ...ar, r: 22 }, { ...F.mine, r: 11 }, { ...PEAK, r: 9 }, ...[...VENTS, ...FIRE_CAMPS].map((q) => ({ x: q.x, z: q.z, r: 6 })), ...CHESTS.map((q) => ({ x: q.x, z: q.z, r: 3 })), ...WAYPOINTS.filter((w) => w.reg === 'fire').flatMap((w) => [{ x: w.x, z: w.z, r: 4 }, { x: w.at.x, z: w.at.z + 7, r: 8 }])]);
   const cols = [], rocks = [], dead = [], crys = [], free = (x, z, k) => road(x, z) > 3.6 + k && passDist(x, z) > 8 && lavaDepth(x, z) < 0.02 && !keep.near(x, z).some((q) => D(x, z, q) < q.r + k), spread = (k) => [F.x + (R() - 0.5) * (HX * 2 + k), (REGION.north + REGION.south) / 2 + (R() - 0.5) * (REGION.south - REGION.north + k)];
   for (let i = 0; i < 3300; i++) { const [x, z] = spread(18); if (!free(x, z, 1) || R() > (edge(x, z) > -7 ? 0.6 : D(x, z, F.pillars) < 20 ? 0.35 : 0.06)) continue; for (let k = 0; k < 4; k++) { const a = k * 1.6 + R(), px = x + Math.cos(a) * 0.75 * (k > 0), pz = z + Math.sin(a) * 0.75 * (k > 0); cols.push({ x: px, z: pz, y: fireHeight(px, pz) - 0.3, ry: 0.5, s: 1, sy: 1.2 + R() * (edge(x, z) > -7 || D(x, z, F.pillars) < 20 ? 5 : 2.6) }); } circles.push({ x, z, r: 1.35 }); }
   for (let i = 0; i < 1000; i++) { const [x, z] = spread(0); if (!free(x, z, 0.3)) continue; const s = 0.4 + R() * R() * 1.4, y = fireHeight(x, z), k = R(); if (k < 0.5) { rocks.push({ x, z, s, rx: R(), ry: R() * 6, y }); if (s > 0.6) circles.push({ x, z, r: s * 0.9 }); } else if (k < 0.72) { dead.push({ x, z, s: 0.8 + R() * 0.5, ry: R() * 6, y: y - 0.1 }); circles.push({ x, z, r: 0.4 }); } else crys.push({ x, z, s: 0.3 + s * 0.45, ry: R() * 6, rz: (R() - 0.5) * 0.5, y: y + 0.2 }); }

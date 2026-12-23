@@ -72,17 +72,17 @@ export const SNOW = { ...SNOW_AT, camp: SC, arena: { ...spot(SNOW_AT, 0, -185), 
 export const SEALS = put(SNOW_AT, [{ x: -62, z: -10 }, { x: 62, z: -78 }, { x: -60, z: -124 }]);
 export const SNOW_CAMPS = put(SNOW_AT, [
   { x: 34, z: -12, lv: 9, mobs: ['wolf', 'wolf', 'rogue'] }, { x: 78, z: -22, lv: 9, mobs: ['wolf', 'wolf'] }, { x: 16, z: 44, lv: 9, mobs: ['minion', 'rogue', 'minion'] }, { x: -52, z: 34, lv: 9, mobs: ['spirit', 'minion', 'spirit'] }, { x: -60, z: -15, lv: 10, mobs: ['spirit', 'golem', 'spirit'] },
-  { x: 24, z: -48, lv: 10, mobs: ['golem', 'bat', 'rogue'] }, { x: -26, z: -40, lv: 10, mobs: ['wolf', 'wolf', 'wolf'] }, { x: -64, z: -68, lv: 10, mobs: ['wolf', 'spirit', 'wolf'] }, { x: 62, z: -83, lv: 10, mobs: ['wolf', 'spirit', 'wolf', 'rogue'] }, { x: 32, z: -98, lv: 10, mobs: ['warrior', 'rogue', 'minion'] },
-  { x: -22, z: -106, lv: 11, mobs: ['golem', 'spirit'] }, { x: -60, z: -129, lv: 11, mobs: ['golem', 'mage', 'spirit'] }, { x: 54, z: -140, lv: 11, mobs: ['spirit', 'golem', 'spirit'] }, { x: 26, z: -134, lv: 11, mobs: ['wolf', 'wolf', 'spirit', 'warrior'] }, { x: -40, z: -168, lv: 11, mobs: ['warrior', 'mage', 'rogue'] }, { x: 62, z: -184, lv: 12, mobs: ['golem', 'golem'] },
+  { x: 24, z: -48, fort: '고갯길 초소', lv: 10, mobs: ['golem', 'bat', 'rogue'] }, { x: -26, z: -40, lv: 10, mobs: ['wolf', 'wolf', 'wolf'] }, { x: -64, z: -68, lv: 10, mobs: ['wolf', 'spirit', 'wolf'] }, { x: 62, z: -83, lv: 10, mobs: ['wolf', 'spirit', 'wolf', 'rogue'] }, { x: 32, z: -98, lv: 10, mobs: ['warrior', 'rogue', 'minion'] },
+  { x: -22, z: -106, fort: '서리 진지', lv: 11, mobs: ['golem', 'spirit'] }, { x: -60, z: -129, lv: 11, mobs: ['golem', 'mage', 'spirit'] }, { x: 54, z: -140, lv: 11, mobs: ['spirit', 'golem', 'spirit'] }, { x: 26, z: -134, lv: 11, mobs: ['wolf', 'wolf', 'spirit', 'warrior'] }, { x: -40, z: -168, lv: 11, mobs: ['warrior', 'mage', 'rogue'] }, { x: 62, z: -184, fort: '골렘 채석장', lv: 12, mobs: ['golem', 'golem'] },
 ]);
 export const DRAKE = { name: '화염룡 이그니스', hp: 24000, atk: 44, exp: 1600, speed: 3.4, scale: 1.75 };
 // 잿불 협곡
 export const FIRE = { ...FIRE_AT, camp: FC, arena: { ...spot(FIRE_AT, 0, -185), r: 17 }, start: spot(FC, 0, -6), cart: spot(FC, 7.5, -4), wagon: { x: 8.6, z: 35.4 }, pool: { ...spot(FIRE_AT, 48, -56), r: 14 }, peak: { ...spot(FIRE_AT, -62, -130), r: 30, h: 15 }, mine: spot(FIRE_AT, -84, -14), pillars: spot(FIRE_AT, 66, -92) };
 export const VENTS = put(FIRE_AT, [{ x: 55, z: 10 }, { x: -58, z: -58 }, { x: 58, z: -122 }]);
 export const FIRE_CAMPS = put(FIRE_AT, [
-  { x: -30, z: 14, lv: 12, mobs: ['slime', 'beetle', 'minion'] }, { x: -70, z: 6, lv: 12, mobs: ['minion', 'beetle', 'rogue', 'beetle'] }, { x: 6, z: 40, lv: 12, mobs: ['slime', 'slime', 'minion'] }, { x: 20, z: -4, lv: 12, mobs: ['beetle', 'rogue', 'minion'] }, { x: 72, z: 44, lv: 12, mobs: ['slime', 'beetle', 'slime'] }, { x: 56, z: 5, lv: 13, mobs: ['spirit', 'scorpion', 'slime'] },
-  { x: -30, z: -40, lv: 13, mobs: ['scorpion', 'mage', 'warrior'] }, { x: 26, z: -40, lv: 13, mobs: ['scorpion', 'rogue'] }, { x: -59, z: -63, lv: 14, mobs: ['spirit', 'beetle', 'spirit'] }, { x: 80, z: -60, lv: 15, mobs: ['dragon'] }, { x: -24, z: -76, lv: 14, mobs: ['warrior', 'rogue', 'beetle'] },
-  { x: 22, z: -112, lv: 14, mobs: ['scorpion', 'rogue', 'scorpion'] }, { x: 59, z: -127, lv: 15, mobs: ['scorpion', 'warrior', 'beetle', 'spirit'] }, { x: -30, z: -126, lv: 14, mobs: ['spirit', 'slime', 'mage'] }, { x: -34, z: -166, lv: 15, mobs: ['warrior', 'scorpion', 'warrior'] }, { x: 44, z: -172, lv: 15, mobs: ['spirit', 'beetle', 'spirit'] }, { x: -74, z: -186, lv: 16, mobs: ['dragon'] },
+  { x: -30, z: 14, lv: 12, mobs: ['slime', 'beetle', 'minion'] }, { x: -70, z: 6, lv: 12, mobs: ['minion', 'beetle', 'rogue', 'beetle'] }, { x: 6, z: 40, lv: 12, mobs: ['slime', 'slime', 'minion'] }, { x: 20, z: -4, fort: '재투성이 목책', lv: 12, mobs: ['beetle', 'rogue', 'minion'] }, { x: 72, z: 44, lv: 12, mobs: ['slime', 'beetle', 'slime'] }, { x: 56, z: 5, lv: 13, mobs: ['spirit', 'scorpion', 'slime'] },
+  { x: -30, z: -40, lv: 13, mobs: ['scorpion', 'mage', 'warrior'] }, { x: 26, z: -40, lv: 13, mobs: ['scorpion', 'rogue'] }, { x: -59, z: -63, lv: 14, mobs: ['spirit', 'beetle', 'spirit'] }, { x: 80, z: -60, lv: 15, mobs: ['dragon'] }, { x: -24, z: -76, fort: '잿불 진지', lv: 14, mobs: ['warrior', 'rogue', 'beetle'] },
+  { x: 22, z: -112, fort: '전갈 소굴', lv: 14, mobs: ['scorpion', 'rogue', 'scorpion'] }, { x: 59, z: -127, lv: 15, mobs: ['scorpion', 'warrior', 'beetle', 'spirit'] }, { x: -30, z: -126, lv: 14, mobs: ['spirit', 'slime', 'mage'] }, { x: -34, z: -166, lv: 15, mobs: ['warrior', 'scorpion', 'warrior'] }, { x: 44, z: -172, lv: 15, mobs: ['spirit', 'beetle', 'spirit'] }, { x: -74, z: -186, lv: 16, mobs: ['dragon'] },
 ]);
 // 별무덤 (z -900 부근). 섬과 다리의 배치는 src/star.js
 export const KING = { name: '잿빛 왕 벨리안', hp: 46000, atk: 58, exp: 1900, speed: 3.2, scale: 2.3 };
@@ -118,13 +118,25 @@ export const CAMPS = [
   // 마을 둘레
   { x: 15, z: 14, lv: 1, mobs: ['slime', 'slime', 'slime'] }, { x: -18, z: 8, lv: 1, mobs: ['minion', 'slime', 'minion'] }, { x: 36, z: 24, lv: 1, mobs: ['slime', 'slime', 'bat'] }, { x: 28, z: -12, lv: 2, mobs: ['minion', 'minion', 'rogue'] }, { x: -10, z: -20, lv: 2, mobs: ['minion', 'rogue', 'bat'] },
   // 밀밭 · 호숫가 · 바람 언덕
-  { x: -42, z: 14, lv: 2, mobs: ['slime', 'minion', 'slime'] }, { x: -64, z: 66, lv: 2, mobs: ['slime', 'slime', 'slime'] }, { x: 84, z: 48, lv: 2, mobs: ['slime', 'bat', 'slime'] }, { x: -84, z: -18, lv: 3, mobs: ['bat', 'bat', 'bat'] }, { x: -40, z: -36, lv: 3, mobs: ['minion', 'rogue', 'rogue'] }, { x: 24, z: -42, lv: 3, mobs: ['warrior', 'minion', 'minion'] }, { x: 68, z: -14, lv: 3, mobs: ['rogue', 'warrior', 'rogue'] }, { x: 94, z: -36, lv: 3, mobs: ['bat', 'slime', 'bat'] },
+  { x: -42, z: 14, lv: 2, mobs: ['slime', 'minion', 'slime'] }, { x: -64, z: 66, lv: 2, mobs: ['slime', 'slime', 'slime'] }, { x: 84, z: 48, lv: 2, mobs: ['slime', 'bat', 'slime'] }, { x: -84, z: -18, lv: 3, mobs: ['bat', 'bat', 'bat'] }, { x: -40, z: -36, lv: 3, mobs: ['minion', 'rogue', 'rogue'] }, { x: 24, z: -42, fort: '강가 목책', lv: 3, mobs: ['warrior', 'minion', 'minion'] }, { x: 68, z: -14, lv: 3, mobs: ['rogue', 'warrior', 'rogue'] }, { x: 94, z: -36, lv: 3, mobs: ['bat', 'slime', 'bat'] },
   // 강 북쪽
-  { x: 4, z: -92, lv: 3, mobs: ['warrior', 'rogue', 'minion'] }, { x: 36, z: -84, lv: 4, mobs: ['warrior', 'rogue', 'minion'] }, { x: -48, z: -112, lv: 4, mobs: ['bat', 'warrior', 'bat'] }, { x: -72, z: -136, lv: 4, mobs: ['rogue', 'warrior', 'rogue'] }, { x: 94, z: -118, lv: 4, mobs: ['slime', 'slime', 'warrior', 'slime'] }, { x: -8, z: -128, lv: 4, mobs: ['minion', 'warrior', 'rogue'] },
+  { x: 4, z: -92, lv: 3, mobs: ['warrior', 'rogue', 'minion'] }, { x: 36, z: -84, lv: 4, mobs: ['warrior', 'rogue', 'minion'] }, { x: -48, z: -112, lv: 4, mobs: ['bat', 'warrior', 'bat'] }, { x: -72, z: -136, fort: '숲속 은신처', lv: 4, mobs: ['rogue', 'warrior', 'rogue'] }, { x: 94, z: -118, lv: 4, mobs: ['slime', 'slime', 'warrior', 'slime'] }, { x: -8, z: -128, lv: 4, mobs: ['minion', 'warrior', 'rogue'] },
   // 폐허 둘레
-  { x: 56, z: -144, lv: 5, mobs: ['warrior', 'rogue', 'minion', 'minion'] }, { x: 66, z: -170, lv: 5, mobs: ['warrior', 'warrior', 'rogue'] }, { x: 26, z: -170, lv: 5, mobs: ['warrior', 'rogue', 'rogue'] }, { x: -30, z: -178, lv: 5, mobs: ['warrior', 'bat', 'rogue'] }, { x: -68, z: -176, lv: 6, mobs: ['warrior', 'rogue', 'warrior', 'rogue'] },
+  { x: 56, z: -144, lv: 5, mobs: ['warrior', 'rogue', 'minion', 'minion'] }, { x: 66, z: -170, lv: 5, mobs: ['warrior', 'warrior', 'rogue'] }, { x: 26, z: -170, fort: '폐허 전초', lv: 5, mobs: ['warrior', 'rogue', 'rogue'] }, { x: -30, z: -178, lv: 5, mobs: ['warrior', 'bat', 'rogue'] }, { x: -68, z: -176, lv: 6, mobs: ['warrior', 'rogue', 'warrior', 'rogue'] },
   { ...NEST, lv: 7, mobs: ['dragon'] },
 ];
+// ── 탐험 ── 점령할 야영지(fort 이름이 붙은 적 무리), 숨은 보물, 필드 보스. 순서로 저장되므로 새것은 끝에 덧붙인다
+export const FORTS = [[CAMPS, 'field'], [SNOW_CAMPS, 'snow'], [FIRE_CAMPS, 'fire']].flatMap(([l, reg]) => l.filter((c) => c.fort).map((c) => Object.assign(c, { reg }))); FORTS.forEach((f, i) => { f.i = i; });
+export const TREASURES = [[-104, -229, 6], [-47, -226, 6], [-105, 90, 3], [-24, 90, 3], [-105, -99, 5], [105, -159, 6], [-168, 63, 10], [-346, -161, 12], [-292, -212, 12], [-276, 63, 10], [-219, -213, 12], [-164, -112, 11], [168, -96, 14], [338, -161, 16], [298, -211, 16], [345, -15, 14], [292, 59, 13], [303, -78, 15]].map(([x, z, lv]) => ({ x, z, lv }));
+export const CHAMPS = [
+  { name: '초원의 왕 물컹이', kind: 'slime', skin: false, x: 41, z: 88, lv: 5, hp: 2400, atk: 22, exp: 190, scale: 3.4, r: 1.9 },
+  { name: '호수의 파수 골렘', kind: 'golem', skin: true, x: -266, z: 5, lv: 11, hp: 8000, atk: 40, exp: 480, scale: 1.75, r: 1.8 },
+  { name: '용암 여왕 전갈', kind: 'scorpion', skin: 'fire', x: 216, z: -207, lv: 16, hp: 15000, atk: 46, exp: 850, scale: 2.5, r: 1.9 },
+];
+export const CLEAR = [...FORTS.map((q) => ({ x: q.x, z: q.z, r: 10.5 })), ...CHAMPS.map((q) => ({ x: q.x, z: q.z, r: 15 })), ...TREASURES.map((q) => ({ x: q.x, z: q.z, r: 2.6 }))]; // 나무·바위를 두지 않는 자리
+// 돌발 전투: 싸우지 않고 돌아다닌 시간(초). first 첫 전투까지, wait 그다음부터, gold 황금 슬라임이 머무는 시간
+export const EVENT = { first: 40, wait: [45, 80], gold: 28 };
+export const RIDE_STAGE = 5, RIDE_SPEED = 2.1; // 말: 빌리는 단계, 걷기 대비 속도
 export const RESPAWN = 25;
 export const START = { x: 0, z: 45 };
 export const VILLAGE = { x: 0, z: 50, r: 21 };
@@ -167,7 +179,7 @@ export const TALK = {
     ['들판의 몬스터를 다섯 쓰러뜨려 주게. 놈들이 붉게 번쩍이면 공격이 온다는 뜻이니 굴러서 피하게.'],
     ['훌륭하군. 하지만 모르벤을 상대하려면 더 강해져야 하네. 레벨 4까지 힘을 기르고, 얻은 장비는 가방에서 꼭 착용하게.'],
     ['이제 준비가 되었네. 길을 따라 북쪽 폐허로 가게. 바닥에 붉은 원이 보이면 무조건 벗어나게.'],
-    ['모르벤을 쓰러뜨렸다고! 하지만 그자의 왕관은 더 오래된 곳에서 나온 물건일세.', '동쪽 언덕의 납골당 봉인이 풀렸네. 그 아래에서 왕관을 지키던 파수꾼을 멈춰 주게.'],
+    ['모르벤을 쓰러뜨렸다고! 하지만 그자의 왕관은 더 오래된 곳에서 나온 물건일세.', '동쪽 언덕의 납골당 봉인이 풀렸네. 그 아래에서 왕관을 지키던 파수꾼을 멈춰 주게.', '마구간의 말도 한 필 내어 주겠네. 넓은 들판을 다니기 한결 수월할 걸세.'],
     ['납골당은 동쪽 언덕에 있네. 들어가기 전에 대장장이 브란에게 장비를 손보게.'],
     ['납골당 가장 깊은 곳에 파수꾼이 있네. 바닥의 가시를 조심하게.'],
     ['파수꾼까지 멈췄군. 이제야 이 땅의 죽은 자들이 편히 잠들겠어.', '이것은 선대의 유산일세. 자네가 받을 자격이 있네.'],

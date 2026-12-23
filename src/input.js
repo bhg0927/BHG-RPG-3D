@@ -1,7 +1,7 @@
 import { clamp } from './util.js';
 export const isTouch = matchMedia('(pointer: coarse)').matches || /[?&]touch/.test(location.search);
 export const input = { keys: new Set(), pressed: new Set(), held: new Set(), jx: 0, jy: 0, yaw: Math.PI, pitch: 0.36, dist: 10.8, sens: 1, ui: 1, enabled: false, onPause: null, onBag: null };
-const MAP = { Space: 'dodge', Digit1: 'spin', Digit2: 'wave', Digit3: 'ult', KeyR: 'potion', KeyF: 'talk', KeyJ: 'attack', KeyK: 'spin', KeyL: 'wave' };
+const MAP = { Space: 'dodge', Digit1: 'spin', Digit2: 'wave', Digit3: 'ult', KeyR: 'potion', KeyF: 'talk', KeyG: 'ride', KeyJ: 'attack', KeyK: 'spin', KeyL: 'wave' };
 const view = document.getElementById('view'), stick = document.getElementById('stick'), knob = stick.firstElementChild;
 const look = (dx, dy, k) => { k *= input.sens; input.yaw -= dx * k; input.pitch = clamp(input.pitch + dy * k, -0.05, 1.25); };
 export const clearInput = () => { input.keys.clear(); input.held.clear(); input.pressed.clear(); ptr.clear(); moveId = null; setStick(0, 0); };
