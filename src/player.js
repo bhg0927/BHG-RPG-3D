@@ -1,4 +1,5 @@
 import { makeHuman } from './characters.js';
+import { GEAR } from './gear.js';
 import { buzz } from './phone.js';
 import { PLAYER, CLASSES, COMBO, TALENTS, TALENT_MAX, SKILLS, cleanBuild, RUNES, RUNE_SLOTS, RUNE_NEED, MULTI, BOOM, runeLevel, runeFits, cleanRunes, cleanMast, runeOf, runeClash, KEYS, KEY_LV, KEY, VARS, VAR_NEED, skillsOf, START, VILLAGE, SNOW, FIRE, STAR, DIFF, PERFECT, RIDE_SPEED, expNeed } from './data.js';
 import { collide, heightAt, insideBuilding } from './world.js';
@@ -19,10 +20,15 @@ export class Player {
   constructor(g) {
     this.g = g; this.cds = { dodge: { left: 0, max: 0.8 }, spin: { left: 0, max: 6 }, wave: { left: 0, max: 8 }, ult: { left: 0, max: 38 }, potion: { left: 0, max: 4 } }; this.load({});
   }
+  // 직업과 장비 등급에 맞는 몸을 만든다
+  body() {
+    const c = this.cls, w = this.eq?.weapon?.r || 0, a = this.eq?.armor?.r || 0, G = GEAR[c]; this.fit = `${c}${w}${a}`;
+    return makeHuman({ kit: (k) => { if (w) G.weapon(k, w); if (a) G.armor(k, a); }, hairdo: c === 'warrior' && a === 3 ? 'cap' : undefined, ...{ warrior: { cloth: 0x2c4159, cloth2: 0x1f2f42, cape: 0x6e1f20, hair: 0x3d2a1f, pants: 0x35302c, boots: 0x3f2b1e, stubble: true, armor: true, sword: true }, ranger: { cloth: 0x454f35, cloth2: 0x2f3826, pants: 0x352c24, boots: 0x3a281c, cape: 0x2a3626, hair: 0x5e3820, stubble: true, gear: { from: 'rogue', hat: 'Skeleton_Rogue_Hood', tint: 0x6f7d5c, weapon: 'crossbow' } }, mage: { cloth: 0x38355f, cloth2: 0x232242, dress: true, cape: 0x1e1d38, hair: 0xb9b2a4, gear: { from: 'mage', hat: 'Skeleton_Mage_Hat', tint: 0x6468a8, weapon: 'staff' } } }[c] });
+  }
   // 직업을 바꾸면 모델과 기술을 새로 만든다
   setClass(c) {
     if (!CLASSES[c]) c = 'warrior'; this.cls = c; this.C = CLASSES[c]; this.equipSkills(); for (const k of ['spin', 'wave', 'ult']) { this.cds[k].max = this.sk[k].cd; this.cds[k].left = 0; } this.storm = 0; const old = this.actor;
-    this.actor = makeHuman({ warrior: { cloth: 0x2c4159, cloth2: 0x1f2f42, cape: 0x6e1f20, hair: 0x3d2a1f, pants: 0x35302c, boots: 0x3f2b1e, stubble: true, armor: true, sword: true }, ranger: { cloth: 0x454f35, cloth2: 0x2f3826, pants: 0x352c24, boots: 0x3a281c, cape: 0x2a3626, hair: 0x5e3820, stubble: true, gear: { from: 'rogue', hat: 'Skeleton_Rogue_Hood', tint: 0x6f7d5c, weapon: 'crossbow' } }, mage: { cloth: 0x38355f, cloth2: 0x232242, dress: true, cape: 0x1e1d38, hair: 0xb9b2a4, gear: { from: 'mage', hat: 'Skeleton_Mage_Hat', tint: 0x6468a8, weapon: 'staff' } } }[c]);
+    this.actor = this.body();
     this.pos = this.actor.root.position; this.g.scene.add(this.actor.root); if (old) { this.pos.copy(old.root.position); this.actor.root.rotation.copy(old.root.rotation); old.dispose(); } this.actor.play('Idle', { fade: 0 }); if (this.eq) { this.calc(); this.set('move'); }
   }
   // 등록한 스킬을 칸에 연결한다. 입력 이름 spin = 1번 칸, wave = 2번 칸
@@ -133,7 +139,7 @@ export class Player {
     this.atk *= 1 + this.bonus('atk'); this.maxHp = Math.round(this.maxHp * (1 + this.bonus('hp')) * (this.has('glass') ? KEY.glassHp : 1)); this.crit += this.bonus('crit'); for (const k of ['spin', 'wave', 'ult']) this.cds[k].max = this.sk[k].cd * (1 - this.bonus('cdr')) * (this.eq.ring?.r === 3 ? 0.85 : 1);
     this.hp = Math.min(this.hp ?? this.maxHp, this.maxHp); this.mp = Math.min(this.mp ?? this.maxMp, this.maxMp); this.look(); }
   // 장비에 따라 검과 갑옷 색이 바뀐다
-  look() { const A = this.actor, c = [0xe4eef8, 0x9fd6ff, 0xd9a6ff, 0xffb070], e = [0, 0x1a5c9a, 0x6a1fa8, 0xd04a08], put = (m, col, em) => { if (!m) return; m.color.set(col); m.userData.e.set(em); m.userData.i = 1; m.emissive.set(em); m.emissiveIntensity = 1; }, w = this.eq.weapon, a = this.eq.armor; put(A.blade, w ? c[w.r] : 0xb8b2a6, w ? e[w.r] : 0); put(A.steel, a ? [0xc4ccd6, 0x8fb4dc, 0xe0b457, 0xe8703a][a.r] : 0x9a8f80, 0); }
+  look() { if (this.fit !== `${this.cls}${this.eq.weapon?.r || 0}${this.eq.armor?.r || 0}`) this.actor = this.body().swap(this.actor); const A = this.actor, c = [0xdfe6ee, 0x86b4d8, 0xa884cc, 0xe08a4c], e = [0, 0x123f6c, 0x451478, 0x9a3004], put = (m, col, em) => { if (!m) return; m.color.set(col); m.userData.e.set(em); m.userData.i = 1; m.emissive.set(em); m.emissiveIntensity = 1; }, w = this.eq.weapon, a = this.eq.armor; put(A.blade, w ? c[w.r] : 0xb8b2a6, w ? e[w.r] : 0); put(A.steel, a ? [0xb4bcc6, 0x6f93b8, 0xb0904c, 0x8e3326][a.r] : 0x9a8f80, 0); }
   equip(it) { const i = this.bag.indexOf(it); if (i < 0) return; const old = this.eq[it.k]; this.eq[it.k] = it; if (old) this.bag[i] = old; else this.bag.splice(i, 1); this.calc(); }
   unequip(k) { if (!this.eq[k] || this.bag.length >= BAG_SIZE) return false; this.bag.push(this.eq[k]); this.eq[k] = null; this.calc(); return true; }
   home(at = START) { this.pos.set(at.x, 0, at.z); this.yaw = Math.PI; input.yaw = Math.PI; input.pitch = 0.36; this.hp = this.maxHp; this.mp = this.maxMp; this.dead = false; this.inv = 0; this.combo = 0; this.buffer = null; this.speed = 0; this.storm = 0; this.later = []; this.runesOn = true; this.sinceHit = 9; for (const c of Object.values(this.cds)) c.left = 0; this.set('move'); this.actor.play('Idle', { fade: 0 }); this.actor.root.rotation.y = this.yaw; }
