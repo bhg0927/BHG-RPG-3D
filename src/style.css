@@ -201,3 +201,9 @@ body:has(#dialog:not(.hide),#bag:not(.hide)) #loot{visibility:hidden}
 @media(max-height:520px) and (max-width:780px){#wps{grid-template-columns:1fr 1fr}#bag #wps button{padding:4px 8px;gap:7px;font-size:14px}#wps .ico{width:24px;height:24px}#wps small{font-size:12px;word-break:keep-all}}
 @media(max-width:380px) and (orientation:portrait){#stick{left:6px}}
 #bag #wps button{height:auto}@media(max-height:520px){.shop #detail .act .max{display:none}}
+
+/* 스킬 화면을 스킬과 룬으로 나눈다 */
+.sets .seg{display:flex;padding:3px;background:var(--well);border:1px solid var(--line);border-radius:11px;margin-right:8px}#bag .sets .seg button{position:relative;min-width:76px;min-height:40px;height:40px;border:0;background:none;color:var(--dim);font-size:16px}#bag .sets .seg .on{background:var(--cta);color:#32200f}.seg u{position:absolute;right:7px;top:6px;width:9px;height:9px;border-radius:50%;background:#e0483a}#tabQuest .sets+.rh{margin-top:0}
+@media(min-width:1000px) and (min-height:521px){.skillTab .list{grid-template-columns:1fr 1fr!important}}
+@media(max-width:700px) and (orientation:portrait){#tabQuest .sets{position:sticky;top:-10px;z-index:2;background:#35211a;margin-top:-10px;padding:10px 0;gap:6px}.sets .seg{margin-right:auto}#bag .sets .seg button{min-width:58px}.sets>span:not(.no){display:none}#bag .sets>button{padding:0 10px;font-size:14px}}
+@media(max-width:700px) and (orientation:portrait){#bag .sets>button{height:44px;min-height:44px}}
