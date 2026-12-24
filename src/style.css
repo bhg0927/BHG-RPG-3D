@@ -193,3 +193,11 @@ body:has(#dialog:not(.hide),#bag:not(.hide)) #loot{visibility:hidden}
 /* 스킬·룬 목록을 새 카드 모양에 맞춘다 */
 #tabQuest .list{display:grid;gap:8px}#tabQuest .runes{column-gap:10px;row-gap:8px}#tabQuest .load+.list{margin-top:0}#bag .tal.sk button,#bag .tal.rn button{height:44px;font-size:14px;padding:0 9px}#bag .tal.rn button{min-width:64px}#tabQuest .rh{font-size:17px}#tabQuest .line{word-break:keep-all}.tal.none>p{opacity:.55}
 #bag .tal.sk button:disabled,#bag .tal.rn button:disabled{color:var(--dim);background:#2c1c14}#bag .tal.sk button.on:disabled,#bag .tal.rn button.on:disabled{background:var(--cta);color:#32200f}
+
+/* 합친 뒤 화면 점검: 각인 버튼, 빠른 이동 두 줄, 핵심 특성 세 칸, 작은 휴대폰 조작 막대 */
+#tabQuest .sets .no{color:#ffab98}#tabQuest .note{margin-top:10px}#bag #detail .act .wide{flex-wrap:wrap}#detail .act .wide small{flex:1 0 100%;text-align:center}
+@media(min-width:701px) and (min-height:521px){#wps{display:grid;grid-template-columns:1fr 1fr;align-content:start}#wps h3,#wps .note{grid-column:1/-1}}
+@media(min-width:1000px) and (min-height:521px){.talentTab .rh+.cards{grid-template-columns:repeat(3,1fr)!important}}
+@media(max-height:520px) and (max-width:780px){#wps{grid-template-columns:1fr 1fr}#bag #wps button{padding:4px 8px;gap:7px;font-size:14px}#wps .ico{width:24px;height:24px}#wps small{font-size:12px;word-break:keep-all}}
+@media(max-width:380px) and (orientation:portrait){#stick{left:6px}}
+#bag #wps button{height:auto}@media(max-height:520px){.shop #detail .act .max{display:none}}
