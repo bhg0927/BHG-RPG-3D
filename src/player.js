@@ -22,7 +22,7 @@ export class Player {
   // 직업을 바꾸면 모델과 기술을 새로 만든다
   setClass(c) {
     if (!CLASSES[c]) c = 'warrior'; this.cls = c; this.C = CLASSES[c]; this.equipSkills(); for (const k of ['spin', 'wave', 'ult']) { this.cds[k].max = this.sk[k].cd; this.cds[k].left = 0; } this.storm = 0; const old = this.actor;
-    this.actor = makeHuman({ warrior: { cloth: 0x35689f, cloth2: 0x274a73, cape: 0xb8352f, armor: true, sword: true }, ranger: { cloth: 0x5f7f3f, cloth2: 0x43592f, pants: 0x4a3b2c, cape: 0x3f5a33, hair: 0x8a4f24, gear: { from: 'rogue', hat: 'Skeleton_Rogue_Hood', tint: 0x8fbf6a, weapon: 'crossbow' } }, mage: { cloth: 0x4a4aa0, cloth2: 0x35357a, dress: true, cape: 0x2f2f6f, hair: 0xd9b45b, gear: { from: 'mage', hat: 'Skeleton_Mage_Hat', tint: 0x7f86ff, weapon: 'staff' } } }[c]);
+    this.actor = makeHuman({ warrior: { cloth: 0x2c4159, cloth2: 0x1f2f42, cape: 0x6e1f20, hair: 0x3d2a1f, pants: 0x35302c, boots: 0x3f2b1e, stubble: true, armor: true, sword: true }, ranger: { cloth: 0x454f35, cloth2: 0x2f3826, pants: 0x352c24, boots: 0x3a281c, cape: 0x2a3626, hair: 0x5e3820, stubble: true, gear: { from: 'rogue', hat: 'Skeleton_Rogue_Hood', tint: 0x6f7d5c, weapon: 'crossbow' } }, mage: { cloth: 0x38355f, cloth2: 0x232242, dress: true, cape: 0x1e1d38, hair: 0xb9b2a4, gear: { from: 'mage', hat: 'Skeleton_Mage_Hat', tint: 0x6468a8, weapon: 'staff' } } }[c]);
     this.pos = this.actor.root.position; this.g.scene.add(this.actor.root); if (old) { this.pos.copy(old.root.position); this.actor.root.rotation.copy(old.root.rotation); old.dispose(); } this.actor.play('Idle', { fade: 0 }); if (this.eq) { this.calc(); this.set('move'); }
   }
   // 등록한 스킬을 칸에 연결한다. 입력 이름 spin = 1번 칸, wave = 2번 칸
@@ -138,7 +138,7 @@ export class Player {
   unequip(k) { if (!this.eq[k] || this.bag.length >= BAG_SIZE) return false; this.bag.push(this.eq[k]); this.eq[k] = null; this.calc(); return true; }
   home(at = START) { this.pos.set(at.x, 0, at.z); this.yaw = Math.PI; input.yaw = Math.PI; input.pitch = 0.36; this.hp = this.maxHp; this.mp = this.maxMp; this.dead = false; this.inv = 0; this.combo = 0; this.buffer = null; this.speed = 0; this.storm = 0; this.later = []; this.runesOn = true; this.sinceHit = 9; for (const c of Object.values(this.cds)) c.left = 0; this.set('move'); this.actor.play('Idle', { fade: 0 }); this.actor.root.rotation.y = this.yaw; }
   // 말 위에 앉는 자세: 몸을 올리고 다리를 벌린다
-  sit(on, lift = 0) { const A = this.actor, m = A.model; m.position.y = on ? this.ride.back + lift : 0; if (!on) return; const b = (A.legs ||= ['upperlegl', 'upperlegr', 'lowerlegl', 'lowerlegr'].map((n) => m.getObjectByName(n))); b.forEach((o, i) => { if (!o) return; const s = i % 2 ? -1 : 1; if (i < 2) { o.rotateX(-1.15); o.rotateZ(s * 0.5); } else o.rotateX(0.95); }); }
+  sit(on, lift = 0) { const A = this.actor, m = A.model; m.position.y = on ? this.ride.back + lift - 0.24 : 0; /* 길어진 다리만큼 안장에 내려 앉힌다 */ if (!on) return; const b = (A.legs ||= ['upperlegl', 'upperlegr', 'lowerlegl', 'lowerlegr'].map((n) => m.getObjectByName(n))); b.forEach((o, i) => { if (!o) return; const s = i % 2 ? -1 : 1; if (i < 2) { o.rotateX(-0.1); o.rotateZ(s * -0.6); } else { o.rotateX(0.2); o.rotateZ(s * 0.25); } }); }
   place(at, yaw) { this.pos.set(at.x, heightAt(at.x, at.z), at.z); this.yaw = yaw; input.yaw = yaw; this.actor.root.rotation.y = yaw; this.speed = 0; this.storm = 0; this.later = []; this.set('move'); }
   set(s) { this.state = s; this.t = 0; this.fired = 0; }
   aim(r = 6) { // 가까운 적을 자동 조준, 없으면 이동(또는 시점) 방향

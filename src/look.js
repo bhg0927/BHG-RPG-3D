@@ -34,7 +34,7 @@ C.tonemapping_fragment = FOG + C.tonemapping_fragment; C.fog_fragment = '';
 // 색 보정: 밝은 곳은 따뜻하게, 어두운 곳은 푸르게, 채도는 조금 높게
 C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
   vec3 x = max(color, 0.0) * toneMappingExposure * 0.8; x = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
-  float l = dot(x, vec3(0.2126, 0.7152, 0.0722)); x = pow(mix(vec3(l), x, 1.06), vec3(0.95)); x += mix(vec3(0.0, 0.002, 0.008), vec3(0.01, 0.003, -0.01), smoothstep(0.08, 0.7, l));
+  float l = dot(x, vec3(0.2126, 0.7152, 0.0722)); x = pow(mix(vec3(l), x, 0.86), vec3(1.02)); x += mix(vec3(0.0, 0.002, 0.008), vec3(0.01, 0.003, -0.01), smoothstep(0.08, 0.7, l));
   return clamp(x, 0.0, 1.0); }`);
 // 인물 가장자리를 하늘빛으로 살짝 밝혀 배경에서 떠 보이게 한다(RIM 표시가 있는 재질만)
 C.opaque_fragment = `#ifdef RIM\n { float rim = 1.0 - max(0.0, dot(normal, normalize(vViewPosition))); outgoingLight += (diffuseColor.rgb * 0.75 + 0.05) * smoothstep(0.5, 1.0, rim) * 0.75 * smoothstep(-0.5, 0.7, normal.y); }\n#endif\n` + C.opaque_fragment;
