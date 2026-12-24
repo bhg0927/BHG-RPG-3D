@@ -23,6 +23,7 @@ import { initOptions, opt } from './options.js';
 import { music } from './music.js';
 import { Post } from './look.js';
 import { lavaAt } from './fire.js';
+import { FOLK } from './folk.js';
 import { input, clearInput, lock, unlock as unlockPointer, isTouch } from './input.js';
 import { initFx, updateFx, view, burst, pillar, ring, clearFx } from './fx.js';
 import { $, show, hud, overlay, minimap, banner, toast, setOpt, loot, number, skillIcons, resizeUi, clearNumbers } from './ui.js';
@@ -30,13 +31,13 @@ import { sfx, unlock as unlockAudio } from './audio.js';
 import { dist2, damp, chase, rand, turnTo } from './util.js';
 
 const KEY = 'bhg-rpg-3d-save', NPC = [
-  { id: 'elder', name: '촌장 에단', x: 2.6, z: 47.6, look: { cloth: 0x6b5a86, cloth2: 0x54466c, dress: true, beard: true, hair: 0xe6e4de } },
-  { id: 'healer', name: '치유사 리나', x: -3.4, z: 48.6, look: { cloth: 0xf0ead9, cloth2: 0x7fa98a, dress: true, hood: 0x7fa98a, skin: 0xf6cfb0 } },
-  { id: 'guard', name: '경비병 토르', x: 4.6, z: 32.5, look: { cloth: 0x7a4a38, cloth2: 0x55382c, armor: true, hair: 0x2f2724, skin: 0xd9a37c } },
-  { id: 'scout', name: '정찰병 세라', x: SNOW.camp.x - 3, z: SNOW.camp.z - 2.4, look: { cloth: 0x4f7f9f, cloth2: 0x36586f, hood: 0x36586f, cape: 0x2f4a5f, skin: 0xf0c8a8 } },
-  { id: 'miner', name: '광부 하루', x: FIRE.camp.x - 3, z: FIRE.camp.z - 2.4, look: { cloth: 0x9a6a3a, cloth2: 0x4a3a34, pants: 0x3a3330, hood: 0x7a4a2a, skin: 0xd8a27c } },
-  { id: 'keeper', name: '별지기 노아', x: STAR.camp.x - 3, z: STAR.camp.z - 2.4, look: { cloth: 0x4a4490, cloth2: 0xe8c06a, dress: true, hood: 0x3a3478, skin: 0xe8c4a8 } },
-  { id: 'smith', name: '대장장이 브란', x: 9.6, z: 48.4, look: { cloth: 0x8a4a2c, cloth2: 0x3f3a3a, pants: 0x3a3330, hair: 0x8c3f1f, skin: 0xe0a780 } },
+  { id: 'elder', name: '촌장 에단', x: 2.6, z: 47.6, look: { cloth: 0x6b5a86, cloth2: 0x54466c, dress: true, beard: true, hair: 0xe6e4de, hairdo: 'bald', skin: 0xd6a884, size: 0.95, lean: { spine: [0.16, 0, 0], head: [-0.1, 0, 0] } } },
+  { id: 'healer', name: '치유사 리나', x: -3.4, z: 48.6, look: { cloth: 0xd8d0bd, cloth2: 0x6f9478, dress: true, hair: 0x7a4526, hairdo: 'cap', skin: 0xecc4a4, eye: 0x4f7a55, brow: 0.5, bulk: 0.88, size: 0.96 } },
+  { id: 'guard', name: '경비병 토르', x: 4.6, z: 32.5, look: { cloth: 0x7a4a38, cloth2: 0x55382c, armor: true, hair: 0x2f2724, hairdo: 'cap', skin: 0xc99470, stubble: true, bulk: 1.1, size: 1.06 } },
+  { id: 'scout', name: '정찰병 세라', x: SNOW.camp.x - 3, z: SNOW.camp.z - 2.4, look: { cloth: 0x4a7088, cloth2: 0x36586f, hood: 0x36586f, cape: 0x2f4a5f, skin: 0xe8bf9e, hair: 0x3a2620, brow: 0.6, bulk: 0.9, size: 0.98 } },
+  { id: 'miner', name: '광부 하루', x: FIRE.camp.x - 3, z: FIRE.camp.z - 2.4, look: { cloth: 0x8a6238, cloth2: 0x4a3a34, pants: 0x3a3330, hair: 0x4a3326, hairdo: 'cap', skin: 0xc89068, sash: false, bulk: 1.16, size: 0.92, stubble: true } },
+  { id: 'keeper', name: '별지기 노아', x: STAR.camp.x - 3, z: STAR.camp.z - 2.4, look: { cloth: 0x3f3a7c, cloth2: 0x2c2760, dress: true, hair: 0xc9cbd8, hairdo: 'cap', skin: 0xdcb8a0, eye: 0x6f8fd0, brow: 0.6, bulk: 0.9, size: 1.05 } },
+  { id: 'smith', name: '대장장이 브란', x: 9.6, z: 48.4, look: { cloth: 0x7a4430, cloth2: 0x3f3a3a, pants: 0x3a3330, hair: 0x8c3f1f, beard: 0x8c3f1f, hairdo: 'bald', skin: 0xcf9470, sash: false, bulk: 1.24, size: 1.03 } },
 ];
 document.body.classList.toggle('t', isTouch); paintIcons(); for (const e of document.querySelectorAll('.frame')) e.innerHTML = corners();
 
@@ -48,7 +49,7 @@ const G = {
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(55, 1, 0.1, 320); this.resize(); addEventListener('resize', () => this.resize());
     await loadProps(); await loadCharacters((k) => { $('#load i').style.transform = `scaleX(${k * 0.8})`; }); await new Promise((f) => setTimeout(f, 20));
     this.world = buildWorld(this.scene, isTouch); this.dun = new Dungeon(this.scene); this.trial = new Trial(this.scene); this.makeThings(); this.explore = explore; explore.init(this); initFx(this.scene); this.player = new Player(this);
-    for (const n of NPC) { const a = makeHuman(n.look); a.root.position.set(n.x, heightAt(n.x, n.z), n.z); a.play('Idle'); a.root.rotation.y = n.id === 'guard' ? Math.PI : n.id === 'scout' || n.id === 'miner' || n.id === 'keeper' ? 2.6 : Math.atan2(-n.x, 45 - n.z); this.scene.add(a.root); this.npcs.push({ ...n, y: a.root.position.y, actor: a, base: a.root.rotation.y }); }
+    for (const n of NPC) { const a = makeHuman({ ...n.look, kit: FOLK[n.id] }); a.root.scale.setScalar(n.look.size); a.root.position.set(n.x, heightAt(n.x, n.z), n.z); a.play('Idle', { at: this.npcs.length * 0.31 }); /* 숨쉬기가 서로 어긋나게 */ a.root.rotation.y = n.id === 'guard' ? Math.PI : n.id === 'scout' || n.id === 'miner' || n.id === 'keeper' ? 2.6 : Math.atan2(-n.x, 45 - n.z); this.scene.add(a.root); this.npcs.push({ ...n, y: a.root.position.y, actor: a, base: a.root.rotation.y }); }
     this.spawnAll(); this.bind(); this.title(); $('#load').remove(); requestAnimationFrame((t) => { this.prev = t; this.loop(t); });
   },
   resize() { this.r.setPixelRatio(this.pr); this.r.setSize(innerWidth, innerHeight, false); this.cam.aspect = innerWidth / innerHeight; this.cam.fov = innerWidth < innerHeight ? 70 : 55; this.cam.updateProjectionMatrix(); resizeUi(); },
