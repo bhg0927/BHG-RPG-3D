@@ -212,7 +212,7 @@ export function buildWorld(root, mobile) {
   // 날씨: 지평선(안개) 색, 안개 시작·끝, 햇빛 색·세기, 주변 빛 세기, 하늘 꼭대기 색, 구름, 먼 산, 해무리, 은하수
   const mood = (c, near, far, s, si, hi, top = 0, cloud = 0, ridge = 0, glow = 0, night = 0) => ({ c: new THREE.Color(c), near, far, s: new THREE.Color(s), si, hi, top: new THREE.Color(top), cloud, ridge, glow, night }), blend = (o, a, b, k) => { for (const q of ['c', 's', 'top']) o[q].lerpColors(a[q], b[q], k); for (const q of ['near', 'far', 'si', 'hi', 'cloud', 'ridge', 'glow', 'night']) o[q] = lerp(a[q], b[q], k); };
   const MOOD = {
-    day: mood(0xd8e8ec, 44, 132, 0xffdfae, 3.5, 2.1, 0x3f8fdc, 1, 1, 1), dusk: mood(0x6b5575, 26, 86, 0xffb48c, 2.5, 2, 0x2c2a55, 0.7, 1, 0.6, 0.25),
+    day: mood(0xbcc8cd, 38, 124, 0xffd2a0, 3.3, 1.65, 0x4a7499, 1.15, 1, 1), dusk: mood(0x6b5575, 26, 86, 0xffb48c, 2.5, 2, 0x2c2a55, 0.7, 1, 0.6, 0.25),
     snow: mood(0xd3e2f0, 30, 98, 0xffecd6, 2.5, 1.6, 0x4a8fd6, 0.8, 1, 0.8), storm: mood(0x8398bb, 20, 70, 0xd4e2ff, 1.9, 1.6, 0x4a608c, 1, 0.5, 0.15),
     fire: mood(0x9c4a30, 30, 100, 0xffb884, 3.3, 2.5, 0x35202e, 0.75, 1, 0.5), ash: mood(0x5c2a24, 24, 82, 0xffa874, 3.1, 2.5, 0x1d141f, 0.8, 1, 0.3),
     star: mood(0x1c1740, 44, 140, 0xdcd4ff, 2.9, 2.1, 0x080617, 0, 0, 0, 1), trial: mood(0x2a2352, 36, 100, 0xc9c0ff, 2.7, 1.7, 0x0c0920, 0, 0, 0, 1), under: mood(0x120f1b, 20, 52, 0x9aa0e0, 1.9, 1.7, 0x120f1b) };
