@@ -61,7 +61,7 @@ const G = {
   // 빠른 이동: 마을은 전투 중만 아니면 어디서나, 나머지는 모닥불 옆에서만
   found() { return WAYPOINTS.filter((w) => w.id === 'village' || (this.st.wp || []).includes(w.id) || (w.stage && this.st.stage >= w.stage)); },
   fighting() { const p = this.player.pos; return this.boss.active || !!this.vent || !!this.lamp || this.enemies.some((e) => !e.dead && !e.boss && ['chase', 'windup', 'recover', 'hit', ...BUSY].includes(e.state) && dist2(e.pos, p) < 22); },
-  waypoints() { const p = this.player.pos, L = this.found(), here = L.find((w) => dist2(w, p) < 7), no = this.under ? '납골당 안에서는 출구로 나가야 합니다' : this.trial.on ? '시련 중에는 쓸 수 없습니다' : this.fighting() ? '전투 중에는 쓸 수 없습니다' : ''; return WAYPOINTS.map((w) => ({ ...w, why: !L.includes(w) ? '아직 가 보지 않은 곳' : no || (here === w ? '지금 있는 곳' : !here && w.id !== 'village' ? '모닥불 옆에서만 출발할 수 있습니다' : '') })); },
+  waypoints() { const p = this.player.pos, L = this.found(), here = L.find((w) => dist2(w, p) < 7), no = this.under ? '납골당 안에서는 출구로 나가야 합니다' : this.trial.on ? '시련 중에는 쓸 수 없습니다' : this.fighting() ? '전투 중에는 불가' : ''; return WAYPOINTS.map((w) => ({ ...w, why: !L.includes(w) ? '아직 가 보지 않은 곳' : no || (here === w ? '지금 있는 곳' : !here && w.id !== 'village' ? '모닥불 옆에서 출발' : '') })); },
   fastTravel(id) { const w = this.waypoints().find((q) => q.id === id); if (!w || w.why) return toast(w?.why || '갈 수 없는 곳입니다'); this.travel(() => { this.cleanup(); this.player.place(w.at, id === 'village' ? 0 : Math.PI); banner(w.name); this.save(); }); },
   get inField() { const p = this.player.pos; return !this.hot && !this.cold && !this.under && !this.star && !inTrial(p); },
   starStep, starOn,
