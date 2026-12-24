@@ -15,6 +15,7 @@ import arrow from '../assets/models/arrow.glb';
 import slime from '../assets/models/slime.glb';
 import bat from '../assets/models/bat.glb';
 import dragon from '../assets/models/dragon.glb';
+import { rim } from './look.js';
 import texUrl from '../assets/skeleton_texture.png';
 
 const FILES = { minion, rogue, warrior, mage, blade, axe, crossbow, staff, shield, arrow, slime, bat, dragon };
@@ -65,7 +66,7 @@ export class Actor {
   constructor(model) {
     this.root = new THREE.Group(); this.model = model; this.root.add(model); this.mixer = new THREE.AnimationMixer(model); this.acts = {}; this.cur = null; this.mats = []; this.meshes = []; this.flash = 0;
     const seen = new Map();
-    model.traverse((o) => { if (o.isMesh) { this.meshes.push(o); o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (!seen.has(o.material)) { const m = o.material.clone(); m.userData.e = m.emissive.clone(); m.userData.i = m.emissiveIntensity; seen.set(o.material, m); this.mats.push(m); } o.material = seen.get(o.material); } });
+    model.traverse((o) => { if (o.isMesh) { this.meshes.push(o); o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (!seen.has(o.material)) { const m = o.material.clone(); if (m.isMeshStandardMaterial || m.isMeshLambertMaterial) rim(m); m.userData.e = m.emissive.clone(); m.userData.i = m.emissiveIntensity; seen.set(o.material, m); this.mats.push(m); } o.material = seen.get(o.material); } });
   }
   shadow(v) { if (this.sh !== v) { this.sh = v; for (const m of this.meshes) m.castShadow = v; } }
   play(name, { fade = 0.15, once = false, speed = 1, restart = false, at = 0 } = {}) {

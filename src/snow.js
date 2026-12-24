@@ -6,6 +6,8 @@ import { cart, prop, size } from './props.js';
 import { rng, smooth, lerp } from './util.js';
 import { SNOW as S, SEALS, SNOW_CAMPS, REGION, WEST, GATES, CHESTS, WAYPOINTS, CLEAR } from './data.js';
 import { buildTerrain, roadNet, drawMap, Grid } from './terrain.js';
+import { pineGeo, rockGeo, iceMat } from './nature.js';
+import { pointMat } from './look.js';
 import { cut, passRoad, passDist } from './pass.js';
 const camp = S.camp, ar = S.arena, LAKE = S.lake, HX = (REGION.far - REGION.near) / 2, D = (x, z, o) => Math.hypot(x - o.x, z - o.z);
 const edge = (x, z) => Math.max(Math.abs(x - S.x) - HX + 1, z - REGION.south + 1, REGION.north + 1 - z);
@@ -26,10 +28,10 @@ export function snowPaint(c, x, z) {
   c.lerp(t.set(0xa89f98), (1 - smooth(1.5, 2.9, road(x, z) + Math.sin(z * 1.3 + x * 0.7) * 0.3)) * 0.75); c.lerp(t.set(0x9b8f86), (1 - smooth(6, 8.5, D(x, z, camp))) * 0.8); c.lerp(t.set(0x7f97b8), 1 - smooth(15, 18, D(x, z, ar)));
   c.lerp(t.set(0x8a94a8), smooth(8, 18, edge(x, z)) * 0.7 * smooth(2.5, 5, passDist(x, z)));
 }
-export function buildSnow(root, circles, boxes, instances, height, paint) {
+export function buildSnow(root, circles, boxes, instances, height, paint, dist, mobile) {
   const g = new THREE.Group(), R = rng(404), anim = []; g.visible = false; root.add(g);
-  buildTerrain(g, REGION.mesh(-1), height, (c, x, z) => { paint(c, x, z); c.multiplyScalar(0.95 + R() * 0.08); });
-  const ice = new THREE.Mesh(new THREE.CircleGeometry(LAKE.r, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9fd4ee, roughness: 0.12, metalness: 0.15 })); ice.position.set(LAKE.x, 0.06, LAKE.z); ice.receiveShadow = true; g.add(ice);
+  buildTerrain(g, REGION.mesh(-1), height, paint, dist); { const o = REGION.mesh(-1); for (let i = 0; i < o.nx * o.nz * 2; i++) R(); } // 난수 순서를 지켜 숲의 자리가 바뀌지 않게 한다
+  const ice = new THREE.Mesh(new THREE.CircleGeometry(LAKE.r, 40).rotateX(-Math.PI / 2), iceMat()); ice.position.set(LAKE.x, 0.06, LAKE.z); ice.receiveShadow = true; g.add(ice);
   const P = [], cx = camp.x, cz = camp.z, solid = (x, z, hx, hz, ry, h) => boxes.push({ x, z, hx, hz, c: Math.cos(ry), s: Math.sin(ry), h });
   // 야영지: 천막 · 마차 · 모닥불
   for (const [x, z, r, k] of [[-6, 3, 0.9, 0xb8483a], [6.5, 3.5, -0.8, 0x4f6f8f], [-1, 8.5, 0, 0xc9a35a]]) { const s = new THREE.Shape(); s.moveTo(-1.9, 0); s.lineTo(1.9, 0); s.lineTo(0, 2.5); s.closePath(); const e = tinted(new THREE.ExtrudeGeometry(s, { depth: 3.6, bevelEnabled: false }), k); e.translate(0, 0, -1.8); P.push(at(e, cx + x, 0, cz + z, 0, r + Math.PI, 0)); const d = new THREE.Shape(); d.moveTo(-0.7, 0); d.lineTo(0.7, 0); d.lineTo(0, 1.8); d.closePath(); const q = tinted(new THREE.ShapeGeometry(d), 0x2b2430); q.translate(0, 0, 1.84); P.push(at(q, cx + x, 0, cz + z, 0, r + Math.PI, 0)); circles.push({ x: cx + x, z: cz + z, r: 2 }); }
@@ -52,11 +54,11 @@ export function buildSnow(root, circles, boxes, instances, height, paint) {
   for (let i = 0; i < 430; i++) { const [x, z] = spread(0); if (!free(x, z, 0)) continue; const s = 0.4 + R() * R() * 1.5; if (R() < 0.7) rocks.push({ x, z, s, rx: R(), ry: R() * 6, y: snowHeight(x, z) }); else crys.push({ x, z, s: s * 0.8, ry: R() * 6, rz: (R() - 0.5) * 0.4, y: snowHeight(x, z) + s * 0.5 }); if (s > 0.6) circles.push({ x, z, r: s * 0.9 }); }
   for (let i = 0; i < 90; i++) { const a = R() * 6.28, d = 4 + R() * 18, x = S.crystal.x + Math.sin(a) * d, z = S.crystal.z + Math.cos(a) * d; if (!free(x, z, 0.4)) continue; const s = 0.6 + R() * R() * 2.6; crys.push({ x, z, s, ry: R() * 6, rz: (R() - 0.5) * 0.5, y: snowHeight(x, z) + s * 0.5 }); circles.push({ x, z, r: s * 0.55 }); }
   const wood = seeThrough(vmat(), 0); instances(g, cyl(0.2, 0.34, 2, 6, 0x5f4a3a, 0, 1, 0), wood, pines);
-  const layers = []; [[1.9, 2.3, 2.3], [1.5, 2.1, 3.6], [1.05, 1.9, 4.8]].forEach(([r, h, y], i) => layers.push(at(tinted(new THREE.ConeGeometry(r, h, 7), 0x3f6f6a), 0, y, 0, 0, i, 0), at(tinted(new THREE.ConeGeometry(r * 0.8, h * 0.72, 7), 0xeef5fa), 0, y + h * 0.19, 0, 0, i, 0))); instances(g, mergeGeometries(layers), wood, pines);
-  instances(g, mergeGeometries([at(tinted(new THREE.DodecahedronGeometry(1, 0), 0x7d8794), 0, 0, 0), at(tinted(new THREE.DodecahedronGeometry(0.86, 0), 0xf0f6fb), 0, 0.32, 0)]), vmat(), rocks);
+  instances(g, pineGeo(mobile, true), seeThrough(std(0xffffff, { vertexColors: true, flatShading: false }), 0.012), pines);
+  instances(g, rockGeo([1.15, 1.25, 1.4], 1), std(0x7d8794, { vertexColors: true }), rocks);
   instances(g, new THREE.OctahedronGeometry(0.8).scale(0.6, 1.7, 0.6), new THREE.MeshStandardMaterial({ color: 0xa5e2ff, emissive: 0x2a6f9a, emissiveIntensity: 0.5, roughness: 0.2, flatShading: true }), crys);
   drawMap({ x: S.x - HX - 15, z: REGION.north - 12, w: WEST - (S.x - HX - 15), d: REGION.south - REGION.north + 24, name: '서리 고개' }, height, paint, (x, z) => (D(x, z, LAKE) < LAKE.r ? 0x8cc8e6 : 0), pines, 'rgba(52,92,96,.6)');
-  const n = 700, sp = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) sp[i] = R() * 40; const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); const fall = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.13, transparent: true, opacity: 0.85, depthWrite: false })); fall.frustumCulled = false; g.add(fall);
+  const n = 700, sp = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) sp[i] = R() * 40; const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); const fall = new THREE.Points(sg, pointMat(0xffffff, 0.17, 0.85)); fall.frustumCulled = false; g.add(fall);
   const mod = (v) => ((v % 40) + 40) % 40;
   // k: 눈보라의 세기(고갯길에서 0→1)
   return { group: g, anim, update(time, dt, pos, k) { for (const f of anim) f(time); fall.visible = k > 0.02; if (!fall.visible) return; fall.material.opacity = 0.85 * k; for (let i = 0; i < n; i++) { const k = i * 3; sp[k] += Math.sin(time + i) * dt * 0.7 - dt * 1.6; sp[k + 1] -= dt * (2.2 + (i % 5) * 0.4); sp[k] = pos.x - 20 + mod(sp[k] - pos.x + 20); sp[k + 1] = mod(sp[k + 1]); sp[k + 2] = pos.z - 20 + mod(sp[k + 2] - pos.z + 20); } sg.attributes.position.needsUpdate = true; } };

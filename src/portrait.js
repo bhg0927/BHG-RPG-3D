@@ -18,7 +18,7 @@ function shoot(G, root, o, bg) {
   try { r.setScissorTest(true); r.setViewport(0, 0, w / pr, h / pr); r.setScissor(0, 0, w / pr, h / pr); r.render(scene, cam); out.getContext('2d').drawImage(r.domElement, 0, H - h, w, h, 0, 0, w, h); } finally {
     r.setScissorTest(false); r.setViewport(0, 0, W / pr, H / pr); scene.background = keep.bg; scene.fog.near = keep.near; scene.fog.far = keep.far; sm.autoUpdate = keep.auto; sm.needsUpdate = keep.need; root.visible = keep.vis; root.traverse((m) => m.layers.disable(LAYER));
     for (const s of lights) { s.l.intensity = s.i; s.l.color.copy(s.c); s.l.position.copy(s.p); if (s.l.isDirectionalLight) s.l.shadow.intensity = s.sh; s.l.updateMatrixWorld(); }
-    r.render(scene, G.cam); // 초상화가 게임 화면에 잠깐이라도 비치지 않게 바로 다시 그린다
+    G.post.render(scene, G.cam); // 초상화가 게임 화면에 잠깐이라도 비치지 않게 바로 다시 그린다
   }
   return out;
 }

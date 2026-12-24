@@ -5,6 +5,7 @@ import { rng, smooth, lerp, clamp } from './util.js';
 import { FIELD as F, VILLAGE, ARENA, CRYPT, LAKE, FARM, HILL, FOREST, OLDTOWN, STONES, CAMPS, GATES } from './data.js';
 import { at, box, cyl, tinted, vmat, seeThrough } from './geo.js';
 import { prop, size } from './props.js';
+import { liquidMat, depths } from './nature.js';
 import { buildTerrain, addCell, roadNet, drawMap } from './terrain.js';
 import { cut, passRoad, passDist } from './pass.js';
 
@@ -51,14 +52,14 @@ export const fieldHeight = (x, z) => Math.max(groundHeight(x, z), deck(x, z));
 // ── 땅 색 ── 지도 그림에도 같은 색을 쓴다
 const t = new THREE.Color();
 export function fieldPaint(c, x, z) {
-  c.set(0x6f9a45).lerp(t.set(0x8fae4e), 0.5 + 0.5 * Math.sin(x * 0.09) * Math.cos(z * 0.07));
-  c.lerp(t.set(0x4f7a3c), (1 - smooth(22, 36, D(x, z, FOREST))) * 0.7);
+  c.set(0x5e8a40).lerp(t.set(0x82a04a), 0.5 + 0.5 * Math.sin(x * 0.09) * Math.cos(z * 0.07));
+  c.lerp(t.set(0x3f6e30), (1 - smooth(22, 36, D(x, z, FOREST))) * 0.7);
   c.lerp(t.set(0x5a574f), smooth(-118, -172, z) * 0.85);
   c.lerp(t.set(0x6a5d50), (1 - smooth(12, 22, D(x, z, OLDTOWN))) * 0.7);
   if (Math.abs(x - FARM.x) < 13 && Math.abs(z - FARM.z) < 10) c.set(Math.floor(z - FARM.z + 40) % 3 ? 0xc9a94e : 0x9a7a45);
-  for (const q of HILLS) c.lerp(t.set(0xa3a56a), (1 - smooth(q.r * 0.2, q.r * 0.7, D(x, z, q))) * 0.45);
-  const dp = roadDist(x, z) + Math.sin(z * 1.3 + x * 0.7) * 0.4; c.lerp(t.set(z < -120 ? 0x77695a : 0xb39263), 1 - smooth(1.7, 2.9, dp));
-  c.lerp(t.set(0xb39263), 1 - smooth(7, 9.5, D(x, z, VILLAGE) + Math.sin(x * 2) * 0.5));
+  for (const q of HILLS) c.lerp(t.set(0x9ba452), (1 - smooth(q.r * 0.2, q.r * 0.7, D(x, z, q))) * 0.45);
+  const dp = roadDist(x, z) + Math.sin(z * 1.3 + x * 0.7) * 0.4; c.lerp(t.set(z < -120 ? 0x74645a : 0xab8c66), 1 - smooth(1.7, 2.9, dp));
+  c.lerp(t.set(0xab8c66), 1 - smooth(7, 9.5, D(x, z, VILLAGE) + Math.sin(x * 2) * 0.5));
   c.lerp(t.set(0x4a4550), 1 - smooth(15.5, 18, D(x, z, ARENA)));
   c.lerp(t.set(0xc2ac78), Math.max(1 - smooth(5, 7.2, riverDist(x, z)), 1 - smooth(LAKE.r, LAKE.r + 2.8, D(x, z, LAKE))));
   for (const k of CAMPS) c.lerp(t.set(0x85754f), (1 - smooth(2.5, 5, D(x, z, k))) * 0.8);
@@ -66,15 +67,16 @@ export function fieldPaint(c, x, z) {
 }
 
 // height·paint: 산줄기에서 옆 지역과 섞인 땅 높이와 색
-export function buildField(scene, circles, boxes, height, paint) {
+export function buildField(scene, circles, boxes, height, paint, road) {
   const R = rng(5), cz = (F.north + F.south) / 2;
-  buildTerrain(scene, { x: 0, z: cz, w: 270, d: F.south - F.north + 80, nx: 156, nz: 238 }, height, (c, x, z) => { paint(c, x, z); c.multiplyScalar(0.93 + R() * 0.12); });
+  buildTerrain(scene, { x: 0, z: cz, w: 270, d: F.south - F.north + 80, nx: 156, nz: 238 }, height, paint, road); for (let i = 0; i < 156 * 238 * 2; i++) R(); // 난수 순서를 지켜 뒤에 놓이는 것들의 자리가 바뀌지 않게 한다
   // 물: 들판을 벗어나면 산비탈을 타고 내려오는 물줄기로 보인다
-  const W = 268, N = 152, pos = [], col = [], foam = new THREE.Color(0xc4e6ee), deep = new THREE.Color(0x3d8fa8); const V = (i, s) => { const x = -W / 2 + (W * i) / N, z = riverZ(x), k = smooth(0, 14, Math.abs(x) - F.x); return [x, Math.max(LEVEL - 0.01, groundHeight(x, z) + 0.6 - k * 0.3), z + s * lerp(5.4, 2.4, k)]; };
-  for (let i = 0; i < N; i++) { const a = V(i, -1), b = V(i, 1), c = V(i + 1, -1), d = V(i + 1, 1); if (D((a[0] + c[0]) / 2, (a[2] + b[2]) / 2, LAKE) > LAKE.r - 1.5) { pos.push(...a, ...b, ...c, ...b, ...d, ...c); t.copy(deep).lerp(foam, smooth(0, 14, Math.abs(a[0]) - F.x) * (i % 2 ? 0.85 : 0.6)); for (let k = 0; k < 6; k++) col.push(t.r, t.g, t.b); } }
-  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); rg.computeVertexNormals(); const rm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.82 });
-  const wm = new THREE.MeshStandardMaterial({ color: 0x3d8fa8, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.82 }), lake = new THREE.Mesh(new THREE.CircleGeometry(LAKE.r + 0.6, 48).rotateX(-Math.PI / 2), wm);
-  lake.position.set(LAKE.x, LEVEL, LAKE.z); scene.add(lake, new THREE.Mesh(rg, rm)); circles.push({ x: LAKE.x, z: LAKE.z, r: LAKE.r - 1.5 });
+  const W = 268, N = 200, K = [-1, -0.82, -0.62, -0.4, 0, 0.4, 0.62, 0.82, 1], pos = [], dep = [], wm = liquidMat('water');
+  const V = (i, s) => { const x = -W / 2 + (W * i) / N, z = riverZ(x), k = smooth(0, 14, Math.abs(x) - F.x), w = z + s * lerp(5.4, 2.4, k), y = Math.max(LEVEL - 0.01, groundHeight(x, w) + 0.6 - k * 0.3); return [x, y, w, k > 0.02 ? 6 : LEVEL - groundHeight(x, w)]; }; // 깊이 6은 흰 물살
+  for (let i = 0; i < N; i++) for (let k = 0; k < K.length - 1; k++) { const a = V(i, K[k]), b = V(i, K[k + 1]), c = V(i + 1, K[k]), d = V(i + 1, K[k + 1]); if (D((a[0] + c[0]) / 2, (a[2] + b[2]) / 2, LAKE) > LAKE.r - 1.5) for (const q of [a, b, c, b, d, c]) { pos.push(q[0], q[1], q[2]); dep.push(q[3]); } }
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('aDepth', new THREE.Float32BufferAttribute(dep, 1));
+  const lg = depths(new THREE.RingGeometry(0.01, LAKE.r + 0.9, 72, 22).rotateX(-Math.PI / 2).translate(LAKE.x, 0, LAKE.z), (x, z) => LEVEL - groundHeight(x, z)), lake = new THREE.Mesh(lg, wm);
+  lake.position.y = LEVEL; scene.add(lake, new THREE.Mesh(rg, wm)); circles.push({ x: LAKE.x, z: LAKE.z, r: LAKE.r - 1.5 });
 
   const put = (list, clear) => { const g = mergeGeometries(list); g.computeBoundingSphere(); const m = new THREE.Mesh(g, clear ? seeThrough(vmat(), 0) : vmat()); m.castShadow = m.receiveShadow = true; scene.add(m); addCell(m, scene); };
   const solid = (x, z, hx, hz, ry, h) => boxes.push({ x, z, hx, hz, c: Math.cos(ry), s: Math.sin(ry), h });

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, tinted, at, vmat, seeThrough } from './geo.js';
 import { prop, raw } from './props.js';
+import { fireMesh } from './look.js';
 import { rng, clamp } from './util.js';
 import { CRYPT_AT, inDungeon } from './data.js';
 
@@ -88,7 +89,7 @@ export class Dungeon {
     const sg = prop('spikes', 0, 0, 0, 0, 1, 0.5), sm = vmat();
     SPIKES.forEach(([i, j], n) => { const m = new THREE.Mesh(sg, sm), pl = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 3.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3a22, transparent: true, opacity: 0.12, depthWrite: false })); m.position.set(wx(i), -1.3, wz(j)); pl.position.set(wx(i), 0.08, wz(j)); G.add(m, pl); this.spikes.push({ i, j, m, pl, off: n * 1.5 }); });
     // 횃불: 불꽃은 인스턴스, 조명은 가까운 두 곳만 켠다
-    this.fl = new THREE.InstancedMesh(new THREE.ConeGeometry(0.2, 0.7, 6), new THREE.MeshBasicMaterial({ color: 0xffa63d }), this.torches.length); this.fl.frustumCulled = false; G.add(this.fl); this.o = new THREE.Object3D();
+    this.fl = fireMesh(0xff8a2b, this.torches.length); this.fl.frustumCulled = false; G.add(this.fl); this.o = new THREE.Object3D();
     this.lights = [0, 1, 2].map((n) => { const l = new THREE.PointLight(n === 2 ? 0xffd9a8 : 0xff9a3d, n === 2 ? 9 : 34, n === 2 ? 12 : 19, 1.5); G.add(l); return l; });
     // 상자 · 귀환 문
     for (const [id, i, j, minR] of [['vault', -9.4, -7, 1], ['barracks', 12.6, -18, 1], ['boss', 0, -28.4, 2]]) { const m = makeChest(); m.position.set(wx(i), 0, wz(j)); m.rotation.y = id === 'vault' ? Math.PI / 2 : id === 'barracks' ? -Math.PI / 2 : 0; G.add(m); this.chests.push({ id, x: wx(i), z: wz(j), minR, mesh: m }); }
@@ -126,7 +127,7 @@ export class Dungeon {
   draw(dt, t, p) {
     this.group.visible = inDungeon(p.x); if (!this.group.visible) return; for (const c of this.chunks) { const d = Math.hypot(c.x - p.x, c.z - p.z) - c.r, f = c.q.userData.far, far = f && d > 12; c.q.visible = d < 54 && !far; if (f) f.visible = d < 54 && far; } // 먼 바닥은 단순한 타일로 그린다
     for (const q of this.gates) q.m.position.y += ((closed.has(q.k) ? 0 : -3.6) - q.m.position.y) * Math.min(1, dt * 9);
-    this.torches.forEach((q, i) => { this.o.position.set(q.x, 2.55, q.z); const k = Math.sin(t * 11 + i * 2) * 0.15; this.o.scale.set(1 - k, 1 + k, 1 - k); this.o.updateMatrix(); this.fl.setMatrixAt(i, this.o.matrix); }); this.fl.instanceMatrix.needsUpdate = true;
+    this.torches.forEach((q, i) => { this.o.position.set(q.x, 2.24, q.z); this.o.scale.setScalar(0.52); this.o.updateMatrix(); this.fl.setMatrixAt(i, this.o.matrix); }); this.fl.instanceMatrix.needsUpdate = true;
     const n = [...this.torches].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); this.lights.forEach((l, i) => { if (i < 2) { l.position.set(n[i].x, 2.6, n[i].z); l.intensity = 34 + Math.sin(t * 12 + i * 3) * 4; } else l.position.set(p.x, 3, p.z); });
     this.chests.forEach((c) => { c.mesh.visible = c.id === 'vault' || this.cleared(c.id); }); this.portal.visible = this.cleared('boss'); this.portal.rotation.y = t;
   }

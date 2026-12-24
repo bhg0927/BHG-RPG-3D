@@ -6,6 +6,8 @@ import { prop, cart } from './props.js';
 import { rng, smooth, lerp } from './util.js';
 import { FIRE as F, VENTS, FIRE_CAMPS, REGION, EAST, GATES, CHESTS, WAYPOINTS, CLEAR } from './data.js';
 import { buildTerrain, roadNet, drawMap, Grid } from './terrain.js';
+import { rockGeo, liquidMat, depths } from './nature.js';
+import { pointMat } from './look.js';
 import { cut, passRoad, passDist } from './pass.js';
 const camp = F.camp, ar = F.arena, POOL = F.pool, PEAK = F.peak, HX = (REGION.far - REGION.near) / 2, D = (x, z, o) => Math.hypot(x - o.x, z - o.z);
 const edge = (x, z) => Math.max(Math.abs(x - F.x) - HX + 1, z - REGION.south + 1, REGION.north + 1 - z);
@@ -33,13 +35,13 @@ export function firePaint(c, x, z) {
   c.lerp(t.set(0x9a8272), 1 - smooth(1.6, 3, road(x, z) + Math.sin(z * 1.3 + x * 0.7) * 0.3)); c.lerp(t.set(0x8f7868), (1 - smooth(6, 9, D(x, z, camp))) * 0.8); c.lerp(t.set(0x3a2f38), 1 - smooth(15, 18, D(x, z, ar))); c.lerp(t.set(0xa8401c), (1 - smooth(3, 6, p)) * 0.5);
   c.lerp(t.set(0xc2481c), smooth(0.05, 0.7, lavaDepth(x, z)) * 0.85); c.lerp(t.set(0x59443f), smooth(4, 16, edge(x, z)) * 0.8 * smooth(2.5, 5, passDist(x, z)));
 }
-export function buildFire(root, circles, boxes, instances, height, paint) {
+export function buildFire(root, circles, boxes, instances, height, paint, dist) {
   const g = new THREE.Group(), R = rng(666), anim = [], c = new THREE.Color(); g.visible = false; root.add(g);
-  buildTerrain(g, REGION.mesh(1), height, (c, x, z) => { paint(c, x, z); c.multiplyScalar(0.93 + R() * 0.12); });
-  // 용암: 조각마다 밝기를 달리하고 천천히 일렁인다
+  buildTerrain(g, REGION.mesh(1), height, paint, dist); { const o = REGION.mesh(1); for (let i = 0; i < o.nx * o.nz * 2; i++) R(); } // 난수 순서를 지켜 바위의 자리가 바뀌지 않게 한다
+  // 용암: 식은 껍질 사이로 달궈진 금이 흐른다
   const Q = []; for (const r of RIVERS) { const q = new THREE.PlaneGeometry(HX * 2 + 8, 8, 130, 4).rotateX(-Math.PI / 2), a = q.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i) + F.x; a.setXYZ(i, x, 0, a.getZ(i) + riverZ(r, x)); } Q.push(q.toNonIndexed()); } Q.push(new THREE.RingGeometry(0.01, POOL.r, 30, 8).rotateX(-Math.PI / 2).translate(POOL.x, 0, POOL.z).toNonIndexed());
-  const lg = mergeGeometries(Q), n = lg.attributes.position.count, lc = new Float32Array(n * 3); for (let i = 0; i < n; i += 3) { c.set(0xff6a1a).lerp(t.set(R() < 0.2 ? 0xffd060 : 0xd93a08), R() * 0.8); for (let k = 0; k < 3; k++) c.toArray(lc, (i + k) * 3); } lg.setAttribute('color', new THREE.BufferAttribute(lc, 3));
-  const lm = new THREE.MeshBasicMaterial({ vertexColors: true }), lava = new THREE.Mesh(lg, lm); lava.position.y = -0.52; g.add(lava); anim.push((s) => { lm.color.setScalar(1 + Math.sin(s * 1.3) * 0.12); lava.position.y = -0.52 + Math.sin(s * 0.8) * 0.05; });
+  const lg = depths(mergeGeometries(Q), lavaDepth), n = lg.attributes.position.count; for (let i = 0; i < n; i += 3) { R(); R(); }
+  const lava = new THREE.Mesh(lg, liquidMat('lava')); lava.position.y = -0.52; g.add(lava); anim.push((s) => { lava.position.y = -0.52 + Math.sin(s * 0.8) * 0.05; });
   const P = [], cx = camp.x, cz = camp.z;
   // 광부 야영지
   for (const [x, z, r, k] of [[-6, 3, 0.9, 0x8a5a3a], [6.5, 3.5, -0.8, 0x6a5f58]]) { const s = new THREE.Shape(); s.moveTo(-1.9, 0); s.lineTo(1.9, 0); s.lineTo(0, 2.5); s.closePath(); const e = tinted(new THREE.ExtrudeGeometry(s, { depth: 3.6, bevelEnabled: false }), k); e.translate(0, 0, -1.8); P.push(at(e, cx + x, 0, cz + z, 0, r + Math.PI, 0)); circles.push({ x: cx + x, z: cz + z, r: 2 }); }
@@ -60,10 +62,10 @@ export function buildFire(root, circles, boxes, instances, height, paint) {
   for (let i = 0; i < 3300; i++) { const [x, z] = spread(18); if (!free(x, z, 1) || R() > (edge(x, z) > -7 ? 0.6 : D(x, z, F.pillars) < 20 ? 0.35 : 0.06)) continue; for (let k = 0; k < 4; k++) { const a = k * 1.6 + R(), px = x + Math.cos(a) * 0.75 * (k > 0), pz = z + Math.sin(a) * 0.75 * (k > 0); cols.push({ x: px, z: pz, y: fireHeight(px, pz) - 0.3, ry: 0.5, s: 1, sy: 1.2 + R() * (edge(x, z) > -7 || D(x, z, F.pillars) < 20 ? 5 : 2.6) }); } circles.push({ x, z, r: 1.35 }); }
   for (let i = 0; i < 1000; i++) { const [x, z] = spread(0); if (!free(x, z, 0.3)) continue; const s = 0.4 + R() * R() * 1.4, y = fireHeight(x, z), k = R(); if (k < 0.5) { rocks.push({ x, z, s, rx: R(), ry: R() * 6, y }); if (s > 0.6) circles.push({ x, z, r: s * 0.9 }); } else if (k < 0.72) { dead.push({ x, z, s: 0.8 + R() * 0.5, ry: R() * 6, y: y - 0.1 }); circles.push({ x, z, r: 0.4 }); } else crys.push({ x, z, s: 0.3 + s * 0.45, ry: R() * 6, rz: (R() - 0.5) * 0.5, y: y + 0.2 }); }
   for (let i = 0; i < 14; i++) { const a = i * 0.449, x = PEAK.x + Math.sin(a) * 6.5, z = PEAK.z + Math.cos(a) * 6.5; if (road(x, z) > 3) crys.push({ x, z, s: 0.7 + R() * 0.8, ry: R() * 6, rz: (R() - 0.5) * 0.5, y: fireHeight(x, z) + 0.3 }); }
-  instances(g, new THREE.CylinderGeometry(0.62, 0.66, 1, 6).translate(0, 0.5, 0), seeThrough(std(0x54474d), 0), cols); instances(g, new THREE.DodecahedronGeometry(1, 0), std(0x5f4d4b), rocks);
+  instances(g, new THREE.CylinderGeometry(0.62, 0.66, 1, 6).translate(0, 0.5, 0), seeThrough(std(0x64504f), 0), cols); instances(g, rockGeo([0.62, 0.5, 0.5], 0.6), std(0x6a5452, { vertexColors: true }), rocks);
   instances(g, mergeGeometries([cyl(0.12, 0.34, 3, 6, 0x2a2122, 0, 1.5, 0), cyl(0.04, 0.12, 1.7, 5, 0x2a2122, 0.55, 2.6, 0, 0, 0, -0.8), cyl(0.04, 0.11, 1.5, 5, 0x2a2122, -0.45, 3.1, 0.1, 0.2, 0, 0.7)]), seeThrough(vmat(), 0), dead); instances(g, new THREE.OctahedronGeometry(0.8).scale(0.6, 1.7, 0.6), new THREE.MeshStandardMaterial({ color: 0xff9a50, emissive: 0xd0400a, emissiveIntensity: 0.9, roughness: 0.3, flatShading: true }), crys);
   drawMap({ x: EAST, z: REGION.north - 12, w: F.x + HX + 15 - EAST, d: REGION.south - REGION.north + 24, name: '잿불 협곡' }, height, paint, (x, z) => (lavaDepth(x, z) > 0.55 ? 0xff7a2a : 0), dead, 'rgba(30,20,20,.6)');
   // 피어오르는 불티. k: 세기(고갯길에서 0→1)
-  const N = 420, sp = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) sp[i] = R() * 40; const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); const em = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffa050, size: 0.11, transparent: true, opacity: 0.9, depthWrite: false })); em.frustumCulled = false; g.add(em); const mod = (v) => ((v % 40) + 40) % 40;
+  const N = 420, sp = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) sp[i] = R() * 40; const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); const em = new THREE.Points(sg, pointMat(new THREE.Color(0xffa050).multiplyScalar(2.2), 0.15, 0.9)); em.frustumCulled = false; g.add(em); const mod = (v) => ((v % 40) + 40) % 40;
   return { group: g, anim, update(time, dt, pos, k) { for (const f of anim) f(time); em.visible = k > 0.02; if (!em.visible) return; em.material.opacity = 0.9 * k; for (let i = 0; i < N; i++) { const k = i * 3; sp[k] = pos.x - 20 + mod(sp[k] + Math.sin(time * 1.4 + i) * dt * 1.2 - pos.x + 20); sp[k + 1] = (sp[k + 1] + dt * (1 + (i % 5) * 0.4)) % 16; sp[k + 2] = pos.z - 20 + mod(sp[k + 2] - pos.z + 20); } sg.attributes.position.needsUpdate = true; } };
 }
