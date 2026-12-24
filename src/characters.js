@@ -16,6 +16,7 @@ import slime from '../assets/models/slime.glb';
 import bat from '../assets/models/bat.glb';
 import dragon from '../assets/models/dragon.glb';
 import { rim } from './look.js';
+import { FOES, BARE, drake } from './foes.js';
 import texUrl from '../assets/skeleton_texture.png';
 
 const FILES = { minion, rogue, warrior, mage, blade, axe, crossbow, staff, shield, arrow, slime, bat, dragon };
@@ -78,8 +79,6 @@ export class Actor {
   }
   // 지금 동작이 한 바퀴에서 얼마나 진행됐는지(0~1). 걷기와 달리기를 발맞춰 바꿀 때 쓴다
   phase() { const a = this.acts[this.cur]; return a ? a.time / a.getClip().duration : 0; }
-  // 왕관: 머리뼈에 붙인다
-  crown() { const h = this.model.getObjectByName('head'); if (!h) return; const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xf0c050, emissive: 0x6a4000, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.4, flatShading: true }); g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.43, 0.16, 12, 1, true), m)); m.side = THREE.DoubleSide; for (let i = 0; i < 8; i++) { const s = new THREE.Mesh(new THREE.ConeGeometry(0.1, i % 2 ? 0.26 : 0.44, 4), m), a = i * 0.7854; s.position.set(Math.sin(a) * 0.45, i % 2 ? 0.18 : 0.27, Math.cos(a) * 0.45); g.add(s); } g.position.y = 0.6; g.scale.setScalar(0.64); g.traverse((o) => { o.castShadow = !!o.isMesh; }); h.add(g); }
   hitFlash(c = 0xffffff, t = 0.12) { this.flash = t; this.flashColor = c; }
   update(dt) {
     this.mixer.update(dt);
@@ -116,15 +115,38 @@ function reshape(act, m, K, L, hipK) {
   act.update = (dt) => { up(dt); fit(); };
 }
 const BONY = { head: [0.62, 0.66, 0.64], upperleg: [0.95, 1.42, 0.95], lowerleg: [0.92, 1.42, 0.92], upperarm: [0.95, 1.15, 0.95], lowerarm: [0.95, 1.15, 0.95], chest: [1, 1.1, 0.95], spine: [0.92, 1.1, 0.92] };
-export function makeSkeleton(kind, eye = 0x66ccff, tint) {
-  if (BEASTS[kind]) return new Beast(kind, tint);
+// 몸·투구·무기·장식을 한 덩어리로 합친다. 장식은 무늬 그림의 가장 밝은 점에 색을 곱해 그려서 재질이 하나면 된다. 한 번 만든 모양은 같은 병종끼리 함께 쓴다
+const fused = new Map(); let spot = null, hide = null;
+function brightSpot(img) { const c = document.createElement('canvas'), n = (c.width = c.height = 128), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data; let b = -1, at = 0; for (let i = 0; i < n * n; i++) { const v = Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); if (v > b) { b = v; at = i; } } return { d, n, u: ((at % n) + 0.5) / n, v: (Math.floor(at / n) + 0.5) / n, c: new THREE.Color().setRGB(d[at * 4] / 255, d[at * 4 + 1] / 255, d[at * 4 + 2] / 255, THREE.SRGBColorSpace) }; }
+function fuse(m, key, deco, wash) {
+  m.updateMatrixWorld(true); let main; const rigid = []; m.traverse((o) => { if (!o.isMesh || !o.material.map) return; if (o.isSkinnedMesh) main = o; else rigid.push(o); }); const sk = main.skeleton, hands = ['handslotr', 'handslotl'].map((n) => m.getObjectByName(n)), bones = [...sk.bones, ...hands], inv = [...sk.boneInverses.map((x) => x.clone()), new THREE.Matrix4(), new THREE.Matrix4()];
+  if (!fused.has(key)) {
+    spot ||= brightSpot(main.material.map.image); hide ||= Object.assign(main.material.clone(), { vertexColors: true }); const back = main.bindMatrix.clone().invert(), parts = [[main, -1]];
+    const add = (bone, geo, color, x, y, z, r = [0, 0, 0], s = [1, 1, 1]) => { const k = new THREE.Mesh(geo); k.position.set(x, y, z); k.rotation.set(...r); k.scale.set(...s); m.add(k); k.updateMatrixWorld(true); m.getObjectByName(bone).attach(k); k.updateMatrixWorld(true); k.userData.c = new THREE.Color(color); if (wash) for (const q of ['r', 'g', 'b']) k.userData.c[q] /= Math.max(0.12, wash[q]); rigid.push(k); };
+    deco?.({ add, THREE, S: (r) => new THREE.SphereGeometry(r, 10, 8), C: (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), B: (x, y, z) => new THREE.BoxGeometry(x, y, z), T: (r, w) => new THREE.TorusGeometry(r, w, 5, 18) });
+    for (const o of rigid) { let p = o.parent; while (p && !bones.includes(p)) p = p.parent; parts.push([o, bones.indexOf(p)]); }
+    const pos = [], nor = [], uv = [], col = [], si = [], sw = [], idx = [], v = new THREE.Vector3(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), c = new THREE.Color();
+    for (const [o, b] of parts) { const g = o.geometry, a = g.attributes, n = a.position.count, base = pos.length / 3, tone = o.userData.c; if (b >= 0) { M.copy(back).multiply(inv[b].clone().invert()).multiply(bones[b].matrixWorld.clone().invert()).multiply(o.matrixWorld); N.getNormalMatrix(M); }
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(a.position, i); if (b >= 0) v.applyMatrix4(M); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(a.normal, i); if (b >= 0) v.applyMatrix3(N).normalize(); nor.push(v.x, v.y, v.z); if (tone) { uv.push(spot.u, spot.v); c.copy(tone).multiplyScalar(1.15 + v.y * 0.25); col.push(c.r / spot.c.r, c.g / spot.c.g, c.b / spot.c.b); } else { const U = a.uv.getX(i), V = a.uv.getY(i), t = (Math.min(spot.n - 1, Math.floor((V - Math.floor(V)) * spot.n)) * spot.n + Math.min(spot.n - 1, Math.floor((U - Math.floor(U)) * spot.n))) * 4, R = spot.d[t], hot = R > 110 && R - spot.d[t + 2] > 85; uv.push(U, V); if (hot) col.push(0.42, 0.5, 0.62); else col.push(1, 1, 1); /* 튀는 주황·빨강 천은 낡은 색으로 가라앉힌다 */ } if (b >= 0) { si.push(b, 0, 0, 0); sw.push(1, 0, 0, 0); } else for (let j = 0; j < 4; j++) { si.push(a.skinIndex.getComponent(i, j)); sw.push(a.skinWeight.getComponent(i, j)); } }
+      if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(base + g.index.getX(i)); else for (let i = 0; i < n; i++) idx.push(base + i); }
+    const g = new THREE.BufferGeometry(), F = (n, l, s) => g.setAttribute(n, new THREE.Float32BufferAttribute(l, s)); F('position', pos, 3); F('normal', nor, 3); F('uv', uv, 2); F('color', col, 3); F('skinWeight', sw, 4); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setIndex(idx); fused.set(key, g);
+  }
+  const one = new THREE.SkinnedMesh(fused.get(key), hide); main.parent.add(one); one.bind(new THREE.Skeleton(bones, inv), main.bindMatrix); main.removeFromParent(); rigid.forEach((o) => o.removeFromParent());
+}
+export function makeSkeleton(kind, eye = 0x66ccff, tint, form) {
+  if (BEASTS[kind]) { const a = new Beast(kind, tint); if (form === 'ignis') spikes(a); return a; }
   if (kind === 'spirit') return new Spirit(eye === 0xffa030);
-  const m = clone(lib[kind]), g = GEAR[kind];
+  const m = clone(lib[kind]), g = GEAR[kind]; if (BARE.includes(form)) for (const x of [...m.getObjectByName('head').children]) if (!x.isBone && /Hat/.test(x.name)) x.removeFromParent();
   if (g.r) m.getObjectByName('handslotr').add(clone(lib[g.r])); if (g.l) m.getObjectByName('handslotl').add(clone(lib[g.l]));
-  const a = new Actor(m); for (const x of a.mats) if (!x.map) { x.color.set(eye); x.emissive.set(eye); x.userData.e.set(eye); } else if (tint) x.color.set(tint);
-  // 투구·두건은 뼈에 따로 붙은 부품이라 머리와 같은 배율로 직접 줄인다
-  const hd = m.getObjectByName('head'); for (const x of hd.children) if (!x.isBone) { x.scale.multiply(new THREE.Vector3(...BONY.head)); x.position.multiply(new THREE.Vector3(...BONY.head)); }
+  fuse(m, form || kind, FOES[form || kind], form && tint ? new THREE.Color(tint) : null);
+  const a = new Actor(m); for (const x of a.mats) if (!x.map) { x.color.set(eye); x.emissive.set(eye); x.userData.e.set(eye); } else x.color.set(tint || 0xdcd4c8);
   reshape(a, m, BONY, { lowerleg: 1.42, foot: 1.42, lowerarm: 1.15, wrist: 1.15, chest: 1.1, head: 1.25 }, 1.4); return a;
+}
+// 화염룡의 뿔과 가시: 뼈마다 하나로 합쳐 붙인다
+function spikes(a) {
+  const m = a.model, by = new Map(), p = new THREE.Vector3(), k = 0.88; a.root.updateMatrixWorld(true);
+  drake((bone, h, r, o, rot, color) => { const b = m.getObjectByName(bone); if (!b) return; const g = new THREE.ConeGeometry(r * 1.45, h * 1.6, 6).translate(0, h * 0.35, 0).toNonIndexed(), c = new THREE.Color(color), n = g.attributes.position.count, l = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(l, i * 3); g.setAttribute('color', new THREE.BufferAttribute(l, 3)); b.getWorldPosition(p); g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rot))); g.translate(p.x + o[0] * k, p.y + o[1] * k, p.z + o[2] * k); if (!by.has(b)) by.set(b, []); by.get(b).push(g); });
+  const mt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, flatShading: true }); a.mats.push(mt); mt.userData.e = mt.emissive.clone(); mt.userData.i = 1; for (const [b, l] of by) { const q = new THREE.Mesh(mergeGeometries(l), mt); q.castShadow = true; q.frustumCulled = false; a.root.add(q); q.updateMatrixWorld(true); b.attach(q); a.meshes.push(q); }
 }
 export const makeArrow = () => { const m = clone(lib.arrow); m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return m; };
 
