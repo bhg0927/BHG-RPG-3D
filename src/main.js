@@ -277,11 +277,12 @@ const G = {
     if (h.length < 8 || raw >= 0.1 || n < 1 || n > 3 || Math.abs(raw - n * m) > m * 0.3) { this.drift = 0; return raw; }
     const fix = Math.max(-0.02 * m, Math.min(0.02 * m, (this.drift || 0) * 0.1)), out = n * m + fix; this.drift = (this.drift || 0) + raw - out; return out;
   },
+  lower() { if (opt.q !== 'auto' || this.tier >= STEPS.length) return; const s = STEPS[this.tier++]; if (s.post === 0) this.post.on = false; if (s.pr && s.pr < this.pr) { this.pr = s.pr; this.resize(); } if (s.detail) this.world.detail(s.detail); if (s.haze) this.world.haze(s.haze); this.calm = 1; },
   loop(t) {
-    requestAnimationFrame((n) => this.loop(n)); if (this.manual) return; const real = this.pace(Math.min(0.1, (t - this.prev) / 1000)); this.prev = t; if (real <= 0) return; const n = Math.max(1, Math.ceil(real / 0.034)); this.frame(real / n, n);
+    requestAnimationFrame((n) => this.loop(n)); if (this.manual) return; const gap = (t - this.prev) / 1000, real = this.pace(Math.min(0.1, gap)); this.prev = t; if (real <= 0) return; const n = Math.max(1, Math.ceil(real / 0.034)); this.frame(real / n, n);
     // 느린 기기에서는 해상도를 자동으로 낮춘다
-    if (this.mode !== 'play' || real >= 0.1) return; const z = this.under ? 1 : this.star ? 4 : this.hot ? 2 : this.cold ? 3 : 0; if (z !== this.zone) { this.zone = z; this.calm = 4; } if (this.calm > 0) { this.calm -= real; this.acc = this.cnt = 0; return; } // 지역에 막 들어간 순간의 끊김은 재지 않는다
-    this.acc = (this.acc || 0) + real; this.cnt = (this.cnt || 0) + 1; if (this.acc > 3) { const f = this.cnt / this.acc; if (opt.q === 'auto' && f < 40 && this.tier < STEPS.length) { const s = STEPS[this.tier++]; if (s.post === 0) this.post.on = false; if (s.pr && s.pr < this.pr) { this.pr = s.pr; this.resize(); } if (s.detail) this.world.detail(s.detail); if (s.haze) this.world.haze(s.haze); this.calm = 1; } this.acc = this.cnt = 0; }
+    if (this.mode !== 'play') return; if (real >= 0.1) { if (this.calm > 0) { this.calm -= gap; return; } if ((this.lag = (this.lag || 0) + (gap > 0.5 ? 3 : 1)) >= 6) { this.lag = 0; this.lower(); } return; } this.lag = 0; /* 한두 번의 끊김은 넘기고, 초당 10장도 못 그리는 상태가 이어지면 바로 낮춘다 */ const z = this.under ? 1 : this.star ? 4 : this.hot ? 2 : this.cold ? 3 : 0; if (z !== this.zone) { this.zone = z; this.calm = 4; } if (this.calm > 0) { this.calm -= real; this.acc = this.cnt = 0; return; } // 지역에 막 들어간 순간의 끊김은 재지 않는다
+    this.acc = (this.acc || 0) + real; this.cnt = (this.cnt || 0) + 1; if (this.acc > 3) { const f = this.cnt / this.acc; if (f < 40) this.lower(); this.acc = this.cnt = 0; }
   },
 };
 // 느릴 때 차례로 적용하는 단계: 눈에 덜 띄는 것부터 줄인다
