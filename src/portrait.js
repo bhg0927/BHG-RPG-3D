@@ -24,4 +24,4 @@ function shoot(G, root, o, bg) {
 }
 const put = (box, G, key, make) => { let c = shots.get(key); if (!c) { try { c = make(); } catch { return; } if (shots.size > 24) shots.delete(shots.keys().next().value); shots.set(key, c); } if (box.firstChild !== c) box.replaceChildren(c); };
 export const drawFace = (box, G, n) => put(box, G, 'npc-' + n.id, () => shoot(G, n.actor.root, { h: 1.62, d: 3.1, fov: 25, turn: 0.16, w: 320, H: 320 }, backdrop('face', '#b39ccc', '#4b3863')));
-export const drawHero = (box, G) => { const p = G.player; put(box, G, ['hero', p.cls, p.eq.weapon?.r ?? 'x', p.eq.armor?.r ?? 'x'].join('-'), () => shoot(G, p.actor.root, { h: 1.25, d: 6.4, fov: 27, turn: 0.4, w: 300, H: 400 }, backdrop('hero', '#e8b866', '#3a2619'))); };
+export const drawHero = (box, G) => { const p = G.player; put(box, G, ['hero', p.fit, p.eq.weapon ? 1 : 0, p.eq.armor ? 1 : 0].join('-'), () => shoot(G, p.actor.root, { h: 1.25, d: 6.4, fov: 27, turn: 0.4, w: 300, H: 400 }, backdrop('hero', '#e8b866', '#3a2619'))); };

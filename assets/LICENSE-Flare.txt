@@ -1,0 +1,12 @@
+장비 아이콘 (assets/icons/items.webp)
+
+원본
+- Flare (Free/Libre Action Roleplaying Engine), fantasycore 아이콘
+  https://github.com/flareteam/flare-game
+  Clint Bellanger, Justin Jacobs, Stefan Beller 외. 라이선스 CC-BY-SA 3.0
+- Flare Item Variation (60x60 Only), Mumu. 라이선스 CC0
+  https://opengameart.org/content/flare-item-variation-60x60-only
+
+바꾼 점: 확대하고, 일부 장비에 불·얼음·번개·독·빛·어둠 효과를 입혀 한 장으로 묶었다(tools/prepare-icons.py).
+이렇게 고친 assets/icons/items.webp 도 같은 CC-BY-SA 3.0 으로 배포한다.
+https://creativecommons.org/licenses/by-sa/3.0/

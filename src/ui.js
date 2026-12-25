@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { ISLES, BRIDGES } from './star.js';
 import { SKILLS, STAGES, PLAYER, TRIAL, inTrial, inDungeon, STAR, inStar } from './data.js';
 import { MAPS } from './terrain.js';
-import { icon, itemIcon } from './icons.js';
+import { icon } from './icons.js';
+import { itemIcon, itemName } from './itemart.js';
 import { RARITY } from './items.js';
 export const $ = (s) => document.querySelector(s); export const show = (s, v) => $(s).classList.toggle('hide', !v);
 // 설정 버튼: 왼쪽에 이름, 오른쪽에 지금 값
@@ -17,7 +18,7 @@ function paintBanner(a, b, ms) { bAt = performance.now(); const e = $('#banner')
 export function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 1800); }
 // 얻은 장비: 그림과 이름을 한 줄씩 쌓아 보여 준다
 export function loot(it, p, note = '') {
-  const box = $('#loot'), e = document.createElement('div'), t = document.createElement('p'), n = document.createElement('small'); e.className = `r${it.r}`; e.innerHTML = itemIcon(it, p.cls); t.textContent = it.n.replace('장검', p.C.weapon); t.style.color = RARITY[it.r].color; n.textContent = note || `${RARITY[it.r].name} 장비 획득`; t.append(n); e.append(t); box.append(e);
+  const box = $('#loot'), e = document.createElement('div'), t = document.createElement('p'), n = document.createElement('small'); e.className = `r${it.r}`; e.innerHTML = itemIcon(it, p.cls); t.textContent = itemName(it, p.cls); t.style.color = RARITY[it.r].color; n.textContent = note || `${RARITY[it.r].name} 장비 획득`; t.append(n); e.append(t); box.append(e);
   while (box.childElementCount > 3) box.firstChild.remove(); setTimeout(() => e.classList.add('out'), 3600); setTimeout(() => e.remove(), 4000);
 }
 export const number = (p, y, text, color, big) => { if (nums.length > 60) nums.shift(); nums.push({ x: p.x + (Math.random() - 0.5) * 0.8, y, z: p.z, text, color, big, t: 0 }); };

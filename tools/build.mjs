@@ -4,7 +4,7 @@ import subsetFont from 'subset-font';
 import { readFileSync, writeFileSync } from 'node:fs';
 const r = await build({
   entryPoints: ['src/main.js'], bundle: true, minify: true, write: false, format: 'iife', target: 'es2020',
-  charset: 'utf8', legalComments: 'none', loader: { '.glb': 'binary', '.png': 'dataurl' },
+  charset: 'utf8', legalComments: 'none', loader: { '.glb': 'binary', '.png': 'dataurl', '.webp': 'dataurl' },
 });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'), page = readFileSync('src/page.html', 'utf8');
 // 게임에 나오는 글자만 글꼴에 남겨 용량을 줄인다. 대사를 고치면 다음 빌드에서 저절로 맞춰진다

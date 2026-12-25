@@ -2,7 +2,7 @@
 const P = (d, f, x = '') => `<path d="${d}" fill="${f}" ${x}/>`, L = (d, c, w = 4, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`, O = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
 const turn = (a, s) => `<g transform="rotate(${a} 32 32)">${s}</g>`, svg = (s, c = '') => `<svg class="ico ${c}" viewBox="0 0 64 64" aria-hidden="true">${s}</svg>`;
 const G = '#e9bd63', D = '#a87527', W = '#fff3cf';
-// ── 장비: 모양은 단계(1~6), 색은 등급(0~3)을 따른다 ──
+// ── 무기·갑옷 표시: 직업·탭 아이콘에 쓴다(가방 속 장비 그림은 itemart.js) ──
 const TONE = [['#e3eaee', '#a5b1ba', '#7c8993'], ['#a3d8f6', '#4f93ca', '#2f6699'], ['#dcb4ff', '#8d52d3', '#5c2f94'], ['#ffd27a', '#e8842c', '#a9501a']], GEM = ['#9fb0bb', '#5cc8ff', '#ff5a6a', '#7fe0ff'];
 const trim = (t, r) => (r === 3 ? ['#fff0c0', '#d9a33c'] : t >= 5 || r === 2 ? [G, D] : t >= 3 ? ['#cfd8df', '#8d9aa6'] : ['#a3825a', '#6f5a42']);
 const star = P('M32 13L34 18L39 19L35 22.5L36 28L32 25L28 28L29 22.5L25 19L30 18Z', '#fff3b8');
@@ -26,19 +26,6 @@ function staff(t, r) {
   s += P('M32 2L24 13L32 25Z', a) + P('M32 2L40 13L32 25Z', b) + P('M24 13L32 10L40 13L32 25Z', '#ffffff30'); if (t === 6) s += P('M32 34L38 38L32 42L26 38Z', c); if (r === 3) s += P('M32 7L34 12L39 13.5L34 15L32 20L30 15L25 13.5L30 12Z', '#fff3b8');
   return turn(42, s + P('M28 46H36V50H28Z', h));
 }
-function armor(t, r) {
-  const [a, b, c] = r || t > 1 ? TONE[r] : ['#b07c50', '#825736', '#5e3c24'], [g, h] = trim(t, r); let s = P('M14 14L25 8L32 14V58L20 52L17 34L9 30Z', a) + P('M50 14L39 8L32 14V58L44 52L47 34L55 30Z', b);
-  s += t >= 5 ? P('M15 12L2 15L7 31L20 27Z', g) + P('M49 12L62 15L57 31L44 27Z', h) : P('M14 14L6 20L9 31L19 27Z', a) + P('M14 14L6 20L9 31L19 27Z', '#ffffff40') + P('M50 14L58 20L55 31L45 27Z', c); s += P('M25 8L32 14L39 8L37 16L32 21L27 16Z', h);
-  if (t === 6) for (const y of [27, 34, 41]) for (const x of [21, 28.5, 36]) s += P(`M${x} ${y}h7l-3.5 6z`, '#ffffff38'); else s += P('M20 31L32 36L44 31L43.5 35L32 40L20.5 35Z', '#00000038');
-  if (t === 4) s += L('M26 42L30 45L26 48M38 42L34 45L38 48', W, 1.8); return s + P('M19 45L32 50L45 45L44 50L32 55.5L20 50Z', t >= 3 ? g : '#00000048') + P('M32 22L36 27L32 32L28 27Z', GEM[r]);
-}
-function ring(t, r) {
-  const m = t >= 5 || r === 3 ? ['#ffe39a', G, D] : t >= 2 || r ? ['#eef3f7', '#b4c0ca', '#7c8995'] : ['#e0a070', '#b87345', '#84492a'], [a, b] = TONE[r], w = t >= 5 ? 14 : t >= 3 ? 11 : 9;
-  let s = P('M32 22a19 19 0 1 0 .01 0ZM32 29a12 12 0 1 1-.01 0Z', m[1], 'fill-rule="evenodd"') + P('M32 22a19 19 0 0 0-19 19h7a12 12 0 0 1 12-12Z', m[0]) + P('M51 41a19 19 0 0 1-19 19v-7a12 12 0 0 0 12-12Z', m[2]);
-  if (t >= 4) s += P('M14 24L20 18L24 26L18 30Z', b) + P('M50 24L44 18L40 26L46 30Z', b); return s + P(`M${32 - w} 12L32 4V28Z`, a) + P(`M${32 + w} 12L32 4V28Z`, b) + P(`M${32 - w} 12L32 4L${32 + w} 12L32 15.5Z`, '#ffffff80');
-}
-const KIND = { warrior: sword, ranger: bow, mage: staff };
-export const itemIcon = (it, cls) => svg((it.k === 'weapon' ? KIND[cls] : it.k === 'armor' ? armor : ring)(Math.min(6, Math.max(1, Math.round(it.t))), it.r));
 // ── 기술·특성·보스·공용 ──
 const arrow = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">${P('M-2 0H2V22H-2Z', '#b98a52') + P('M-7 20H7L0 33Z', '#e3eaee') + P('M0 20H7L0 33Z', '#a5b1ba') + P('M-2 0L-6 -5V4L0 9L6 4V-5L2 0Z', '#d9584a')}</g>`;
 const target = O(32, 32, 27, '#8f2f27') + O(32, 32, 22, '#f3e4c0') + O(32, 32, 16, '#c94a3a') + O(32, 32, 9, '#f3e4c0') + O(32, 32, 4, '#8f2f27');

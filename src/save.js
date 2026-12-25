@@ -1,6 +1,6 @@
 // 저장 백업: 파일 또는 복사용 코드로 내보내고 불러온다
 import { $, show, toast } from './ui.js';
-import { SLOTS, RARITY, STAT, MAX_UP, BAG_SIZE } from './items.js';
+import { SLOTS, RARITY, STAT, MAX_UP, BAG_SIZE, artNo } from './items.js';
 import { SKILLS, CLASSES, STAGES, SIDE, TALENTS, TALENT_MAX, DIFF, DUEL, PLAYER, WAYPOINTS, RUNE_SLOTS, cleanBuild, cleanRunes, cleanMast, CHESTS, FORTS, TREASURES, CHAMPS } from './data.js';
 import { sfx } from './audio.js';
 const HEAD = 'BHG1', num = (v, a, b, d = a) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.min(b, Math.max(a, Number(v))) : d), int = (v, a, b, d) => Math.floor(num(v, a, b, d));
@@ -9,7 +9,7 @@ let uid = 1;
 // 외부에서 온 값은 알려진 항목만, 허용 범위로 다듬어 받는다
 function item(o) {
   if (!o || !Object.hasOwn(SLOTS, o.k) || !RARITY[o.r]) return null; const s = {}; for (const k of Object.keys(STAT)) if (o.s?.[k] > 0) s[k] = num(o.s[k], 0, 400);
-  return { id: uid++, k: o.k, r: int(o.r, 0, RARITY.length - 1), t: int(o.t, 1, 6), u: int(o.u, 0, MAX_UP), s, n: String(o.n || '장비').replace(/[<>&"'`]/g, '').slice(0, 24), ...(o.lock ? { lock: 1 } : {}), ...(o.r === 3 && o.k === 'weapon' && Object.hasOwn(SKILLS, o.q) ? { q: o.q } : {}) };
+  return { id: uid++, k: o.k, r: int(o.r, 0, RARITY.length - 1), t: int(o.t, 1, 6), u: int(o.u, 0, MAX_UP), s, g: artNo(o), n: String(o.n || '장비').replace(/[<>&"'`]/g, '').slice(0, 24), ...(o.lock ? { lock: 1 } : {}), ...(o.r === 3 && o.k === 'weapon' && Object.hasOwn(SKILLS, o.q) ? { q: o.q } : {}) };
 }
 export function clean(o) {
   if (!o || typeof o !== 'object' || !Object.hasOwn(CLASSES, o.cls || 'warrior') || !(o.lv >= 1)) return null; uid = Date.now() % 1e9;

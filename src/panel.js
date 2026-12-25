@@ -5,11 +5,12 @@ import { SLOTS, RARITY, STAT, pct, stats, score, price, upCost, LEGEND_FX, fuse,
 import { SIDE, STAGES, PLAYER, TALENTS, TALENT_MAX, SKILLS, ULTS, TRIGS, PRESETS, BUILDS, ultsOf, CLASSES, RUNES, RUNE_SLOTS, RUNE_NEED, skillsOf, runeFits, runeOf, VARS, KEYS, KEY_LV, ENGRAVE, ENGRAVE_COST, TRIAL, DUEL } from './data.js';
 import { input } from './input.js';
 import { sfx } from './audio.js';
-import { icon, itemIcon } from './icons.js';
+import { icon } from './icons.js';
+import { itemIcon, itemName } from './itemart.js';
 import { drawHero } from './portrait.js';
 import { drawSmith, firstGrade, junk } from './smith.js';
 // 무기 이름은 현재 직업의 무기로 바꿔 보여 준다
-const nm = (it) => it.n.replace('장검', panel.G.player.C.weapon);
+const nm = (it) => itemName(it, panel.G.player.cls);
 const val = (k, v) => (pct[k] ? v + '%' : v), plus = (it) => (it.u ? ` +${it.u}` : '');
 export const panel = { mode: 'up', fz: 0, fx: false, sure: null, G: null, tab: 'bag', sub: 'skill', shop: false, sel: null,
   init(G) {
@@ -100,7 +101,7 @@ export const panel = { mode: 'up', fz: 0, fx: false, sure: null, G: null, tab: '
     if (shop) { drawSmith(this, p, { nm, plus, tile, cmp }); return; }
     drawHero($('#hero'), this.G);
     $('#slots').innerHTML = Object.entries(SLOTS).map(([k, x]) => `<div>${p.eq[k] ? tile(p.eq[k]) : '<div class="it none">비어 있음</div>'}<small>${x.name}</small></div>`).join('');
-    $('#sum').innerHTML = `<h4>${p.C.name} · 레벨 ${p.lv}</h4>` + [['공격력', Math.round(p.atk)], ['체력', p.maxHp], ['마나', p.maxMp], ['치명타', Math.round(p.crit * 100) + '%'], ['흡혈', +(p.ls * 100).toFixed(1) + '%'], ['이동 속도', Math.round(p.spd * 100) + '%']].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
+    $('#sum').innerHTML = `<h4>${p.C.name} · 레벨 ${p.lv}</h4>` + [['공격력', Math.round(p.atk)], ['체력', p.maxHp], ['마나', p.maxMp], ['치명타', Math.round(p.crit * 100) + '%'], ['흡혈', +(p.ls * 100).toFixed(1) + '%'], ['막기', Math.round(p.block * 100) + '%'], ['이동 속도', Math.round(p.spd * 100) + '%']].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
     $('#grid').innerHTML = p.bag.map((it) => tile(it)).join('') + '<div class="it void"></div>'.repeat(Math.max(0, BAG_SIZE - p.bag.length));
     const d = $('#detail');
     if (!sel) { d.innerHTML = `<div class="info"><p class="tip">${p.bag.length || eqs.some(Boolean) ? '장비를 누르면 지금 착용한 것과 비교해 보여 줍니다.' : '적을 쓰러뜨리거나 상자를 열면 장비를 얻습니다.'}</p></div>`; return; }

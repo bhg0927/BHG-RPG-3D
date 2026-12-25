@@ -49,3 +49,23 @@ export const GEAR = {
     },
   },
 };
+// 검이 아닌 전사 무기. 기본 검을 걷어내고 자루부터 새로 만든다
+export function arms(k, q, r) {
+  const { part, THREE, B, S, T, C, arm } = k, big = q === 'axe2' || r >= 2; arm.w.clear(); arm.w.scale.setScalar(1 + r * 0.05);
+  part(C(0.036, 0.044, 1.62, 8), 0x5a3a26, [0, 0.5, 0]); part(S(0.07), 'g', [0, -0.33, 0]); for (const y of [-0.12, 0.12]) part(T(0.043, 0.012), 0x2e1d14, [0, y, 0], [P / 2, 0, 0]);
+  if (q === 'axe' || q === 'axe2') {
+    const blade = (s, w) => { const h = new THREE.Shape(); h.moveTo(0.02, 0.1); h.lineTo(w * 0.62, 0.3); h.quadraticCurveTo(w * 1.2, 0, w * 0.62, -0.36); h.lineTo(0.02, -0.1); h.closePath(); const g = new THREE.ExtrudeGeometry(h, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.012, bevelSegments: 1, curveSegments: 8 }); part(g, 'b', [0, 1.12, s * -0.015], [0, s > 0 ? 0 : P, 0]); };
+    blade(1, 0.5 + r * 0.03); if (q === 'axe2') blade(-1, 0.5 + r * 0.03); else part(new THREE.ConeGeometry(0.06, 0.26, 4), 'b', [-0.14, 1.12, 0], [0, 0, P / 2]); part(C(0.062, 0.062, 0.3, 8), 'g', [0, 1.12, 0]); part(new THREE.ConeGeometry(0.05, 0.24 + r * 0.05, 4), 'b', [0, 1.42, 0]);
+  } else if (q === 'hammer') { const w = 0.52 + r * 0.05; part(B(w, 0.27, 0.27), 'b', [0, 1.22, 0]); two((s) => { part(B(0.06, 0.32, 0.32), 'g', [s * w * 0.42, 1.22, 0]); if (r >= 2) part(new THREE.ConeGeometry(0.09, 0.18, 4), 'g', [s * (w / 2 + 0.08), 1.22, 0], [0, 0, s * -P / 2]); }); part(new THREE.ConeGeometry(0.06, 0.16, 4), 'g', [0, 1.43, 0]); } else {
+    part(S(0.17 + r * 0.012), 'b', [0, 1.26, 0]); part(T(0.08, 0.022), 'g', [0, 1.09, 0], [P / 2, 0, 0]); const n = 6; for (let i = 0; i < n; i++) { const a = i * P * 2 / n; part(new THREE.ConeGeometry(0.05, 0.17 + r * 0.03, 4), big ? 'g' : 'b', [Math.sin(a) * 0.21, 1.26, Math.cos(a) * 0.21], [Math.cos(a) * P / 2, 0, -Math.sin(a) * P / 2]); } part(new THREE.ConeGeometry(0.05, 0.2, 4), big ? 'g' : 'b', [0, 1.5, 0]);
+  }
+  if (r >= 2) part(new THREE.OctahedronGeometry(0.075), 'b', [0, -0.45, 0], [0, 0, 0], [1, 1.5, 1]);
+}
+// 왼팔에 차는 방패. n 은 모양(0 나무, 1 둥근, 2 문장, 3 가시), r 은 등급
+export function shield(k, n, r, cls) {
+  const { add, THREE, C, T, S } = k, z = cls === 'warrior' ? 1 : 0.8, m = [0x9aa3ad, 0x5f8fc0, 0x8d5fc4, 0xd97a35][r], g = r >= 2 ? 0xe0b04e : 0x6d747c, X = 0.56, Y = 1.2, put = (geo, c, x, y, d, rot, sc = [1, 1, 1]) => add('lowerarml', geo, c, X + x * z, Y + y * z, d * z, rot, sc.map((v) => v * z));
+  if (n < 2) { put(C(0.36, 0.36, 0.05, 20), n ? m : 0x7a5434, 0, 0, 0); put(T(0.36, 0.03), n ? g : 0x4a3322, 0, 0.01, 0, [P / 2, 0, 0]); if (!n) for (const x of [-0.13, 0.13]) put(new THREE.BoxGeometry(0.05, 0.03, 0.66), m, x, 0.03, 0); else for (let i = 0; i < 8; i++) put(S(0.028), g, Math.sin(i * P / 4) * 0.27, 0.035, Math.cos(i * P / 4) * 0.27); put(S(0.1), g, 0, 0.03, 0, [0, 0, 0], [1, 0.6, 1]); return; }
+  const face = (w, h) => { const s = new THREE.Shape(); s.moveTo(-h * 0.45, -w); s.lineTo(-h * 0.5, 0); s.lineTo(-h * 0.45, w); s.quadraticCurveTo(h * 0.25, w, h * 0.55, 0); s.quadraticCurveTo(h * 0.25, -w, -h * 0.45, -w); return new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1, curveSegments: 8 }); };
+  put(face(0.36, 0.92), g, 0, 0.0, 0, [-P / 2, 0, 0]); put(face(0.3, 0.78), n === 2 ? [0x5a3a30, 0x2f4f78, 0x4b2d74, 0x7c2a1c][r] : m, -0.01, 0.02, 0, [-P / 2, 0, 0]);
+  if (n === 2) { put(new THREE.OctahedronGeometry(0.11), g, -0.06, 0.07, 0, [0, 0, 0], [1.5, 0.35, 0.8]); put(new THREE.BoxGeometry(0.5, 0.02, 0.05), g, 0.02, 0.07, 0); } else { put(new THREE.ConeGeometry(0.07, 0.26, 5), g, -0.04, 0.17, 0); for (const s of [1, -1]) for (let i = 0; i < 2; i++) put(new THREE.ConeGeometry(0.045, 0.2, 4), g, -0.2 + i * 0.28, 0.06, s * (0.4 - i * 0.06), [s * P / 2, 0, 0]); }
+}

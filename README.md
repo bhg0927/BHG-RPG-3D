@@ -31,6 +31,8 @@
 
 **훈련용 허수아비:** 마을에서 때리면 초당 피해가 나옵니다. 작은 허수아비 둘은 부서졌다가 다시 일어나 처치 효과를 시험할 수 있습니다.
 
+**장비:** 무기, 방패, 갑옷, 반지 네 칸입니다. 전사 무기는 검·도끼·망치·철퇴로 나오고 손에 든 모양도 바뀝니다. 종류는 모양과 이름만 다르고 능력치는 단계와 등급이 정합니다. 방패는 모든 직업이 낄 수 있고, '막기' 확률(최대 40%)로 받는 피해를 절반으로 줄입니다.
+
 **마을 포탈:** 1.2초 동안 서 있으면 포탈이 열리고, 들어가면 마을로 갑니다. 마을 모닥불 앞 포탈로 떠난 자리에 돌아오면 닫힙니다. 움직이거나 맞으면 끊기고, 보스전과 시련 중에는 열 수 없습니다. 게임을 껐다 켜면 사라집니다.
 
 **룬:** 주력 스킬에 룬을 끼워 성질을 바꿉니다. 모두 17종입니다. 칸은 레벨 3·6·10·15·20에 하나씩 열리고 그때마다 룬을 하나 받습니다. 이후에는 정예 몬스터(투사·골렘·전갈·비룡), 보스, 상자, 시련 5단계마다 얻습니다. 같은 룬을 3개, 9개 모으면 2·3단계로 저절로 오릅니다. 룬은 공격하는 동안 마나를 쓰며, 마나가 바닥나면 룬만 꺼졌다가 25%까지 차면 다시 켜집니다.
@@ -98,7 +100,8 @@ npm run build
 | `src/altar.js` | 시련의 제단 화면(끝없는 시련 · 기억의 결투)과 기록 |
 | `src/style.css` | 화면 색·크기·배치. 창·버튼 색은 맨 위 `:root`에서 한 번에 바꿉니다 |
 | `src/map.js` | 전체 지도(양피지 그림). 장소 이름과 표식은 `places`에서 바꿉니다 |
-| `src/icons.js` | 장비·기술·단추 그림. 장비는 단계가 모양을, 등급이 색을 정합니다 |
+| `src/itemart.js` | **장비 종류와 그림**(도끼·망치·방패 등), 이름. 그림 원본은 `assets/icons/items.webp` |
+| `src/icons.js` | 기술·단추 그림 |
 | `src/portrait.js` | 대화창 초상화와 가방의 주인공 그림(3D 인물을 찍어서 사용) |
 | `assets/fonts/` | 글꼴 원본. 빌드할 때 게임에 나오는 글자만 골라 넣습니다 |
 | `src/guide.js` | 조작 안내와 도움말 |
@@ -108,11 +111,12 @@ npm run build
 | `src/characters.js` / `src/props.js` | 캐릭터 / 건물·소품 모델 |
 | `src/main.js` | 게임 진행, 카메라, 저장 |
 
-`npm test`는 봇이 들판, 납골당, 서리 고개, 새 몬스터, 시련의 제단, 잿불 협곡, 별무덤, 탐험 요소, 휴대폰 화면, 스킬 등록, 룬, 변형 룬, 핵심 특성과 각인, 연동·궁극기·추천 빌드, 마을 포탈을 차례로 플레이하는 자동 테스트입니다. (Playwright 필요)
+`npm test`는 봇이 들판, 납골당, 서리 고개, 새 몬스터, 시련의 제단, 잿불 협곡, 별무덤, 탐험 요소, 휴대폰 화면, 스킬 등록, 룬, 변형 룬, 핵심 특성과 각인, 연동·궁극기·추천 빌드, 마을 포탈, 장비 그림과 방패를 차례로 플레이하는 자동 테스트입니다. (Playwright 필요)
 
 ## 에셋
 - 해골 모델·애니메이션: [KayKit Skeletons](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0), Kay Lousberg, CC0 (`assets/LICENSE-KayKit.txt`)
 - 마을 건물·던전·슬라임·박쥐·비룡: [Quaternius](https://quaternius.com) Medieval Village / Modular Dungeon / Animated Monster Pack, CC0 (`assets/LICENSE-Quaternius.txt`)
+- 장비 아이콘: [Flare](https://github.com/flareteam/flare-game) (Clint Bellanger 외), CC-BY-SA 3.0 / Flare Item Variation (Mumu), CC0. 고친 그림 묶음도 CC-BY-SA 3.0 (`assets/LICENSE-Flare.txt`)
 - 글꼴: [Pretendard](https://github.com/orioncactus/pretendard)와 [고운바탕](https://github.com/yangheeryu/Gowun-Batang)에서 필요한 글자만 추린 것, SIL OFL 1.1 (`assets/LICENSE-Pretendard.txt`, `assets/LICENSE-GowunBatang.txt`)
 - 3D 엔진: [Three.js](https://threejs.org), MIT
 - 주인공·NPC·지형·폐허·효과음·배경음악·화면 아이콘: 코드로 직접 제작

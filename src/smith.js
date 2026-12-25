@@ -2,7 +2,8 @@
 import { $ } from './ui.js';
 import { SLOTS, RARITY, STAT, stats, score, price, upCost, LEGEND_FX, FUSE, fuseSet, fuseCount, BAG_SIZE, MAX_UP, POTION_PRICE } from './items.js';
 import { PLAYER, SKILLS, ENGRAVE, ENGRAVE_COST } from './data.js';
-import { icon, itemIcon } from './icons.js';
+import { icon } from './icons.js';
+import { itemIcon, itemName } from './itemart.js';
 import { drawFace } from './portrait.js';
 const MODES = { up: ['anvil', '강화', '강화는 실패하지 않소. 맡길 장비를 고르시오.'], fuse: ['fuse', '합성', '같은 등급 셋을 녹여 더 좋은 하나를 벼려 드리리다.'], trade: ['coin', '사고팔기', '안 쓰는 물건은 값을 쳐 드리겠소.'] };
 // 팔아도 되는 일반 장비: 잠그지 않았고 지금 것보다 좋지 않은 것

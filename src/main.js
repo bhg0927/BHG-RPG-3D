@@ -28,6 +28,7 @@ import { lavaAt } from './fire.js';
 import { FOLK } from './folk.js';
 import { input, clearInput, lock, unlock as unlockPointer, isTouch } from './input.js';
 import { initFx, updateFx, view, burst, pillar, ring, clearFx } from './fx.js';
+import { LOOK, ART, lookOf, itemName } from './itemart.js';
 import { $, show, hud, overlay, minimap, banner, toast, setOpt, loot, number, skillIcons, resizeUi, clearNumbers } from './ui.js';
 import { sfx, unlock as unlockAudio } from './audio.js';
 import { dist2, damp, chase, rand, turnTo } from './util.js';
@@ -296,5 +297,5 @@ const STEPS = [{ post: 0 }, { pr: 1.25 }, { detail: 1 }, { pr: 1 }, { haze: 0.75
 const NEAR = { now: 45, wake: 82, sleep: 100 };
 function push(a, b, r, ka, kb) { const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= r || d < 1e-4) return; const m = (r - d) / d; a.x -= dx * m * ka; a.z -= dz * m * ka; b.x += dx * m * kb; b.z += dz * m * kb; }
 G.input = input; G.music = music; G.frameless = (dt) => { if (G.mode === 'play' || G.mode === 'dead') { G.step(dt); updateFx(G.slowT > 0 ? dt * PERFECT.rate : dt); } };
-G.collide = collide; G.SNOW = SNOW; G.FIRE = FIRE; G.STAR = STAR; G.data = { FORTS, TREASURES, CHAMPS, PRESETS, SK: SKILLS, SKILLS: (c) => skillsOf(c).filter((k) => SKILLS[k].aux) }; window.__rpg = G; // 자동 테스트용(tools/smoke-test.mjs)
+G.collide = collide; G.SNOW = SNOW; G.FIRE = FIRE; G.STAR = STAR; G.data = { LOOK, ART, lookOf, itemName, roll, FORTS, TREASURES, CHAMPS, PRESETS, SK: SKILLS, SKILLS: (c) => skillsOf(c).filter((k) => SKILLS[k].aux) }; window.__rpg = G; // 자동 테스트용(tools/smoke-test.mjs)
 G.init();
