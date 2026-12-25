@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tools/smoke-test.mjs field && node tools/smoke-test.mjs crypt && node tools/smoke-test.mjs snow && node tools/smoke-test.mjs beast && node tools/smoke-test.mjs trial && node tools/smoke-test.mjs fire && node tools/smoke-test.mjs tools && node tools/smoke-test.mjs wild && node tools/smoke-test.mjs duel && node tools/smoke-test.mjs world && node tools/smoke-test.mjs phone && node tools/smoke-test.mjs star && node tools/smoke-test.mjs skill && node tools/smoke-test.mjs rune && node tools/smoke-test.mjs vary && node tools/smoke-test.mjs key && node tools/smoke-test.mjs explore"
+    "test": "node tools/smoke-test.mjs field && node tools/smoke-test.mjs crypt && node tools/smoke-test.mjs snow && node tools/smoke-test.mjs beast && node tools/smoke-test.mjs trial && node tools/smoke-test.mjs fire && node tools/smoke-test.mjs tools && node tools/smoke-test.mjs wild && node tools/smoke-test.mjs duel && node tools/smoke-test.mjs world && node tools/smoke-test.mjs phone && node tools/smoke-test.mjs star && node tools/smoke-test.mjs skill && node tools/smoke-test.mjs rune && node tools/smoke-test.mjs vary && node tools/smoke-test.mjs key && node tools/smoke-test.mjs build && node tools/smoke-test.mjs portal && node tools/smoke-test.mjs explore"
   },
   "dependencies": {
     "three": "0.180.0"

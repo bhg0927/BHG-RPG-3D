@@ -7,7 +7,7 @@ export const pct = { crit: 1, ls: 1, spd: 1 };
 export const BAG_SIZE = 24, MAX_UP = 5, POTION_PRICE = 30;
 const TIER = ['낡은', '강철', '기사단', '룬', '왕가의', '용염'], BASE = { weapon: '장검', armor: '갑옷', ring: '반지' }, EPIC = ['새벽을 부르는', '잿불 서린', '파수꾼의', '별을 삼킨', '왕관의'], LEGEND = ['태초의 불꽃', '이그니스의', '새벽을 연'];
 // 전설 장비의 고유 효과. 실제 동작은 player.js 에 있다
-export const LEGEND_FX = { weapon: '치명타가 터지면 주변을 태웁니다', armor: '받는 피해가 15% 줄어듭니다', ring: '기술과 궁극기 재사용이 15% 빨라집니다' };
+export const LEGEND_FX = { weapon: '치명타가 터지면 주변을 태웁니다', armor: '받는 피해가 15% 줄어듭니다', ring: '연동 스킬과 궁극기 재사용이 15% 빨라집니다' };
 const MAIN = { weapon: { atk: [3, 6, 9.5, 14, 20, 27] }, armor: { hp: [15, 28, 45, 68, 100, 135] }, ring: { mp: [8, 12, 18, 26, 36, 46], crit: [3, 4, 5, 6, 8, 10] } };
 const AFFIX = { atk: (t) => 1 + t * 1.3, hp: (t) => 6 + t * 7, mp: (t) => 4 + t * 4, crit: () => 3 + Math.random() * 3, ls: () => 1.5 + Math.random() * 1.5, spd: () => 3 + Math.random() * 3 };
 // 전설 무기에 새겨질 스킬은 지금 직업에서 고른다(절반은 지금 주력)

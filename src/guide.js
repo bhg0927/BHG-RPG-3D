@@ -16,8 +16,8 @@ const STEPS = [
 const near = (g, kind) => g.enemies.some((e) => e.kind === kind && !e.dead && dist2(e.pos, g.player.pos) < 13);
 const TIPS = [
   ['dodge', '적이 붉게 번쩍이면 곧 공격합니다. 맞기 직전에 구르면 완벽 회피가 되어 적이 느려집니다', (g) => g.enemies.some((e) => !e.dead && e.state === 'windup' && dist2(e.pos, g.player.pos) < 6)],
-  ['skill', k('숫자 1과 2로 기술을 쓸 수 있습니다. 마나는 저절로 찹니다', '작은 버튼 두 개로 기술을 쓸 수 있습니다. 마나는 저절로 찹니다'), (g) => g.st.kills >= 2],
-  ['build', k('C를 누르면 공격 버튼에 다른 스킬을 등록할 수 있습니다', '가방 → 스킬에서 공격 버튼에 다른 스킬을 등록할 수 있습니다'), (g) => g.st.stage >= 1 && g.st.kills >= 4 && !g.fighting()],
+  ['skill', '공격하고 있으면 연동 스킬이 저절로 나갑니다. 공격 버튼에 붙은 작은 그림이 연동 스킬입니다', (g) => (g.player.subN || 0) >= 2],
+  ['build', k('C를 누르면 주력과 연동 스킬을 바꾸고 추천 빌드를 볼 수 있습니다', '가방 → 스킬에서 주력과 연동 스킬을 바꾸고 추천 빌드를 볼 수 있습니다'), (g) => g.st.stage >= 1 && g.st.kills >= 4 && !g.fighting()],
   ['rune', k('룬을 얻었습니다. C를 누르고 룬에서 끼우세요', '룬을 얻었습니다. 가방 → 스킬 → 룬에서 끼우세요'), (g) => g.player.slots > 0 && Object.keys(g.player.runes).length > 0 && !g.player.worn.length && !g.fighting()],
   ['dry', '마나가 바닥나면 룬이 잠시 꺼집니다. 공격은 계속되고, 마나가 25% 차면 다시 켜집니다', (g) => !g.player.runesOn],
   ['sprint', '전투 중이 아닐 때 계속 달리면 저절로 빨라집니다. 강물에서는 느려지니 다리로 건너세요', (g) => g.player.dashK > 0.9],
@@ -33,14 +33,16 @@ const TIPS = [
   ['fort', '깃발이 꽂힌 야영지입니다. 적을 모두 쓰러뜨리면 되찾아 보상을 받고, 모닥불에서 쉴 수 있습니다', (g) => FORTS.some((f, i) => !g.explore.mine(i) && dist2(f, g.player.pos) < 20)],
   ['dig', '땅에서 무언가 반짝입니다. 가까이 가서 파헤쳐 보세요', (g) => TREASURES.some((t, i) => !g.explore.has('dig', i) && dist2(t, g.player.pos) < 26)],
   ['horse', k('말을 빌렸습니다. G로 타고 내립니다. 공격하면 저절로 내립니다', '말을 빌렸습니다. {horse} 버튼으로 타고 내립니다. 공격하면 저절로 내립니다'), (g) => g.st.stage >= RIDE_STAGE && g.inField && !g.fighting()],
+  ['portal', k('V를 누르면 마을로 가는 포탈이 열립니다. 볼일을 마치면 이 자리로 돌아올 수 있습니다', '{portal} 버튼으로 마을 포탈을 엽니다. 볼일을 마치면 이 자리로 돌아올 수 있습니다'), (g) => !g.fighting() && !g.portal.why() && g.st.stage >= 1 && (g.player.bag.length >= 8 || g.player.potions < 1 || g.st.kills >= 12)],
+  ['dummy', '허수아비를 때리면 초당 피해가 나옵니다. 빌드를 바꿔 가며 비교해 보세요. 작은 허수아비는 처치 효과를 시험할 때 씁니다', (g) => g.yard.near(7)],
   ['map', k('M으로 전체 지도를 열면 마을로 바로 돌아갈 수 있습니다', '{bag} → 지도에서 마을로 바로 돌아갈 수 있습니다'), (g) => g.st.stage >= 2],
-  ['ult', k('궁극기가 열렸습니다. 3번 키로 사용하세요', '궁극기가 열렸습니다. 금색 테두리 버튼으로 사용하세요'), (g) => g.player.lv >= PLAYER.ultLevel],
+  ['ult', k('궁극기가 열렸습니다. E나 오른쪽 클릭으로 사용하세요', '궁극기가 열렸습니다. 금색 테두리 버튼으로 사용하세요'), (g) => g.player.lv >= PLAYER.ultLevel],
 ];
 export const guide = {
   text: '', left: 0, step: -1,
   init(g) { this.g = g; $('#guide button').onclick = () => { g.st.tut = STEPS.length; this.say(''); sfx('ui'); }; },
   // 이미 진행한 저장에서는 새 도움말(완벽 회피)만 보여 준다
-  load() { const st = this.g.st; st.tips ||= {}; st.tut ??= st.stage > 0 ? STEPS.length : 0; if (st.stage > 1) for (const [id] of TIPS) if (!['dodge', 'build', 'rune', 'dry', 'map', 'sprint', 'wolf', 'golem', 'beetle', 'scorpion', 'shade', 'sentinel', 'horse', 'fort', 'dig'].includes(id)) st.tips[id] = 1; this.step = -1; this.left = 0; this.say(''); },
+  load() { const st = this.g.st; st.tips ||= {}; st.tut ??= st.stage > 0 ? STEPS.length : 0; if (st.stage > 1) for (const [id] of TIPS) if (!['dodge', 'skill', 'build', 'portal', 'dummy', 'rune', 'dry', 'map', 'sprint', 'wolf', 'golem', 'beetle', 'scorpion', 'shade', 'sentinel', 'horse', 'fort', 'dig'].includes(id)) st.tips[id] = 1; this.step = -1; this.left = 0; this.say(''); },
   say(t, skip = false) { if (t !== this.text) { this.text = t; $('#guide span').innerHTML = withIcons(t); show('#guide', !!t); } show('#guide button', skip); },
   update(dt) {
     const g = this.g, st = g.st;

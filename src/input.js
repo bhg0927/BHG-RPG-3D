@@ -1,7 +1,7 @@
 import { clamp } from './util.js';
 export const isTouch = matchMedia('(pointer: coarse)').matches || /[?&]touch/.test(location.search);
 export const input = { keys: new Set(), pressed: new Set(), held: new Set(), jx: 0, jy: 0, yaw: Math.PI, pitch: 0.36, dist: 10.8, sens: 1, ui: 1, enabled: false, onPause: null, onBag: null };
-const MAP = { Space: 'dodge', Digit1: 'spin', Digit2: 'wave', Digit3: 'ult', KeyR: 'potion', KeyF: 'talk', KeyG: 'ride', KeyJ: 'attack', KeyK: 'spin', KeyL: 'wave' };
+const MAP = { Space: 'dodge', KeyE: 'ult', Digit1: 'ult', Digit3: 'ult', KeyV: 'portal', KeyR: 'potion', KeyF: 'talk', KeyG: 'ride', KeyJ: 'attack', KeyK: 'ult' };
 const view = document.getElementById('view'), stick = document.getElementById('stick'), knob = stick.firstElementChild;
 const look = (dx, dy, k) => { k *= input.sens; input.yaw -= dx * k; input.pitch = clamp(input.pitch + dy * k, -0.05, 1.25); };
 export const clearInput = () => { input.keys.clear(); input.held.clear(); input.pressed.clear(); ptr.clear(); moveId = null; setStick(0, 0); };
@@ -26,7 +26,7 @@ document.addEventListener('pointerlockchange', () => { if (locked() && !input.en
 
 view.addEventListener('pointerdown', (e) => {
   if (!input.enabled) return; 
-  if (e.pointerType === 'mouse' && !isTouch) { if (!locked()) lock(); if (e.button === 0) { input.pressed.add('attack'); input.held.add('attack'); } else ptr.set(e.pointerId, [e.clientX, e.clientY]); return; }
+  if (e.pointerType === 'mouse' && !isTouch) { if (!locked()) lock(); if (e.button === 0) { input.pressed.add('attack'); input.held.add('attack'); } else if (locked() && e.button === 2) input.pressed.add('ult'); else ptr.set(e.pointerId, [e.clientX, e.clientY]); return; }
   if (e.clientX < innerWidth * 0.42 && moveId === null) { moveId = e.pointerId; const r = stick.getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2; if (Math.hypot(e.clientX - ox, e.clientY - oy) > 80 * input.ui) { ox = e.clientX; oy = e.clientY; } joy(e); }
   else ptr.set(e.pointerId, [e.clientX, e.clientY]);
 });
