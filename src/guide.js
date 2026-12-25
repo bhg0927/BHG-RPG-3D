@@ -18,7 +18,7 @@ const TIPS = [
   ['dodge', '적이 붉게 번쩍이면 곧 공격합니다. 맞기 직전에 구르면 완벽 회피가 되어 적이 느려집니다', (g) => g.enemies.some((e) => !e.dead && e.state === 'windup' && dist2(e.pos, g.player.pos) < 6)],
   ['skill', '공격하고 있으면 연동 스킬이 저절로 나갑니다. 공격 버튼에 붙은 작은 그림이 연동 스킬입니다', (g) => (g.player.subN || 0) >= 2],
   ['build', k('C를 누르면 주력과 연동 스킬을 바꾸고 추천 빌드를 볼 수 있습니다', '가방 → 스킬에서 주력과 연동 스킬을 바꾸고 추천 빌드를 볼 수 있습니다'), (g) => g.st.stage >= 1 && g.st.kills >= 4 && !g.fighting()],
-  ['rune', k('룬을 얻었습니다. C를 누르고 룬에서 끼우세요', '룬을 얻었습니다. 가방 → 스킬 → 룬에서 끼우세요'), (g) => g.player.slots > 0 && Object.keys(g.player.runes).length > 0 && !g.player.worn.length && !g.fighting()],
+  ['rune', k('룬을 얻었습니다. C를 누르고 빈 룬 칸에 끼우세요', '룬을 얻었습니다. 가방 → 스킬에서 빈 룬 칸을 누르세요'), (g) => g.player.slots > 0 && Object.keys(g.player.runes).length > 0 && !g.player.worn.length && !g.fighting()],
   ['dry', '마나가 바닥나면 룬이 잠시 꺼집니다. 공격은 계속되고, 마나가 25% 차면 다시 켜집니다', (g) => !g.player.runesOn],
   ['sprint', '전투 중이 아닐 때 계속 달리면 저절로 빨라집니다. 강물에서는 느려지니 다리로 건너세요', (g) => g.player.dashK > 0.9],
   ['potion', k('체력이 낮습니다. R로 물약을 마시세요', '체력이 낮습니다. {potion} 버튼으로 물약을 마시세요'), (g) => g.player.hp < g.player.maxHp * 0.45 && g.player.potions > 0 && !g.player.dead],

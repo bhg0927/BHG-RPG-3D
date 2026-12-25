@@ -3,6 +3,7 @@ import { ISLES, BRIDGES } from './star.js';
 import { SKILLS, STAGES, PLAYER, TRIAL, inTrial, inDungeon, STAR, inStar } from './data.js';
 import { MAPS } from './terrain.js';
 import { icon } from './icons.js';
+import { art } from './skillart.js';
 import { itemIcon, itemName } from './itemart.js';
 import { RARITY } from './items.js';
 export const $ = (s) => document.querySelector(s); export const show = (s, v) => $(s).classList.toggle('hide', !v);
@@ -16,15 +17,19 @@ const bNext = () => { bTimer = 0; bWait = bWait.filter((q) => performance.now() 
 export function banner(a, b = '', ms = 2600) { const now = performance.now(), left = bAt + 1000 - now; if (left <= 0 && !bTimer) { paintBanner(a, b, ms); return; } bWait = [...bWait, [a, b, ms, now]].slice(-3); bTimer ||= setTimeout(bNext, Math.max(0, left)); }
 function paintBanner(a, b, ms) { bAt = performance.now(); const e = $('#banner'); e.textContent = a; const s = document.createElement('small'); s.textContent = b; e.append(s); e.classList.add('on'); clearTimeout(bt); bt = setTimeout(() => e.classList.remove('on'), ms); }
 export function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 1800); }
+// 얻은 골드: 한 줄에 모아서 더한다
+let purse, purseN = 0, purseT;
+export function coin(n) { if (!purse?.isConnected) { purseN = 0; purse = document.createElement('div'); purse.className = 'coin'; purse.innerHTML = `${icon('coin')}<p></p>`; $('#loot').append(purse); } purseN += n; purse.lastChild.textContent = `골드 +${purseN}`; clearTimeout(purseT); const e = purse; purseT = setTimeout(() => { e.classList.add('out'); purse = null; setTimeout(() => e.remove(), 400); }, 2200); }
 // 얻은 장비: 그림과 이름을 한 줄씩 쌓아 보여 준다
 export function loot(it, p, note = '') {
   const box = $('#loot'), e = document.createElement('div'), t = document.createElement('p'), n = document.createElement('small'); e.className = `r${it.r}`; e.innerHTML = itemIcon(it, p.cls); t.textContent = itemName(it, p.cls); t.style.color = RARITY[it.r].color; n.textContent = note || `${RARITY[it.r].name} 장비 획득`; t.append(n); e.append(t); box.append(e);
   while (box.childElementCount > 3) box.firstChild.remove(); setTimeout(() => e.classList.add('out'), 3600); setTimeout(() => e.remove(), 4000);
 }
-export const number = (p, y, text, color, big) => { if (nums.length > 60) nums.shift(); nums.push({ x: p.x + (Math.random() - 0.5) * 0.8, y, z: p.z, text, color, big, t: 0 }); };
+// key 가 같은 적을 잇달아 맞힌 작은 숫자는 하나로 더해 보여 준다
+export const number = (p, y, text, color, big, key) => { if (key && !big) { const o = nums.find((n) => n.key === key && !n.big && n.t < 0.3); if (o && typeof o.text === 'number' && typeof text === 'number') { o.text += text; o.t = Math.min(o.t, 0.06); return; } } if (nums.length > 60) nums.shift(); const near = nums.filter((n) => n.t < 0.4 && Math.hypot(n.x - p.x, n.z - p.z) < 1.2).length; nums.push({ x: p.x + (Math.random() - 0.5) * 0.7, y: y + Math.min(3, near) * 0.34, z: p.z, text, color, big, key, t: 0, dx: (Math.random() - 0.5) * 34 }); };
 export const clearNumbers = () => { nums.length = 0; };
 const last = {}; const set = (k, val, fn) => { if (last[k] !== val) { last[k] = val; fn(val); } };
-export function skillIcons(p) { const id = [p.cls, p.main, p.sk.sub.id, p.sk.ult.id].join(); if (last.build === id) return; last.build = id; for (const k of ['sub', 'ult']) $(`[data-a=${k}] em`).innerHTML = icon(p.sk[k].icon); $('[data-a=attack] em').innerHTML = icon(SKILLS[p.main].icon); for (const [k, n] of [['attack', SKILLS[p.main].name], ['sub', `연동: ${p.sk.sub.name}`], ['ult', p.sk.ult.name]]) $(`[data-a=${k}]`).setAttribute('aria-label', n); }
+export function skillIcons(p) { const id = [p.cls, p.main, p.sk.sub.id, p.sk.ult.id].join(); if (last.build === id) return; last.build = id; for (const k of ['sub', 'ult']) $(`[data-a=${k}] em`).innerHTML = art(p.sk[k].id); $('[data-a=attack] em').innerHTML = art(p.main); for (const [k, n] of [['attack', SKILLS[p.main].name], ['sub', `연동: ${p.sk.sub.name}`], ['ult', p.sk.ult.name]]) $(`[data-a=${k}]`).setAttribute('aria-label', n); }
 export function hud(p, st, cds, boss, side = '', trial = null) {
   set('ult', p.lv >= PLAYER.ultLevel, (x) => show('[data-a=ult]', x));
   set('side', side, (x) => { $('#side').textContent = x; }); 
@@ -45,10 +50,10 @@ export function overlay(cam, dt, enemies, npcs, pos, stage) {
     if (e.boss || e.dead) continue; const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z); if (d > 18) continue; const s = proj(cam, e.pos.x, e.pos.y + (e.def.h || 2.65) * e.def.scale, e.pos.z); if (!s) continue;
     if (e.state === 'windup' || WARN.includes(e.state)) text('!', s[0], s[1] - 22, 28, '#ff5136', 900);
     [[e.burnT, '#ff8a2b'], [e.chill, '#9fe0ff'], [e.shock, '#ffe97a']].filter((q) => q[0] > 0).forEach((q, i) => { o2.fillStyle = q[1]; o2.beginPath(); o2.arc(s[0] + 36 + i * 9, s[1] + 2.5, 3.5, 0, 7); o2.fill(); });
-    if (e.hp < e.maxHp || d < 11) { text(`Lv.${e.lv} ${e.def.name}`, s[0], s[1] - 7, 12, e.lv > stage.lv + 1 ? '#ff9a80' : '#f6f0e2', 600); o2.fillStyle = 'rgba(15,12,20,.8)'; o2.fillRect(s[0] - 29, s[1] - 1, 58, 7); o2.fillStyle = '#cf4438'; o2.fillRect(s[0] - 28, s[1], 56 * Math.max(0, e.hp / e.maxHp), 5); }
+    if (e.hp < e.maxHp || (d < 11 && !e.pack)) { if (!e.pack) text(`Lv.${e.lv} ${e.def.name}`, s[0], s[1] - 7, 12, e.lv > stage.lv + 1 ? '#ff9a80' : '#f6f0e2', 600); o2.fillStyle = 'rgba(15,12,20,.8)'; o2.fillRect(s[0] - 29, s[1] - 1, 58, 7); o2.fillStyle = '#cf4438'; o2.fillRect(s[0] - 28, s[1], 56 * Math.max(0, e.hp / e.maxHp), 5); }
   }
   for (const n of npcs) { if (Math.hypot(n.x - pos.x, n.z - pos.z) > 22) continue; const s = proj(cam, n.x, n.y + 2.55, n.z); if (s) { text(n.name, s[0], s[1], 14, '#ffe2a0', 700); if (n.mark) text(n.mark, s[0], s[1] - 20, 30, '#ffcf4a', 900); } }
-  for (let i = nums.length - 1; i >= 0; i--) { const n = nums[i]; n.t += dt; if (n.t > 0.85) { nums.splice(i, 1); continue; } const s = proj(cam, n.x, n.y + n.t * 1.4, n.z); if (!s) continue; o2.globalAlpha = Math.min(1, (0.85 - n.t) * 4); text(n.text, s[0], s[1], (n.big ? 30 : 21) * (1 + Math.max(0, 0.12 - n.t) * 4), n.color, 800); o2.globalAlpha = 1; }
+  for (let i = nums.length - 1; i >= 0; i--) { const n = nums[i]; n.dx ??= 0; n.t += dt; if (n.t > 0.85) { nums.splice(i, 1); continue; } const s = proj(cam, n.x, n.y + n.t * 1.4, n.z); if (!s) continue; o2.globalAlpha = Math.min(1, (0.85 - n.t) * 4); text(n.text, s[0] + n.dx * n.t, s[1], (n.big ? 28 : n.text > 0 ? 18 : 20) * (1 + Math.max(0, 0.12 - n.t) * 4), n.color, 800); o2.globalAlpha = 1; }
 }
 // ctr=그림 중심, k=배율, lim=목표 표시를 가장자리에 묶는 거리
 function paintMap(c, S, ctr, k, lim, p, yaw, enemies, npcs, goal, dun, marks, wps) {

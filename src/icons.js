@@ -1,3 +1,4 @@
+import { art } from './skillart.js';
 // 게임에 쓰는 모든 그림 아이콘. 64×64 좌표의 각진 면으로 그려 3D 화면과 느낌을 맞춘다
 const P = (d, f, x = '') => `<path d="${d}" fill="${f}" ${x}/>`, L = (d, c, w = 4, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`, O = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
 const turn = (a, s) => `<g transform="rotate(${a} 32 32)">${s}</g>`, svg = (s, c = '') => `<svg class="ico ${c}" viewBox="0 0 64 64" aria-hidden="true">${s}</svg>`;
@@ -115,4 +116,4 @@ export const icon = (n, c = '') => svg(I[n] || '', c);
 export const corners = () => ['', 'r', 'b', 'r b'].map((c) => icon('corner', 'cor ' + c)).join('');
 // 정해진 문구 안의 {이름}을 아이콘으로 바꾼다. 사용자가 넣은 글에는 쓰지 않는다
 export const withIcons = (s) => s.replace(/\{(\w+)\}/g, (_, n) => icon(n));
-export const paintIcons = (root = document) => { for (const e of root.querySelectorAll('[data-ico]')) e.innerHTML = icon(e.dataset.ico); };
+export const paintIcons = (root = document) => { for (const e of root.querySelectorAll('[data-ico]')) e.innerHTML = e.closest('#skills') ? art(e.dataset.ico) : icon(e.dataset.ico); };

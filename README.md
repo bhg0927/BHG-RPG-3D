@@ -19,7 +19,7 @@
 | 말 타고 내리기 (첫 보스를 쓰러뜨린 뒤) | G | 🐎 |
 | 확대·축소 / 일시 정지 | 휠 / Esc, P | - / Ⅱ |
 
-**전투는 주력 스킬 하나와 궁극기 하나로 합니다.** 나머지는 스킬 화면(`C`, 휴대폰은 🎒 → 스킬)에서 조합합니다. 전투 중이 아니면 언제든 무료로 바꿀 수 있습니다.
+**전투는 주력 스킬 하나와 궁극기 하나로 합니다.** 나머지는 스킬 화면(`C`, 휴대폰은 🎒 → 스킬)에서 조합합니다. 왼쪽 판에서 칸(주력·룬·연동·궁극기)을 누르면 오른쪽에 넣을 수 있는 것이 나옵니다. 전투 중이 아니면 언제든 무료로 바꿀 수 있습니다.
 
 | 구성 | 내용 |
 |---|---|
@@ -52,6 +52,7 @@
 ### 돌아다니며 할 일
 | 내용 | 설명 |
 |---|---|
+| 적 무리 | 야영지마다 약한 적이 섞여 4~10마리로 몰려다닙니다. 수와 세기는 `src/data.js`의 `PACK` |
 | 야영지 점령 | 붉은 깃발이 꽂힌 목책 9곳. 적을 모두 쓰러뜨리면 상자가 열리고, 되찾은 모닥불에서 쉴 수 있습니다 |
 | 숨은 보물 | 땅에서 반짝이는 곳 18곳. 가까이 가서 `F`로 파냅니다. 지도에는 나오지 않습니다 |
 | 필드 보스 | 지역마다 한 마리. 붉은 원을 피하며 싸우고, 쓰러뜨리면 10분 뒤 다시 나타납니다 |
@@ -101,7 +102,8 @@ npm run build
 | `src/style.css` | 화면 색·크기·배치. 창·버튼 색은 맨 위 `:root`에서 한 번에 바꿉니다 |
 | `src/map.js` | 전체 지도(양피지 그림). 장소 이름과 표식은 `places`에서 바꿉니다 |
 | `src/itemart.js` | **장비 종류와 그림**(도끼·망치·방패 등), 이름. 그림 원본은 `assets/icons/items.webp` |
-| `src/icons.js` | 기술·단추 그림 |
+| `src/icons.js` | 화면 아이콘 |
+| `src/skillart.js` | 스킬·룬·특성·전투 단추 그림(`assets/icons/skills.webp`) |
 | `src/portrait.js` | 대화창 초상화와 가방의 주인공 그림(3D 인물을 찍어서 사용) |
 | `assets/fonts/` | 글꼴 원본. 빌드할 때 게임에 나오는 글자만 골라 넣습니다 |
 | `src/guide.js` | 조작 안내와 도움말 |
@@ -117,6 +119,7 @@ npm run build
 - 해골 모델·애니메이션: [KayKit Skeletons](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0), Kay Lousberg, CC0 (`assets/LICENSE-KayKit.txt`)
 - 마을 건물·던전·슬라임·박쥐·비룡: [Quaternius](https://quaternius.com) Medieval Village / Modular Dungeon / Animated Monster Pack, CC0 (`assets/LICENSE-Quaternius.txt`)
 - 장비 아이콘: [Flare](https://github.com/flareteam/flare-game) (Clint Bellanger 외), CC-BY-SA 3.0 / Flare Item Variation (Mumu), CC0. 고친 그림 묶음도 CC-BY-SA 3.0 (`assets/LICENSE-Flare.txt`)
+- 스킬·룬·특성 그림: Painterly Spell Icons, J. W. Bjerk (eleazzaar, www.jwbjerk.com/art, [OpenGameArt](https://opengameart.org)), CC-BY 3.0 / 일부 문양 [game-icons.net](https://game-icons.net) (Lorc, Delapouite), CC-BY 3.0 (`assets/LICENSE-SkillIcons.txt`)
 - 글꼴: [Pretendard](https://github.com/orioncactus/pretendard)와 [고운바탕](https://github.com/yangheeryu/Gowun-Batang)에서 필요한 글자만 추린 것, SIL OFL 1.1 (`assets/LICENSE-Pretendard.txt`, `assets/LICENSE-GowunBatang.txt`)
 - 3D 엔진: [Three.js](https://threejs.org), MIT
 - 주인공·NPC·지형·폐허·효과음·배경음악·화면 아이콘: 코드로 직접 제작

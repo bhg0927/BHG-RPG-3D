@@ -12,7 +12,7 @@ import { yard } from './dummy.js';
 import { explore } from './explore.js';
 import { starStep, starOn } from './star.js';
 import { autoLook, buzz } from './phone.js';
-import { GATES, CAMPS, RESPAWN, ARENA, STAGES, TALK, PLAYER, SIDE, CLASSES, SKILLS, RUNE_DROP, VAR_BOSS, skillsOf, PRESETS, STORY, SNOW, SEALS, SNOW_CAMPS, CART, CRYPT, CHESTS, HERBS, TRIAL, ALTAR, inTrial, FIRE, FIRE_CAMPS, VENTS, REPORT, DIFF, DUEL, PERFECT, WAYPOINTS, PLACES, inFire, inSnow, inDungeon, STAR, STAR_CAMPS, LAMPS, LAMP, inStar, ENEMIES, FORTS, TREASURES, CHAMPS } from './data.js';
+import { GATES, PACK, packOf, CAMPS, RESPAWN, ARENA, STAGES, TALK, PLAYER, SIDE, CLASSES, SKILLS, RUNE_DROP, VAR_BOSS, skillsOf, PRESETS, STORY, SNOW, SEALS, SNOW_CAMPS, CART, CRYPT, CHESTS, HERBS, TRIAL, ALTAR, inTrial, FIRE, FIRE_CAMPS, VENTS, REPORT, DIFF, DUEL, PERFECT, WAYPOINTS, PLACES, inFire, inSnow, inDungeon, STAR, STAR_CAMPS, LAMPS, LAMP, inStar, ENEMIES, FORTS, TREASURES, CHAMPS } from './data.js';
 import { Dungeon, makeChest, D_START, D_EXIT, D_SPRING, D_PORTAL, CRYPT_ARENA } from './dungeon.js';
 import { roll, score, RARITY, BAG_SIZE, price } from './items.js';
 import { panel } from './panel.js';
@@ -27,9 +27,9 @@ import { Post } from './look.js';
 import { lavaAt } from './fire.js';
 import { FOLK } from './folk.js';
 import { input, clearInput, lock, unlock as unlockPointer, isTouch } from './input.js';
-import { initFx, updateFx, view, burst, pillar, ring, clearFx } from './fx.js';
+import { hue, puff, boom, initFx, updateFx, view, burst, pillar, ring, clearFx } from './fx.js';
 import { LOOK, ART, lookOf, itemName } from './itemart.js';
-import { $, show, hud, overlay, minimap, banner, toast, setOpt, loot, number, skillIcons, resizeUi, clearNumbers } from './ui.js';
+import { $, show, hud, overlay, minimap, banner, toast, setOpt, loot, coin, number, skillIcons, resizeUi, clearNumbers } from './ui.js';
 import { sfx, unlock as unlockAudio } from './audio.js';
 import { dist2, damp, chase, rand, turnTo } from './util.js';
 
@@ -56,7 +56,7 @@ const G = {
     this.spawnAll(); this.bind(); this.title(); $('#load').remove(); requestAnimationFrame((t) => { this.prev = t; this.loop(t); });
   },
   resize() { this.r.setPixelRatio(this.pr); this.r.setSize(innerWidth, innerHeight, false); this.cam.aspect = innerWidth / innerHeight; this.cam.fov = innerWidth < innerHeight ? 70 : 55; this.cam.updateProjectionMatrix(); resizeUi(); },
-  spawnAll() { this.enemies.forEach((e) => e.dispose()); this.enemies = []; const camp = (c, skin) => { if (c.fort && explore.mine(c.i)) return; c.mobs.forEach((k, i) => this.enemies.push(new Enemy(this, k, c.lv, { x: c.x + Math.sin(i * 2.1) * 2.8, z: c.z + Math.cos(i * 2.1) * 2.8 }, skin, true, !c.fort ? {} : i ? { fort: c.i } : { fort: c.i, k: 2.4, def: { name: c.fort + ' 대장', scale: ENEMIES[k].scale * 1.3, r: (ENEMIES[k].r || 0.6) * 1.25 } }))); }; for (const c of CAMPS) camp(c, false); explore.spawn((e) => this.enemies.push(e)); this.morben = new Boss(this); this.guardian = new Boss(this, 'guardian'); this.queen = new Boss(this, 'queen'); this.ignis = new Boss(this, 'ignis'); this.belian = new Boss(this, 'belian'); this.bosses = [this.morben, this.guardian, this.queen, this.ignis, this.belian]; this.enemies.push(...this.bosses); for (const [L, skin] of [[SNOW_CAMPS, true], [FIRE_CAMPS, 'fire'], [STAR_CAMPS, 'star']]) for (const c of L) camp(c, skin); },
+  spawnAll() { this.enemies.forEach((e) => e.dispose()); this.enemies = []; const camp = (c, skin) => { if (c.fort && explore.mine(c.i)) return; const small = packOf(c, skin); small.forEach((k, i) => { const a = (i / small.length) * 6.283 + 0.5, d = 3.6 + (i % 2) * 1.3; this.enemies.push(new Enemy(this, k, c.lv, { x: c.x + Math.sin(a) * d, z: c.z + Math.cos(a) * d }, skin, true, { ...PACK, exp: Math.max(2, Math.round(ENEMIES[k].exp * (1 + 0.18 * (c.lv - 1)) * PACK.exp)), pack: 1, fort: c.fort ? c.i : undefined, def: { scale: ENEMIES[k].scale * 0.86 } })); }); c.mobs.forEach((k, i) => this.enemies.push(new Enemy(this, k, c.lv, { x: c.x + Math.sin(i * 2.1) * 2.8, z: c.z + Math.cos(i * 2.1) * 2.8 }, skin, true, !c.fort ? {} : i ? { fort: c.i } : { fort: c.i, k: 2.4, def: { name: c.fort + ' 대장', scale: ENEMIES[k].scale * 1.3, r: (ENEMIES[k].r || 0.6) * 1.25 } }))); }; for (const c of CAMPS) camp(c, false); explore.spawn((e) => this.enemies.push(e)); this.morben = new Boss(this); this.guardian = new Boss(this, 'guardian'); this.queen = new Boss(this, 'queen'); this.ignis = new Boss(this, 'ignis'); this.belian = new Boss(this, 'belian'); this.bosses = [this.morben, this.guardian, this.queen, this.ignis, this.belian]; this.enemies.push(...this.bosses); for (const [L, skin] of [[SNOW_CAMPS, true], [FIRE_CAMPS, 'fire'], [STAR_CAMPS, 'star']]) for (const c of L) camp(c, skin); },
   get boss() { if (this.trial.duel) return this.trial.duel; const x = this.player.pos.x; return this.star ? this.belian : this.hot ? this.ignis : inDungeon(x) ? this.guardian : inSnow(x) ? this.queen : this.morben; },
   // 시련의 제단은 기록을 비교할 수 있게 항상 보통 난이도로 진행한다
   get diff() { return DIFF[this.trial.on ? 1 : this.st.diff ?? 1]; },
@@ -109,7 +109,7 @@ const G = {
   },
   breakVent() { const i = this.vent.i, s = VENTS[i]; this.vent = null; (this.st.vents ||= []).push(i); sfx('boom'); this.shake(0.7); burst(s.x, heightAt(s.x, s.z) + 2, s.z, 0xffa040, 60, { speed: 10, size: 0.2 }); ring(s.x, s.z, 9, 0xffa040, 0.8); const n = this.st.vents.length; if (n >= 3 && this.st.stage === 16) this.advance(17); else banner('용암 심장이 부서졌다', `${n}/3`, 1800); this.save(); },
   openChest(m, minR, lv, n = 1) { m.userData.open(true); sfx('level'); burst(m.position.x, m.position.y + 1, m.position.z, 0xffd977, 24, { speed: 5 }); for (let i = 0; i < n; i++) { const a = m.rotation.y + (i - (n - 1) / 2) * 0.9; this.dropItem(roll(lv, i ? 1 : minR), { x: m.position.x + Math.sin(a) * 1.9, z: m.position.z + Math.cos(a) * 1.9 }); } this.gold(20 + lv * 8, m.position); this.player.giveRune(); this.save(); },
-  gold(n, at) { n = Math.round(n * this.diff.gain); this.player.gold += n; number({ x: at.x, z: at.z }, heightAt(at.x, at.z) + 1.6, `+${n} 골드`, '#ffd977'); },
+  gold(n, at) { n = Math.round(n * this.diff.gain); this.player.gold += n; coin(n); burst(at.x, heightAt(at.x, at.z) + 0.8, at.z, 0xffd25a, 4, { speed: 2.5, up: 4, size: 0.09, life: 0.5 }); },
   travel(fn) { this.enter('fade'); $('#fade').classList.add('on'); setTimeout(() => { fn(); this.tgt = null; this.enter('play'); lock(); setTimeout(() => $('#fade').classList.remove('on'), 120); }, 320); },
   get dunLv() { return Math.min(14, Math.max(6, this.player.lv)); },
   enterDungeon() { if (portal.name === '잊힌 납골당') portal.close(); /* 방이 새로 꾸며진다 */ this.save(); this.travel(() => { this.cleanup(); this.dun.reset(); this.guardian.scaleTo(this.dunLv); this.guardian.resetPhaseLook(); this.guardian.reset(); this.player.place(D_START, Math.PI); if (this.st.stage === 5) this.st.stage = 6; banner('잊힌 납골당', `권장 레벨 6 · 현재 적 레벨 ${this.dunLv}`); }); },
@@ -156,11 +156,11 @@ const G = {
   // 두고 떠나는 영웅·전설 장비는 챙겨 준다
   collect() { this.drops = this.drops.filter((d) => { if (!(d.item?.r >= 2) || !this.take(d.item)) return true; d.mesh.removeFromParent(); return false; }); },
   cleanup() { this.collect(); this.slowT = 0; this.combo = 0; this.trial.stop(); this.vent = null; this.lamp = null; explore.stop(); explore.ride(false); this.shots.forEach((s) => s.mesh.removeFromParent()); this.shots = []; this.drops.forEach((s) => s.mesh.removeFromParent()); this.drops = []; clearFx(); clearNumbers(); this.clearTemp(); for (const b of this.bosses) if (!b.dead) { b.resetPhaseLook(); b.reset(); } },
-  targets() { return [...this.enemies.filter((e) => !e.dead && !HIDDEN(e) && (!e.boss || e.active)), ...yard.targets()]; },
+  targets() { return [...this.enemies.filter((e) => !e.dead && e.actor && !HIDDEN(e) && (!e.boss || e.active)), ...yard.targets()]; },
   shake(a) { if (opt.shake) this.shakeA = Math.max(this.shakeA, a); }, hitStop(t) { this.stop = Math.max(this.stop, t); },
   alert(e) { for (const o of this.enemies) if (o !== e && !o.boss && o.state === 'idle' && dist2(o.pos, e.pos) < 7) o.set('chase'); },
   shoot(o) { if (o.friendly && this.shots.filter((s) => s.friendly).length >= 40) return; o.mesh = projectile(o); this.scene.add(o.mesh); this.shots.push(o); },
-  splash(s, m, p) { ring(m.x, m.z, s.splash, 0xffa53a, 0.3, 0.6); burst(m.x, m.y, m.z, 0xff8a2b, 14, { speed: 6 }); for (const e of this.targets()) if (!e.dead && !s.hit.has(e) && dist2(m, e.pos) < s.splash + e.r) p.damage(e, s.mult * (s.sp || 0.5) * p.overlap(s, e)); },
+  splash(s, m, p) { boom(m.x, m.z, s.splash, hue(s.M, 0xff8a2b), { n: 7 }); for (const e of this.targets()) if (!e.dead && !s.hit.has(e) && dist2(m, e.pos) < s.splash + e.r) p.damage(e, s.mult * (s.sp || 0.5) * p.overlap(s, e)); },
   summon(list, A) { list.forEach((k, i) => { const a = i * 2.2 + 0.6, x = A.x + Math.sin(a) * 8, z = A.z + Math.cos(a) * 8; pillar(x, z, 0xb060ff); const e = this.spawnTemp(k, x, z); e.minor = true; e.exp = 6; }); },
   // 룬이 건 화상·냉기·감전
   status(e, dt) {
@@ -168,7 +168,7 @@ const G = {
     if (e.burnT > 0) { const d = Math.min(dt, e.burnT); e.burnT -= dt; e.burnSum = (e.burnSum || 0) + e.burn * d; e.burnTick = (e.burnTick || 0) + dt; if ((e.burnTick > 0.5 || e.burnT <= 0) && e.burnSum >= 1) { const n = Math.round(e.burnSum); e.burnSum = e.burnTick = 0; if (!HIDDEN(e) && !e.air) { number(e.pos, e.pos.y + (e.boss ? 3 : 1.6) * e.def.scale * 0.8, n, '#ff9a5a'); e.hurt(n, this.player.pos, false, 3); } } }
   },
   clearTemp() { this.enemies = this.enemies.filter((e) => { if (e.temp) e.dispose(); return !e.temp; }); },
-  killed(e) { this.player.slain(e); this.player.practice(1); this.player.gain(e.exp); if (this.trial.on) return this.save(); explore.killed(e); if (this.st.stage === 1) { this.st.kills++; if (this.st.kills >= STAGES[1].kills) this.advance(2); } this.checkLevel(); this.sideAdd('kill', e.hot && e.kind === 'spirit' ? 'flame' : e.kind); if (!e.minor) { if (Math.random() < (RUNE_DROP[e.kind] || 0)) this.player.giveRune(); this.gold(rand(4, 8) * (1 + e.lv * 0.25), e.pos); const r = Math.random(); if (e.kind === 'dragon') { this.gold(60, e.pos); this.dropItem(roll(e.lv + 1, 1), e.pos); } else if (r < 0.16) this.drop(e.pos); else if (r < (e.kind === 'warrior' || e.kind === 'golem' ? 0.75 : 0.36)) this.dropItem(roll(e.lv), e.pos); } this.save(); },
+  killed(e) { this.player.slain(e); this.player.practice(e.pack && Math.random() > PACK.mast ? 0 : 1); this.player.gain(e.exp); if (this.trial.on) return this.save(); explore.killed(e); if (this.st.stage === 1) { this.st.kills++; if (this.st.kills >= STAGES[1].kills) this.advance(2); } this.checkLevel(); this.sideAdd('kill', e.hot && e.kind === 'spirit' ? 'flame' : e.kind); if (e.pack) { if (Math.random() < 0.3) this.gold(rand(2, 5) * (1 + e.lv * 0.2), e.pos); if (Math.random() < 0.03) this.drop(e.pos); } else if (!e.minor) { if (Math.random() < (RUNE_DROP[e.kind] || 0)) this.player.giveRune(); this.gold(rand(4, 8) * (1 + e.lv * 0.25), e.pos); const r = Math.random(); if (e.kind === 'dragon') { this.gold(60, e.pos); this.dropItem(roll(e.lv + 1, 1), e.pos); } else if (r < 0.16) this.drop(e.pos); else if (r < (e.kind === 'warrior' || e.kind === 'golem' ? 0.75 : 0.36)) this.dropItem(roll(e.lv), e.pos); } this.save(); },
   checkLevel() { if (this.st.stage === 2 && this.player.lv >= STAGES[2].level) this.advance(3); },
   advance(n) { this.st.stage = n; sfx('quest'); setTimeout(() => { if (this.mode === 'play') banner(STAGES[n].title, STAGES[n].text); }, 1400); this.checkLevel(); this.save(); },
   bossKilled(b) { this.clearTemp(); this.shots = this.shots.filter((s) => { if (!s.friendly) s.mesh.removeFromParent(); return s.friendly; }); clearFx(); this.shake(1); buzz([70, 50, 160]); sfx('boom'); this.stop = 0.25; burst(b.pos.x, 2.5, b.pos.z, 0xd09cff, 90, { speed: 11, size: 0.22, life: 1.3 }); ring(b.pos.x, b.pos.z, 16, 0xffd977, 1.2); b.resetPhaseLook(); this.player.practice(VAR_BOSS); this.player.gain(b.exp); this.player.giveRune();
@@ -216,9 +216,9 @@ const G = {
     if (!this.under && !inTrial(p.pos) && !this.star && !this.fighting()) { const q = PLACES.find((q) => dist2(q, p.pos) < q.r); if (q && q !== this.place) { this.place = q; banner(q.name, '', 1700); } }
     explore.step(dt); yard.step(dt); guide.update(dt); if (this.slowT > 0) { this.slowT -= dt; dt *= PERFECT.rate; } // 완벽 회피: 주인공만 제 속도로 움직인다
     if (this.under) this.dun.update(dt, this.time, this); this.trial.update(dt, this); if (this.lamp) this.lampTick(dt); if (this.hot) { if (p.state !== 'dodge' && !p.dead && lavaAt(p.pos)) { p.slow = 0.15; if (p.inv <= 0) { p.hurt(p.maxHp * 0.08, p.pos); burst(p.pos.x, p.pos.y + 0.3, p.pos.z, 0xff8a2b, 10); } } if (this.mode === 'play' && this.vent && !this.enemies.some((e) => e.temp && !e.guest && !e.dead)) this.breakVent(); }
-    let fresh = 2; for (const e of [...this.enemies]) { const d = dist2(e.pos, p.pos); if (!e.boss) { if (!e.actor) { if (!e.dead && (d < NEAR.now || (d < NEAR.wake && fresh-- > 0))) e.wake(); } else if (d > NEAR.sleep && !e.temp) e.sleep(); } if (d > 150 && !e.active && !e.temp && !(e.dead && (e.boss || !e.actor))) continue; /* 아주 멀면 쉰다. 싸우던 보스의 초기화와 다시 나타날 시간은 멀어도 챙긴다 */ if (!this.enemies.includes(e)) continue; /* 보스 초기화로 이미 제거된 졸개 */ this.status(e, dt); if (!this.enemies.includes(e)) continue; e.update(dt); if (e.dead && !e.boss) { if (e.temp) { if (e.t > 4) { e.dispose(); this.enemies.splice(this.enemies.indexOf(e), 1); } } else if (e.t > (e.def.respawn || RESPAWN) && dist2(e.home, p.pos) > (e.fort >= 0 || e.champ >= 0 ? 70 : 18)) e.spawn(true); } }
+    let fresh = 2; for (const e of [...this.enemies]) { const d = dist2(e.pos, p.pos); if (!e.boss) { if (!e.actor) { if (!e.dead && (e.pack ? d < NEAR.pack && fresh-- > 0 : d < NEAR.now || (d < NEAR.wake && fresh-- > 0))) e.wake(); } else if (d > (e.pack ? NEAR.pack + 14 : NEAR.sleep) && !e.temp) e.sleep(); } if (d > 150 && !e.active && !e.temp && !(e.dead && (e.boss || !e.actor))) continue; /* 아주 멀면 쉰다. 싸우던 보스의 초기화와 다시 나타날 시간은 멀어도 챙긴다 */ if (!this.enemies.includes(e)) continue; /* 보스 초기화로 이미 제거된 졸개 */ this.status(e, dt); if (!this.enemies.includes(e)) continue; e.update(dt); if (e.dead && !e.boss) { if (e.temp) { if (e.t > 4) { e.dispose(); this.enemies.splice(this.enemies.indexOf(e), 1); } } else if (e.t > (e.def.respawn || RESPAWN) && dist2(e.home, p.pos) > (e.fort >= 0 || e.champ >= 0 ? 70 : 18)) e.spawn(true); } }
     // 서로 겹치지 않게 밀어내기
-    const L = this.enemies; for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.dead || dist2(a.pos, p.pos) > 30) continue; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (!b.dead) push(a.pos, b.pos, a.r + b.r, a.boss ? 0 : 0.5, b.boss ? 1 : 0.5); } if (!p.dead && !p.ghost) push(p.pos, a.pos, 0.4 + a.r, a.boss ? 1 : 0.35, a.boss ? 0 : 0.65); }
+    const L = this.enemies.filter((e) => !e.dead && dist2(e.pos, p.pos) < 32); for (let i = 0; i < L.length; i++) { const a = L[i]; if (dist2(a.pos, p.pos) > 30) continue; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (!b.dead) push(a.pos, b.pos, a.r + b.r, a.boss ? 0 : 0.5, b.boss ? 1 : 0.5); } if (!p.dead && !p.ghost) push(p.pos, a.pos, 0.4 + a.r, a.boss ? 1 : 0.35, a.boss ? 0 : 0.65); }
     if (yard.near()) for (const e of yard.list) if (!e.dead && !p.ghost) push(p.pos, e.pos, 0.9, 1, 0);
     for (const s of [...this.shots]) { // 보스 처치 시 목록이 바뀔 수 있어 복사본으로 돈다
       if (!this.shots.includes(s)) continue;
@@ -231,7 +231,7 @@ const G = {
           if (!s.pierce) { gone = true; break; }
         }
         if (gone && s.splash) this.splash(s, m, p);
-        if (Math.random() < 0.5) burst(m.x, m.y - (s.kind === 'wave' ? 0.6 : 0), m.z, { wave: 0x8fdcff, fire: 0xffa53a, bolt: 0xd8e8a8, blade: 0xcfe8ff, lance: 0xbfeaff }[s.kind], 1, { speed: 1, life: 0.3 });
+        if (s.kind === 'fire' || s.big || Math.random() < 0.6) { const c = hue(s.M, { wave: 0x8fdcff, fire: 0xff8a2b, bolt: 0xc8f09a, blade: 0xcfe8ff, lance: 0x9fe4ff }[s.kind] || 0xffffff), w = s.kind === 'wave' ? s.size : 0; puff(m.x, m.y - (w ? 0.3 : 0), m.z, c, 1, { size: s.kind === 'fire' ? 1.1 : w ? 0.8 : s.big ? 0.75 : 0.5, speed: 0.4, up: 0.3, spread: w * 0.8, life: s.kind === 'fire' ? 0.35 : 0.24, grow: 0.3, alpha: 0.55 }); }
       }
       else if (!p.dead && dist2(m, p.pos) < (s.kind === 'orb' ? 0.75 : 0.6) && p.state !== 'dodge') { p.hurt(s.dmg, m, s.ice); gone = true; }
       if (gone) { s.mesh.removeFromParent(); this.shots = this.shots.filter((q) => q !== s); if (!s.friendly) burst(m.x, m.y, m.z, s.kind === 'fire' ? 0xffa53a : s.ice ? 0xbfeaff : s.kind === 'orb' ? 0xd59cff : 0xcbbd98, 5, { life: 0.3 }); }
@@ -294,7 +294,7 @@ const G = {
 // 느릴 때 차례로 적용하는 단계: 눈에 덜 띄는 것부터 줄인다
 const STEPS = [{ post: 0 }, { pr: 1.25 }, { detail: 1 }, { pr: 1 }, { haze: 0.75 }, { detail: 2 }, { pr: 0.8 }];
 // 몬스터 모델은 가까이 갔을 때만 만든다(거리 m). now 안쪽은 바로, wake 안쪽은 한 번에 둘씩, sleep 밖은 거둬들인다
-const NEAR = { now: 45, wake: 82, sleep: 100 };
+const NEAR = { pack: 42, now: 45, wake: 82, sleep: 100 };
 function push(a, b, r, ka, kb) { const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= r || d < 1e-4) return; const m = (r - d) / d; a.x -= dx * m * ka; a.z -= dz * m * ka; b.x += dx * m * kb; b.z += dz * m * kb; }
 G.input = input; G.music = music; G.frameless = (dt) => { if (G.mode === 'play' || G.mode === 'dead') { G.step(dt); updateFx(G.slowT > 0 ? dt * PERFECT.rate : dt); } };
 G.collide = collide; G.SNOW = SNOW; G.FIRE = FIRE; G.STAR = STAR; G.data = { LOOK, ART, lookOf, itemName, roll, FORTS, TREASURES, CHAMPS, PRESETS, SK: SKILLS, SKILLS: (c) => skillsOf(c).filter((k) => SKILLS[k].aux) }; window.__rpg = G; // 자동 테스트용(tools/smoke-test.mjs)

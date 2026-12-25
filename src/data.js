@@ -68,6 +68,8 @@ export const SKILLS = {
   lance: { kind: 'proj', cls: 'mage', lv: 8, name: '얼음 창', icon: 'lance', text: '빠르게 던져 꿰뚫습니다. 룬과 두루 잘 어울립니다', main: { t: 0.42, hit: 0.13, mult: 0.88, range: 14, size: 0.55, move: 0.45 }, aux: { mp: 18, cd: 6, mult: 2.8, range: 18, size: 1 } },
   ray: { kind: 'area', cls: 'mage', lv: 12, name: '서리 광선', icon: 'ray', text: '누르고 있는 동안 계속 쏩니다. 그동안 발이 느려집니다', main: { t: 0.2, hit: 0.05, mult: 0.42, range: 10, radius: 0.9, move: 0.35 }, aux: { mp: 22, cd: 8, mult: 3, range: 14, radius: 1.5 } },
 };
+// 주력일 때의 성격(5점 만점): 무리, 한 명, 거리. 스킬 화면에만 쓴다
+export const FEEL = { combo: [3, 4, 1], spin: [5, 2, 1], wave: [4, 2, 4], slam: [4, 5, 2], dash: [4, 3, 2], throw: [3, 4, 3], shot: [2, 4, 5], rain: [5, 2, 4], pierce: [4, 3, 5], fan: [4, 4, 3], trap: [4, 4, 2], home: [1, 3, 5], ball: [3, 4, 4], nova: [5, 4, 1], meteor: [5, 5, 4], arc: [5, 2, 4], lance: [3, 3, 4], ray: [4, 3, 3] };
 export const skillsOf = (cls) => Object.keys(SKILLS).filter((k) => SKILLS[k].cls === cls);
 // 룬: 주력 스킬에 끼운다. v = 단계별(1~3) 효과, dmg = 피해 배율(대가), mp = 공격하는 동안 초당 마나, fit = 끼울 수 있는 스킬(proj 투사체 / area 범위), el = 원소(하나만)
 // 같은 룬을 모두 RUNE_NEED 개 모으면 단계가 오른다. 칸은 RUNE_SLOTS 레벨에 하나씩 열린다
@@ -286,6 +288,9 @@ export const CLEAR = [...FORTS.map((q) => ({ x: q.x, z: q.z, r: 10.5 })), ...CHA
 export const EVENT = { first: 40, wait: [45, 80], gold: 28 };
 export const RIDE_STAGE = 5, RIDE_SPEED = 2.1; // 말: 빌리는 단계, 걷기 대비 속도
 export const RESPAWN = 25;
+// 무리: 야영지마다 약한 적을 더해 큰 무리로 만든다(시련·지하·보스전은 그대로). k 체력 배율, hit 공격력 배율, exp 경험치 배율, mast 숙련이 오를 확률, busy 무리 전체에서 한꺼번에 공격하는 수
+export const PACK = { k: 0.36, hit: 0.45, exp: 0.16, mast: 0.35, busy: 3 };
+export const packOf = (c, skin) => { if (c.mobs.includes('dragon')) return []; const n = c.lv < 2 ? 3 : c.lv < 3 ? 5 : 9 - Math.min(4, c.mobs.length) + 1, base = skin === true ? (c.mobs.includes('wolf') ? ['wolf', 'minion'] : ['minion']) : skin === 'fire' ? (c.mobs.includes('slime') ? ['slime', 'minion'] : ['minion']) : skin === 'star' ? ['minion', 'shade'] : c.mobs.includes('slime') ? ['slime'] : c.mobs.includes('bat') ? ['bat', 'minion'] : ['minion']; return Array.from({ length: n }, (_, i) => base[i % 3 === 0 ? base.length - 1 : 0]); };
 export const START = { x: 0, z: 45 };
 export const VILLAGE = { x: 0, z: 50, r: 21 };
 export const ARENA = { x: 0, z: -205, r: 17 };

@@ -1,0 +1,9 @@
+assets/icons/skills.webp
+
+대부분: Painterly Spell Icons part 1-4, J. W. Bjerk (eleazzaar) -- www.jwbjerk.com/art -- find this and other open art at: http://opengameart.org (CC-BY 3.0)
+활·화살·덫·지뢰·과녁·해골·말 문양: game-icons.net, Lorc / Delapouite (CC-BY 3.0). 바탕은 Painterly Spell Icons
+물약: Flare (github.com/flareteam/flare-game), Clint Bellanger 외 (CC-BY-SA 3.0)
+
+크기를 줄이고 한 장으로 모았으며 문양에는 빛 효과를 더했다(tools/prepare-skill-icons.py).
+CC-BY 3.0: https://creativecommons.org/licenses/by/3.0/
+CC-BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
