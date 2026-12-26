@@ -16,7 +16,7 @@ export function cullCells(cam, pos, fogFar) {
 // road(x, z): 길까지의 거리. 길 안팎의 색을 따로 담아 두고 경계는 땅 재질이 그린다
 const PART = 30; // 한 구역의 칸 수(한 변)
 export function buildTerrain(root, o, height, paint, road) {
-  const { nx, nz } = o, dx = o.w / nx, dz = o.d / nz, W = nx + 1, n = W * (nz + 1), P = new Float32Array(n * 3), N = new Float32Array(n * 3), A = new Float32Array(n * 3), B = new Float32Array(n * 3), Q = new Float32Array(n), c = new THREE.Color(), mat = groundMat(std(0xffffff, { vertexColors: true, flatShading: false }), true);
+  const { nx, nz } = o, dx = o.w / nx, dz = o.d / nz, W = nx + 1, n = W * (nz + 1), P = new Float32Array(n * 3), N = new Float32Array(n * 3), A = new Float32Array(n * 3), B = new Float32Array(n * 3), Q = new Float32Array(n), c = new THREE.Color(), mat = groundMat(std(0xffffff, { vertexColors: true, flatShading: false }), true, o.wild);
   for (let j = 0, i = 0; j <= nz; j++) for (let k = 0; k <= nx; k++, i++) { const x = o.x + k * dx - o.w / 2, z = o.z + j * dz - o.d / 2; P[i * 3] = x; P[i * 3 + 1] = height(x, z); P[i * 3 + 2] = z; Q[i] = road(x, z); forced = 14; paint(c, x, z); c.toArray(A, i * 3); if (Q[i] < 8) { forced = 0; paint(c, x, z); } c.toArray(B, i * 3); forced = -1; }
   const y = (k, j) => P[(Math.min(nz, Math.max(0, j)) * W + Math.min(nx, Math.max(0, k))) * 3 + 1], v = new THREE.Vector3();
   for (let j = 0, i = 0; j <= nz; j++) for (let k = 0; k <= nx; k++, i++) v.set((y(k - 1, j) - y(k + 1, j)) / (2 * dx), 1, (y(k, j - 1) - y(k, j + 1)) / (2 * dz)).normalize().toArray(N, i * 3);

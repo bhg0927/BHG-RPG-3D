@@ -13,7 +13,7 @@ import { dungeonCollide, dungeonWall } from './dungeon.js';
 import { fieldHeight, groundHeight, fieldPaint, buildField, drawFieldMap, edge, pathX, roadDist, riverDist } from './field.js';
 import { addCell, cullCells, offRoad, Grid } from './terrain.js';
 import { SUN, U, buildSky, pointMat } from './look.js';
-import { bladeGeo, grassMat, buildLawn, flowerGeo, pineGeo, oakGeo, rockGeo, leafy } from './nature.js';
+import { fernGeo, leafGeo, bladeGeo, grassMat, buildLawn, flowerGeo, pineGeo, oakGeo, rockGeo, leafy } from './nature.js';
 
 // 산줄기(125~145m)에서 들판과 옆 지역의 땅 높이·색을 섞어 이음새 없이 잇는다
 const mix = (x) => smooth(125, 145, Math.abs(x)), side = (x, a, b) => (x < 0 ? a : b), tone = new THREE.Color();
@@ -182,6 +182,13 @@ function flora(scene, mobile) {
   }
   for (let x = -12.5; x <= 12.5; x += 0.62) for (let z = -9.5; z <= 9.5; z += 0.95) if (Math.hypot(x - 2, z) > 1.2 && R() < 0.93) tufts.push({ x: FARM.x + x + R() * 0.3, z: FARM.z + z + R() * 0.3, ry: R() * 6, s: 1.5 + R() * 0.5, sy: 2.5 + R() * 0.7, c: new THREE.Color(0xe2ae3c).multiplyScalar(0.8 + R() * 0.3) });
   for (const l of [pines, oaks, dead, rocks, tufts, flowers, circles]) for (let i = l.length - 1; i >= 0; i--) if ([ALTAR, STAR.gate, ...WAYPOINTS.filter((w) => w.field).flatMap((w) => [w, { x: w.at.x, z: w.at.z + 7, r: 8 }])].some((q) => Math.hypot(l[i].x - q.x, l[i].z - q.z) < (q.r || 4))) l.splice(i, 1); // 제단·이정표 자리와 도착 시점의 카메라 자리 비우기
+  const litter = []; { // 길가 자갈, 낙엽, 고사리
+    const Q = rng(77), FERN = new THREE.Color(0.82, 1.08, 0.72), peb = [], fern = [], leafs = [], near = [...oaks, ...pines]; for (let i = 0; i < (mobile ? 30000 : 60000); i++) { const x = (Q() - 0.5) * W, z = mid + (Q() - 0.5) * L, d = roadDist(x, z), a = Q(), b = Q(); if (riverDist(x, z) < 5) { if (riverDist(x, z) > 3.6 && a < 0.6) peb.push({ x, z, s: 0.05 + b * b * 0.2, ry: a * 6, rx: b, c: new THREE.Color(0xa09a8c).multiplyScalar(0.7 + Q() * 0.5) }); continue; } if (d > 1.7 && d < 3 && a < 0.5) peb.push({ x, z, s: 0.09 + b * b * b * 0.3, ry: a * 12, rx: b * 2, c: new THREE.Color(0x9c9484).multiplyScalar(0.7 + Q() * 0.5) }); }
+    for (const t of near) { const n = 1 + Math.floor(Q() * 3); for (let i = 0; i < n; i++) { const a = Q() * 6.28, r = 0.7 + Q() * 1.5, x = t.x + Math.cos(a) * r, z = t.z + Math.sin(a) * r; if (roadDist(x, z) > 3 && riverDist(x, z) > 6) fern.push({ x, z, s: 1 + Q() * 0.8, ry: a, c: turf(x, z, 1.25 + Q() * 0.45).multiply(FERN) }); } }
+    for (const t of oaks) for (let i = 0; i < 9; i++) { const a = Q() * 6.28, r = 0.6 + Q() * 2.8, x = t.x + Math.cos(a) * r, z = t.z + Math.sin(a) * r; leafs.push({ x, z, s: 0.8 + Q() * 0.7, ry: a * 3, c: new THREE.Color([0xe09a34, 0xc8642e, 0xeac050, 0xb09a44][Math.floor(Q() * 4)]).multiplyScalar(1.5) }); }
+    for (const q of peb) q.y = heightAt(q.x, q.z) - q.s * 0.2; for (const q of leafs) q.y = heightAt(q.x, q.z) + 0.02; for (const q of fern) q.y = heightAt(q.x, q.z) - 0.02;
+    litter.push(instances(scene, rockGeo(), std(0xffffff, { vertexColors: true }), peb, false, mobile ? 26 : 60), instances(scene, fernGeo(), grassMat(), fern, false, mobile ? 32 : 70), instances(scene, leafGeo(), std(0xffffff, { vertexColors: true, side: THREE.DoubleSide }), leafs, false, mobile ? 22 : 45));
+  }
   drawFieldMap([...pines, ...oaks, ...dead], ground, paint);
   const bark = 0x70502f;
   const trunkP = mergeGeometries([cyl(0.2, 0.34, 2, 6, bark, 0, 1, 0)]), trunkO = mergeGeometries([cyl(0.22, 0.38, 2.6, 6, bark, 0, 1.3, 0), cyl(0.09, 0.15, 1.3, 5, bark, 0.45, 2.3, 0, 0, 0, -0.8)]);
@@ -190,7 +197,7 @@ function flora(scene, mobile) {
   const wood = seeThrough(vmat(), 0), leaf = leafy(seeThrough(std(0xffffff, { vertexColors: true, flatShading: false }), 0.012));
   instances(scene, trunkP, wood, pines.map(({ c, ...o }) => o)); instances(scene, pine, leaf, pines); instances(scene, trunkO, wood, oaks.map(({ c, ...o }) => o)); instances(scene, oak, leaf, oaks); instances(scene, deadG, wood, dead);
   instances(scene, rockGeo(), std(0xffffff, { vertexColors: true }), rocks);
-  return [instances(scene, bladeGeo(5), grassMat(), tufts, false, mobile ? 40 : 80), instances(scene, flowerGeo(), grassMat(), flowers, false, mobile ? 45 : 80)];
+  return [...litter, instances(scene, bladeGeo(5), grassMat(), tufts, false, mobile ? 40 : 80), instances(scene, flowerGeo(), grassMat(), flowers, false, mobile ? 45 : 80)];
 }
 
 export function buildWorld(root, mobile) {

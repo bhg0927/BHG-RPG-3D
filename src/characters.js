@@ -16,6 +16,7 @@ import slime from '../assets/models/slime.glb';
 import bat from '../assets/models/bat.glb';
 import dragon from '../assets/models/dragon.glb';
 import { rim } from './look.js';
+import { painted, capeTex } from './paint.js';
 import { FOES, BARE, drake } from './foes.js';
 import texUrl from '../assets/skeleton_texture.png';
 
@@ -67,7 +68,7 @@ export class Actor {
   constructor(model) {
     this.root = new THREE.Group(); this.model = model; this.root.add(model); this.mixer = new THREE.AnimationMixer(model); this.acts = {}; this.cur = null; this.mats = []; this.meshes = []; this.flash = 0;
     const seen = new Map();
-    model.traverse((o) => { if (o.isMesh) { this.meshes.push(o); o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (!seen.has(o.material)) { const m = o.material.clone(); if (m.isMeshStandardMaterial || m.isMeshLambertMaterial) rim(m); m.userData.e = m.emissive.clone(); m.userData.i = m.emissiveIntensity; seen.set(o.material, m); this.mats.push(m); } o.material = seen.get(o.material); } });
+    model.traverse((o) => { if (o.isMesh) { this.meshes.push(o); o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (!seen.has(o.material)) { const m = o.material.clone(); if (m.isMeshStandardMaterial || m.isMeshLambertMaterial) { rim(m); if (model.userData.fine && !m.map && !m.flatShading) painted(m); } m.userData.e = m.emissive.clone(); m.userData.i = m.emissiveIntensity; seen.set(o.material, m); this.mats.push(m); } o.material = seen.get(o.material); } });
   }
   shadow(v) { if (this.sh !== v) { this.sh = v; for (const m of this.meshes) m.castShadow = v; } }
   play(name, { fade = 0.15, once = false, speed = 1, restart = false, at = 0 } = {}) {
@@ -158,7 +159,8 @@ function bake(m, skip) {
   for (const [k, list] of groups) {
     const map = k !== 'plain' && k.map, geo = mergeGeometries(list.map((o) => {
       const g = new THREE.BufferGeometry(), s = o.geometry, n = s.attributes.position.count; g.setAttribute('position', new THREE.Float32BufferAttribute(n * 3, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n * 3, 3)); const v = new THREE.Vector3();
-      for (const a of ['position', 'normal']) for (let i = 0; i < n; i++) { v.fromBufferAttribute(s.attributes[a], i); g.attributes[a].setXYZ(i, v.x, v.y, v.z); } g.applyMatrix4(o.matrixWorld); if (m.userData.robe > 1 && o.parent.name === 'hips') { const q = g.attributes.position; for (let i = 0; i < n; i++) if (q.getY(i) < 0.41) q.setY(i, 0.41 - (0.41 - q.getY(i)) * m.userData.robe); }
+      for (const a of ['position', 'normal']) for (let i = 0; i < n; i++) { v.fromBufferAttribute(s.attributes[a], i); g.attributes[a].setXYZ(i, v.x, v.y, v.z); } g.applyMatrix4(o.matrixWorld); if (m.userData.robe > 1 && o.parent.name === 'hips') { const q = g.attributes.position; for (let i = 0; i < n; i++) if (q.getY(i) < 0.41) { const d = 0.41 - q.getY(i), w = 1 + d * 0.45; q.setXYZ(i, q.getX(i) * w, 0.41 - d * m.userData.robe, q.getZ(i) * w); } } // 밑단을 넓혀 걸을 때 장화가 뚫고 나오지 않게 한다
+     
       if (map) { g.setAttribute('uv', new THREE.Float32BufferAttribute(n * 2, 2)); for (let i = 0; i < n; i++) g.attributes.uv.setXY(i, s.attributes.uv.getX(i), s.attributes.uv.getY(i)); }
       const b = bones.indexOf(o.parent), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { si[i * 4] = b; sw[i * 4] = 1; const ny = g.attributes.normal.getY(i), y = g.attributes.position.getY(i), sk = o.material.userData.soft ? 0.55 : 1, sh = (1 - (0.22 - ny * 0.2) * sk) * (1 - Math.max(0, 0.9 - y) * 0.28); o.material.color.toArray(c, i * 3); c[i * 3] *= sh; c[i * 3 + 1] *= sh * (0.97 + 0.03 * ny); c[i * 3 + 2] *= sh * 1.02; }
       g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); if (k === 'plain') g.setAttribute('color', new THREE.BufferAttribute(c, 3));
@@ -176,7 +178,8 @@ export function makeHuman(o) {
   const steel = 0xb9c4d0, gold = 0xb08a48;
   const add = (bone, geo, color, x, y, z, r = [0, 0, 0], s = [1, 1, 1]) => { const k = new THREE.Mesh(geo, mat(color, color === steel || color === gold ? { metalness: 0.45, roughness: 0.4 } : {})); k.position.set(x, y, z); k.rotation.set(...r); k.scale.set(...s); m.add(k); if (color === steel) k.userData.part = 'steel'; k.updateMatrixWorld(true); m.getObjectByName(bone).attach(k); return k; };
   const S = (r) => new THREE.SphereGeometry(r, 18, 14), C = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n), P = Math.PI;
-  const { skin = 0xdcab84, hair = 0x5a3825, cloth = 0x2f5f9e, cloth2 = 0x24456f, pants = 0x4a4038, boots = 0x5b3a24, armor = false, dress = false, beard = false, cape = null, hood = null, sword = false, gear = null } = o;
+  let { skin = 0xdcab84, hair = 0x5a3825, cloth = 0x2f5f9e, cloth2 = 0x24456f, pants = 0x4a4038, boots = 0x5b3a24, armor = false, dress = false, beard = false, cape = null, hood = null, sword = false, gear = null } = o;
+  const hero = o.hero, tab = hero ? { staff: 0x5a48b8, crossbow: 0x5f7f3c }[gear?.weapon] || 0x9a2a2a : cloth; if (hero) { const up = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex(); cloth = up(cloth, 1.7); cloth2 = up(cloth2, 1.7); pants = up(pants, 1.4); boots = up(boots, 1.45); }
   // 머리: 턱을 좁히고 눈을 가늘게 해 차분한 인상으로
   const face = new THREE.SphereGeometry(0.4, 26, 20); { const q = face.attributes.position; for (let n = 0; n < q.count; n++) { let x = q.getX(n), y = q.getY(n), z = q.getZ(n); const t = Math.max(0, -y / 0.4); x *= 1 - 0.2 * t * t - 0.05; if (z > 0) { z *= 1 - 0.06 * t; if (y > -0.06 && y < 0.1) z -= 0.012; } y *= y < 0 ? 1.12 : 1; q.setXYZ(n, x, y, z); } face.computeVertexNormals(); }
   add('head', face, skin, 0, 1.62, 0.02, [0, 0, 0], [0.96, 0.98, 0.95]); cache[skin].userData.soft = 1; const B3 = (x, y, z) => new THREE.BoxGeometry(x, y, z), hoar = beard === true, dark = new THREE.Color(hoar ? 0x8a8680 : beard || hair).multiplyScalar(hoar ? 1 : 0.6).getHex();
@@ -197,8 +200,8 @@ export function makeHuman(o) {
   if (armor) { add('chest', S(0.31), steel, 0, 1.05, 0.04, [0, 0, 0], [1.02, 0.84, 0.82]); add('chest', new THREE.OctahedronGeometry(0.065), gold, 0, 1.07, 0.315); add('chest', new THREE.TorusGeometry(0.17, 0.055, 8, 16), cape || cloth, 0, 1.27, 0.02, [P / 2, 0, 0]); }
   const lea = 0x4a2f1f, trim = gold, metal = steel; {
     const T = (bone, r, w, y, z = 0.88, c = trim) => add(bone, new THREE.TorusGeometry(r, w, 6, 28), c, 0, y, 0, [P / 2, 0, 0], [1.06, z, 1]);
-    if (dress) { T('hips', 0.462, 0.018, 0.125); T('hips', 0.447, 0.01, 0.2); add('hips', B3(0.2, 0.5, 0.03), new THREE.Color(cloth).multiplyScalar(1.25).getHex(), 0, 0.39, 0.365, [-0.2, 0, 0]); add('hips', B3(0.025, 0.5, 0.035), trim, -0.1, 0.39, 0.367, [-0.2, 0, 0]); add('hips', B3(0.025, 0.5, 0.035), trim, 0.1, 0.39, 0.367, [-0.2, 0, 0]); add('chest', C(0.17, 0.4, 0.26, 18), cloth2, 0, 1.17, 0, [0, 0, 0], [1.05, 1, 0.9]); add('chest', new THREE.TorusGeometry(0.395, 0.016, 6, 26), trim, 0, 1.045, 0, [P / 2, 0, 0], [1.05, 0.9, 1]); }
-    else { T('hips', 0.4, 0.016, 0.41); add('hips', B3(0.22, 0.3, 0.03), cloth, 0, 0.45, 0.335, [-0.16, 0, 0]); add('hips', B3(0.22, 0.022, 0.04), trim, 0, 0.31, 0.36, [-0.16, 0, 0]); }
+    if (dress) { T('hips', 0.462, 0.018, 0.125); T('hips', 0.447, 0.01, 0.2); add('hips', B3(0.2, 0.5, 0.03), hero ? tab : new THREE.Color(cloth).multiplyScalar(1.25).getHex(), 0, 0.39, 0.365, [-0.2, 0, 0]); add('hips', B3(0.025, 0.5, 0.035), trim, -0.1, 0.39, 0.367, [-0.2, 0, 0]); add('hips', B3(0.025, 0.5, 0.035), trim, 0.1, 0.39, 0.367, [-0.2, 0, 0]); add('chest', C(0.17, 0.4, 0.26, 18), cloth2, 0, 1.17, 0, [0, 0, 0], [1.05, 1, 0.9]); add('chest', new THREE.TorusGeometry(0.395, 0.016, 6, 26), trim, 0, 1.045, 0, [P / 2, 0, 0], [1.05, 0.9, 1]); }
+    else { T('hips', 0.4, 0.016, 0.41); add('hips', B3(0.22, 0.3, 0.03), tab, 0, 0.45, 0.335, [-0.16, 0, 0]); add('hips', B3(0.22, 0.022, 0.04), trim, 0, 0.31, 0.36, [-0.16, 0, 0]); }
     add('spine', B3(0.13, 0.13, 0.09), lea, 0.27, 0.61, 0.2, [0, 0.8, 0]); add('spine', B3(0.14, 0.05, 0.1), 0x5f3f2a, 0.272, 0.665, 0.203, [0, 0.8, 0]);
     if (armor) { add('chest', new THREE.TorusGeometry(0.2, 0.035, 8, 22), metal, 0, 1.25, 0.02, [P / 2, 0, 0]); add('chest', B3(0.02, 0.32, 0.03), trim, 0, 1.0, 0.31, [0.05, 0, 0]); for (const g of [-1, 1]) { add('hips', B3(0.2, 0.24, 0.03), metal, g * 0.25, 0.5, 0.24, [-0.16, g * 0.65, 0]); add('hips', B3(0.2, 0.02, 0.036), trim, g * 0.254, 0.39, 0.262, [-0.16, g * 0.65, 0]); } }
     else if (!dress && o.sash !== false) { add('chest', B3(0.07, 0.62, 0.02), lea, 0, 1.0, 0.262, [0.12, 0, 0.62]); add('chest', B3(0.09, 0.07, 0.03), trim, 0.02, 1.0, 0.275, [0.12, 0, 0.62]); }
@@ -213,7 +216,15 @@ export function makeHuman(o) {
     add('foot' + k, S(0.135), boots, s * 0.17, 0.09, 0.07, [0, 0, 0], [0.95, 0.72, 1.5]);
   }
   const a = { sway: null }, trimS = 0xa8823a;
-  if (cape) {
+  if (hero) { // 주인공: 직업 문장이 있는 망토를 한쪽으로 걸치고, 다른 쪽에는 갑옷과 짐이 보인다
+    const cls = { staff: 'mage', crossbow: 'ranger' }[gear?.weapon] || 'warrior', tone = { mage: 0x3d3a86, ranger: 0x3f5a34, warrior: 0x8a2224 }[cls], L = 1.1, g = new THREE.CylinderGeometry(0.27, 0.5, L, 40, 14, true, P * 0.52, P * 0.55).translate(0, -L / 2, 0), q = g.attributes.position, uv = g.attributes.uv;
+    for (let n = 0; n < q.count; n++) { const t = -q.getY(n) / L, a = Math.atan2(q.getX(n), -q.getZ(n)), w = 1 + (Math.sin(a * 11 + 1) * 0.075 + Math.sin(a * 5 + 1) * 0.04) * t; q.setXYZ(n, q.getX(n) * w, q.getY(n) + (Math.sin(a * 9 + 1) * 0.03 + Math.abs(uv.getX(n) - 0.5) * 0.12) * t * t, q.getZ(n) * w - Math.sin(t * 3.1) * 0.05); } g.computeVertexNormals();
+    const c = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: capeTex(cls, tone, cls === 'mage' ? '#b9a6e8' : '#d0a354'), side: THREE.DoubleSide, roughness: 0.92 })); c.position.set(0, 1.27, 0.02); m.add(c); c.updateMatrixWorld(true); m.getObjectByName('chest').attach(c); a.sway = c;
+    add('chest', new THREE.TorusGeometry(0.235, 0.062, 8, 26), new THREE.Color(tone).multiplyScalar(0.8).getHex(), 0, 1.275, -0.02, [P / 2 - 0.1, 0, 0], [1.08, 0.94, 0.9]); for (const g of [-1, 1]) add('chest', S(0.05), gold, g * 0.17, 1.225, 0.2, [0, 0, 0], [1, 1, 0.5]);
+    add('spine', B3(0.15, 0.16, 0.1), lea, -0.3, 0.58, -0.14, [0, 0.9, 0]); add('spine', B3(0.16, 0.06, 0.11), 0x6d4a30, -0.302, 0.645, -0.142, [0, 0.9, 0]);
+    if (cls === 'warrior') { for (let n = 0; n < 13; n++) { const q = -1.9 + n * 0.316; add('chest', S(0.1), n % 2 ? 0x8a7458 : 0x6c5844, Math.sin(q) * 0.27, 1.3, -Math.cos(q) * 0.24, [0, q, 0], [1, 0.8, 0.9]); } const q = [0.16, 0, 0.62]; add('chest', B3(0.1, 0.92, 0.055), 0x3a261b, -0.02, 0.98, -0.34, q); add('chest', B3(0.112, 0.09, 0.065), gold, -0.27, 1.34, -0.28, q); add('chest', B3(0.112, 0.1, 0.065), gold, 0.23, 0.63, -0.4, q); add('chest', B3(0.112, 0.04, 0.065), gold, -0.02, 0.98, -0.34, q); }
+    if (cls === 'mage') { add('spine', B3(0.2, 0.25, 0.08), 0x5a2f3a, 0.36, 0.5, -0.05, [0, 1.3, 0]); add('spine', B3(0.17, 0.22, 0.085), 0xd8cba6, 0.367, 0.5, -0.05, [0, 1.3, 0]); }
+  } else if (cape) {
     const g = new THREE.CylinderGeometry(0.25, 0.55, 1.5, 36, 8, true, P * 0.6, P * 0.8); g.translate(0, -0.75, 0); { const q = g.attributes.position; for (let n = 0; n < q.count; n++) { const t = -q.getY(n) / 1.5, a = Math.atan2(q.getX(n), -q.getZ(n)), w = 1 + Math.sin(a * 13) * 0.05 * t; q.setXYZ(n, q.getX(n) * w, q.getY(n) + Math.sin(a * 7) * 0.02 * t, q.getZ(n) * w); } g.computeVertexNormals(); } const cm = new THREE.MeshStandardMaterial({ color: cape, side: THREE.DoubleSide, roughness: 0.9 });
     const c = new THREE.Mesh(g, cm); c.position.set(0, 1.26, 0.02); m.add(c); c.updateMatrixWorld(true); m.getObjectByName('chest').attach(c); a.sway = c; if (armor) for (let n = 0; n < 11; n++) { const q = -1.75 + n * 0.35; add('chest', S(0.1), n % 2 ? 0x6e5a48 : 0x5c4a3a, Math.sin(q) * 0.24, 1.27, -Math.cos(q) * 0.21, [0, q, 0], [1, 0.75, 0.9]); }
   }
@@ -232,10 +243,11 @@ export function makeHuman(o) {
   // 손에 든 물건: 팔이 흔들려도 땅과 수직으로 선다
   const held = [], hold = (k) => { const g = new THREE.Group(); m.getObjectByName('handslot' + k).add(g); held.push(g); return (geo, color, x, y, z, r = [0, 0, 0], sc = [1, 1, 1]) => { const q = new THREE.Mesh(geo, mat(color, color === steel ? { metalness: 0.45, roughness: 0.4 } : {})); q.position.set(x, y, z); q.rotation.set(...r); q.scale.set(...sc); if (color === steel) q.userData.part = 'steel'; g.add(q); }; };
   o.kit?.({ THREE, add, strand, hold, S, C, B: B3, T: (r, w) => new THREE.TorusGeometry(r, w, 6, 24), steel, gold, skin, arm, part: (geo, c, p, r = [0, 0, 0], sc = [1, 1, 1]) => { const q = new THREE.Mesh(geo, arm[c] || mat(c)); q.position.set(...p); q.rotation.set(...r); q.scale.set(...sc); if (c === 'b') q.userData.part = 'blade'; arm.w.add(q); } });
-  m.userData.robe = dress ? 1.72 : 1; bake(m, a.sway); const act = new Actor(m); {
-    const K = { head: [0.63, 0.66, 0.65], upperlegl: [0.98, 1.68, 0.98], lowerlegl: [0.92, 1.68, 0.92], upperarml: [1, 1.24, 1], lowerarml: [0.92, 1.24, 0.92], handl: [0.76, 0.84, 0.76], footl: [0.86, 0.95, 0.9], chest: [0.96, 1.12, 0.9], spine: [0.8, 1.2, 0.82], hips: [0.8, 1.12, 0.84] };
-    if (dress) K.hips = [0.84, 1.16, 0.88]; if (o.bulk) for (const n of ['chest', 'spine', 'hips', 'upperarml', 'lowerarml']) { K[n][0] *= o.bulk; K[n][2] *= o.bulk; }
-    reshape(act, m, K, { lowerleg: 1.68, foot: 1.68, lowerarm: 1.24, wrist: 1.24, chest: 1.16, head: 1.32 }, 1.6);
+  m.userData.fine = 1; m.userData.robe = dress ? 2.1 : 1; bake(m, a.sway); const act = new Actor(m); {
+    const K = { head: [0.5, 0.525, 0.515], upperlegl: [0.98, 2.1, 0.98], lowerlegl: [0.92, 2.1, 0.92], upperarml: [1, 1.24, 1], lowerarml: [0.92, 1.24, 0.92], handl: [0.76, 0.84, 0.76], footl: [0.86, 0.95, 0.9], chest: [0.96, 1.12, 0.9], spine: [0.8, 1.2, 0.82], hips: [0.8, 1.12, 0.84] };
+    if (dress) { K.hips = [0.84, 1.16, 0.88]; K.lowerlegl = [0.74, 2.1, 0.74]; K.footl = [0.74, 0.9, 0.72]; } if (o.bulk) for (const n of ['chest', 'spine', 'hips', 'upperarml', 'lowerarml']) { K[n][0] *= o.bulk; K[n][2] *= o.bulk; }
+    if (!dress) K.chest[0] *= 1.06;
+    reshape(act, m, K, { lowerleg: 2.1, foot: 2.1, lowerarm: 1.3, wrist: 1.3, chest: 1.16, head: 1.32 }, 1.98);
     if (o.lean || held.length) { const up = act.update.bind(act), last = new Map(), e = new THREE.Euler(), q = new THREE.Quaternion(), w = new THREE.Quaternion(), L = Object.entries(o.lean || {}).map(([n, r]) => [m.getObjectByName(n), new THREE.Quaternion().setFromEuler(e.set(...r))]); act.update = (dt) => { up(dt); for (const [b, r] of L) { const l = last.get(b); if (l && l.equals(b.quaternion)) continue; b.quaternion.multiply(r); last.set(b, b.quaternion.clone()); } if (held.length) { act.root.getWorldQuaternion(w); for (const g of held) g.quaternion.copy(g.parent.getWorldQuaternion(q)).invert().multiply(w); } }; }
   } act.own = true; /* 이 몸만의 모양이라 버릴 때 함께 지운다 */ act.sway = a.sway; m.traverse((x) => { if (x.userData.part) act[x.userData.part] = x.material; }); return act;
 }

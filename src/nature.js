@@ -54,6 +54,16 @@ export function buildLawn(scene, mobile, height, paint, free) {
 }
 export const flowerGeo = () => { const P = [], N = [], C = [], tri = (a, b, c, k) => { for (const q of [a, b, c]) { P.push(...q); N.push(0, 1, 0); C.push(...k); } }; for (let i = 0; i < 5; i++) { const a = i * 1.257, p = (r, w, y) => [Math.cos(a + w) * r, y, Math.sin(a + w) * r]; tri([0, 0.41, 0], p(0.1, -0.42, 0.45), p(0.15, 0, 0.44), [0.95, 0.95, 0.95]); tri([0, 0.41, 0], p(0.15, 0, 0.44), p(0.1, 0.42, 0.45), [1.1, 1.1, 1.1]); tri([0, 0.46, 0], p(0.035, 0, 0.45), p(0.035, 1.257, 0.45), [1.3, 0.95, 0.3]); } tri([-0.012, 0, 0], [0.012, 0, 0], [0, 0.42, 0], [0.3, 0.45, 0.2]); return make(P, N, C); };
 
+// 고사리: 활처럼 휜 줄기 아홉 갈래에 잎을 마주 붙인다
+export function fernGeo() {
+  const P = [], N = [], C = []; for (let i = 0; i < 9; i++) {
+    const a = i * 0.698 + (i % 3) * 0.12, c = Math.cos(a), s = Math.sin(a), len = 0.72 + (i % 3) * 0.12, at = (k, w) => [c * k * len - s * w, Math.sin(k * 2.2) * 0.5, s * k * len + c * w];
+    for (let j = 0; j < 7; j++) { const k = 0.08 + j * 0.13, w = 0.19 * Math.sin(((j + 1.2) / 8) * 3.1), q = 0.65 + k * 0.75; for (const g of [-1, 1]) { P.push(...at(k, 0), ...at(k + 0.13, 0), ...at(k + 0.15, g * w)); for (const v of [q, q * 1.1, q * 1.3]) { N.push(c * 0.2, 1, s * 0.2); C.push(v * 0.95, v, v * 0.85); } } }
+  }
+  return make(P, N, C);
+}
+export const leafGeo = () => make([-0.08, 0.05, 0, 0.08, 0.05, 0, 0, 0.09, -0.15, -0.08, 0.05, 0, 0, 0.08, 0.17, 0.08, 0.05, 0], Array(6).fill([0, 1, 0]).flat(), Array(18).fill(1));
+
 // ── 나무 ── 꼭짓점 색으로 안쪽은 어둡게, 끝은 밝게 칠한다
 export function pineGeo(mobile, snow) {
   const R = rng(12), P = [], N = [], C = [], n = mobile ? 7 : 10, L = mobile ? 4 : 5;

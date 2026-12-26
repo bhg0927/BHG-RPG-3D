@@ -30,7 +30,7 @@ export function snowPaint(c, x, z) {
 }
 export function buildSnow(root, circles, boxes, instances, height, paint, dist, mobile) {
   const g = new THREE.Group(), R = rng(404), anim = []; g.visible = false; root.add(g);
-  buildTerrain(g, REGION.mesh(-1), height, paint, dist); { const o = REGION.mesh(-1); for (let i = 0; i < o.nx * o.nz * 2; i++) R(); } // 난수 순서를 지켜 숲의 자리가 바뀌지 않게 한다
+  buildTerrain(g, { ...REGION.mesh(-1), wild: 'SNOW' }, height, paint, dist); { const o = REGION.mesh(-1); for (let i = 0; i < o.nx * o.nz * 2; i++) R(); } // 난수 순서를 지켜 숲의 자리가 바뀌지 않게 한다
   const ice = new THREE.Mesh(new THREE.CircleGeometry(LAKE.r, 40).rotateX(-Math.PI / 2), iceMat()); ice.position.set(LAKE.x, 0.06, LAKE.z); ice.receiveShadow = true; g.add(ice);
   const P = [], cx = camp.x, cz = camp.z, solid = (x, z, hx, hz, ry, h) => boxes.push({ x, z, hx, hz, c: Math.cos(ry), s: Math.sin(ry), h });
   // 야영지: 천막 · 마차 · 모닥불

@@ -37,7 +37,7 @@ export function firePaint(c, x, z) {
 }
 export function buildFire(root, circles, boxes, instances, height, paint, dist) {
   const g = new THREE.Group(), R = rng(666), anim = [], c = new THREE.Color(); g.visible = false; root.add(g);
-  buildTerrain(g, REGION.mesh(1), height, paint, dist); { const o = REGION.mesh(1); for (let i = 0; i < o.nx * o.nz * 2; i++) R(); } // 난수 순서를 지켜 바위의 자리가 바뀌지 않게 한다
+  buildTerrain(g, { ...REGION.mesh(1), wild: 'FIRE' }, height, paint, dist); { const o = REGION.mesh(1); for (let i = 0; i < o.nx * o.nz * 2; i++) R(); } // 난수 순서를 지켜 바위의 자리가 바뀌지 않게 한다
   // 용암: 식은 껍질 사이로 달궈진 금이 흐른다
   const Q = []; for (const r of RIVERS) { const q = new THREE.PlaneGeometry(HX * 2 + 8, 8, 130, 4).rotateX(-Math.PI / 2), a = q.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i) + F.x; a.setXYZ(i, x, 0, a.getZ(i) + riverZ(r, x)); } Q.push(q.toNonIndexed()); } Q.push(new THREE.RingGeometry(0.01, POOL.r, 30, 8).rotateX(-Math.PI / 2).translate(POOL.x, 0, POOL.z).toNonIndexed());
   const lg = depths(mergeGeometries(Q), lavaDepth), n = lg.attributes.position.count; for (let i = 0; i < n; i += 3) { R(); R(); }

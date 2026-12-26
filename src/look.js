@@ -67,30 +67,54 @@ export function buildSky(root, mobile) {
   const sky = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), m); sky.frustumCulled = false; sky.renderOrder = -10; root.add(sky); return sky;
 }
 
-// ── 땅 ── 꼭짓점 색 위에 얼룩·결을 얹는다. road 가 있으면 길 가장자리를 삐뚤빼뚤하게 그린다
+// ── 땅 ── 꼭짓점 색 위에 얼룩과 손그림 결(paint.js)을 얹는다. road 가 있으면 길 가장자리를 삐뚤빼뚤하게 그린다. wild: 'SNOW' 눈결, 'FIRE' 갈라진 바위
+import { groundTex, wildTex } from './paint.js';
 const LITE = matchMedia('(pointer: coarse)').matches || /[?&]touch/.test(location.search);
-export function groundMat(mat, road) {
-  mat.defines = { ...mat.defines, ...(road ? { ROAD: '' } : {}), ...(LITE ? { LITE: '' } : {}) }; // 휴대폰은 가까이서만 보이는 결을 생략한다
+export function groundMat(mat, road, wild) {
+  mat.defines = { ...mat.defines, ...(road ? { ROAD: '' } : {}), ...(wild ? { [wild]: '' } : {}), ...(LITE ? { LITE: '' } : {}) }; // 휴대폰은 가까이서만 보이는 결을 생략한다
   mat.onBeforeCompile = (s) => {
-    s.uniforms.uNoise = U.uNoise;
+    s.uniforms.uNoise = U.uNoise; s.uniforms.uPaint = { value: groundTex() }; if (wild) s.uniforms.uWild = { value: wildTex() };
     s.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n#ifdef ROAD\n attribute vec3 aRoadC; attribute float aRoad; varying vec3 vRoadC; varying float vRoad;\n#endif\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = (modelMatrix * vec4(position, 1.0)).xyz; vWN = normal;\n#ifdef ROAD\n vRoadC = aRoadC; vRoad = aRoad;\n#endif');
-    s.fragmentShader = 'uniform sampler2D uNoise; varying vec3 vWP; varying vec3 vWN;\n#ifdef ROAD\n varying vec3 vRoadC; varying float vRoad;\n#endif\n' + s.fragmentShader.replace('#include <color_fragment>', `
-      vec3 g = vColor; vec4 n1 = texture2D(uNoise, vWP.xz * 0.011), n2 = texture2D(uNoise, vWP.xz * 0.047 + 0.3), n3 = texture2D(uNoise, vWP.xz * 0.19); float green = clamp((g.g - max(g.r, g.b)) * 9.0, 0.0, 1.0);
+    s.fragmentShader = 'uniform sampler2D uNoise, uPaint, uWild; varying vec3 vWP; varying vec3 vWN;\n#ifdef ROAD\n varying vec3 vRoadC; varying float vRoad;\n#endif\n' + s.fragmentShader.replace('#include <color_fragment>', `
+      vec3 g = vColor; vec4 n1 = texture2D(uNoise, vWP.xz * 0.011), n2 = texture2D(uNoise, vWP.xz * 0.047 + 0.3); vec2 pw = vWP.xz + (n2.rg - 0.5) * 1.2; vec4 pa = texture2D(uPaint, pw * 0.2);
+      #ifdef LITE
+      vec4 n3 = vec4(pa.g); // 휴대폰은 손그림 결을 잔 얼룩으로도 써서 그림을 한 번 덜 읽는다
+      #else
+      vec4 n3 = texture2D(uNoise, vWP.xz * 0.19);
+      #endif
+      float green = clamp((g.g - max(g.r, g.b)) * 9.0, 0.0, 1.0);
       g *= 0.8 + 0.4 * n2.r; g = mix(g, g * vec3(1.2, 1.06, 0.7), smoothstep(0.42, 0.8, n1.r) * 0.6 * green); g = mix(g, g * vec3(0.72, 0.9, 0.86), smoothstep(0.5, 0.2, n1.r) * 0.6 * green); g *= 0.86 + 0.28 * n3.g;
+      float turf = pa.g, soil = pa.r;
+      #ifndef LITE
+      { vec4 pb = texture2D(uPaint, mat2(0.8, 0.6, -0.6, 0.8) * pw * 0.145 + 0.37); float q = smoothstep(0.35, 0.65, n1.g); turf = mix(turf, pb.g, q); soil = mix(soil, pb.r, q); } // 크기와 방향이 다른 결을 섞어 되풀이되는 무늬를 감춘다
+      #endif
+      float bald = smoothstep(0.62, 0.8, n2.g * 0.6 + n1.g * 0.5) * green * 0.75, bed = 0.45 + 1.15 * soil; vec3 gg = g * (0.26 + 1.55 * turf); gg = mix(gg, gg * vec3(1.16, 1.06, 0.72), smoothstep(0.55, 0.85, turf) * green);
+      #if defined(SNOW) || defined(FIRE)
+        vec4 wd = texture2D(uWild, pw * 0.13); float in3 = smoothstep(135.0, 160.0, abs(vWP.x)); // 고갯길에서는 들판의 결과 이어지게 서서히 바꾼다
+      #endif
+      #ifdef SNOW
+        bed = mix(bed, 0.62 + 0.76 * wd.r, in3);
+      #endif
+      #ifdef FIRE
+        bed = mix(bed, 0.2 + 1.5 * wd.g, in3);
+      #endif
+      g = mix(g * bed, gg, green); g = mix(g, vec3(dot(g, vec3(0.4))) * vec3(1.35, 1.02, 0.66) * (0.5 + 1.1 * soil), bald); float open = 1.0;
       #ifdef ROAD
-        float rd = vRoad + (n2.g - 0.5) * 1.5 + (n3.g - 0.5) * 0.9, k = 1.0 - smoothstep(1.95, 2.3, rd); vec3 rc = vRoadC * (0.82 + 0.3 * n2.r) * (0.9 + 0.2 * n3.g); rc *= 1.0 - 0.13 * smoothstep(0.55, 0.2, abs(abs(vRoad) - 0.95)); 
-        #ifndef LITE
-        rc = mix(rc, rc * 1.22, smoothstep(0.72, 0.8, texture2D(uNoise, vWP.xz * 0.33).g));
-        #endif
+        float rd = vRoad + (n2.g - 0.5) * 1.5 + (n3.g - 0.5) * 0.9 + (turf - 0.45) * 1.1, k = 1.0 - smoothstep(1.95, 2.3, rd); vec3 rc = vRoadC * (0.82 + 0.3 * n2.r) * (0.9 + 0.2 * n3.g); rc *= 1.0 - 0.26 * smoothstep(0.55, 0.2, abs(abs(vRoad) - 0.95)); rc *= (0.12 + 1.76 * soil) * mix(vec3(0.8, 0.74, 0.7), vec3(1.12, 1.06, 0.98), n2.r);
+        { float w = n1.g * 0.55 + n2.r * 0.3 + 0.1, pave = smoothstep(0.4, 0.5, w - vRoad * 0.04); rc = mix(rc, vec3(dot(vRoadC, vec3(0.42))) * vec3(1.2, 1.02, 0.78) * (0.12 + 1.62 * pa.b), pave * pa.a); rc = mix(rc, g * 0.9, (1.0 - pa.a) * pave * 0.6); } // 판석이 남은 자리와 그 틈의 풀
+        open = 1.0 - k;
         g *= 1.0 - 0.22 * (1.0 - smoothstep(2.3, 3.0, rd)); g = mix(g, rc, k);
       #endif
       float steep = 1.0 - smoothstep(0.74, 0.88, normalize(vWN).y + (n3.g - 0.5) * 0.12); vec3 stone = vec3(dot(g, vec3(0.34))) * vec3(1.08, 1.02, 0.98) * (0.75 + 0.5 * n3.g); g = mix(g, stone, steep * 0.8);
       #ifndef LITE
       g += smoothstep(0.55, 0.75, min(g.r, g.b)) * smoothstep(0.985, 1.0, texture2D(uNoise, vWP.xz * 0.8).a) * 1.2 * smoothstep(18.0, 6.0, length(vViewPosition));
       #endif
+      #ifdef FIRE
+      totalEmissiveRadiance += vec3(1.0, 0.24, 0.04) * wd.b * in3 * open * smoothstep(0.56, 0.78, n1.r) * (1.0 - steep) * 0.9; // 달아오른 틈
+      #endif
       diffuseColor.rgb *= g;`);
   };
-  mat.customProgramCacheKey = () => 'ground' + !!road; return mat;
+  mat.customProgramCacheKey = () => 'ground' + !!road + (wild || ''); return mat;
 }
 
 // ── 불꽃 ── 늘 카메라를 보는 판 하나에 불꽃과 둘레의 빛무리를 함께 그린다
